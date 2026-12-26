@@ -1,12 +1,11 @@
-# Design note: the setup wizard, first slice (0.12.3)
+# Design note: the setup wizard, first slice (0.12.4)
 
 Status: **approved 2026-12-24**, with the choices
 [at the end](#decisions).
 
 The wizard is a page on the user's own computer that takes them from an
-installed Rapid MMM to a checked data file, without typing commands. The
-[mockup](https://claude.ai/artifact/D5gneCNuX6QrQxpWkNbHTy) has 14 screens.
-This slice builds five:
+installed Rapid MMM to a checked data file, without typing commands. This
+slice builds five screens of the approved mockup (14 screens):
 
 1. **About you**
 2. **System check** (`rapid-mmm doctor`)
@@ -44,7 +43,7 @@ I read every screen of this slice against `origin/main` at `6657fb9`.
 | Issues marked serious, moderate or minor | The check has `block`, `warn`, `pass` and `not applicable` | "Fix first", "Weigh", "Passed", "Not checked" |
 | "Why it matters" and "Suggested" per issue | One sentence per finding | That sentence |
 | "12 weeks held back", missing Canadian holidays, spotting promotions | Not in the check | Left out |
-| Checks on any file | National data (no region column) is refused by the check | Checked like any other, once the [pull request before the data screen](#9-order-of-work) is in |
+| Checks on any file | National data (no region column) is checked, except for anomalous weeks, which need regions to compare | The same |
 | "We'll connect Rapid MMM" to seven AI tools | `connect` knows Claude Desktop, Claude Code, Cursor and Antigravity | The last screen shows the command for those. The others are told there is no connection yet |
 | Google account | Nothing uses one | Left out |
 | Google Fonts | They contact Google on every load | Inter, from the copy already in the package |
@@ -422,14 +421,17 @@ Each is made to fail once before I trust it.
 5. French, and the patterns for the check's findings.
 6. Docs, then the checks by eye and from a wheel.
 
+Steps 1 and 2 are merged and ship in 0.12.3. The rest moved to 0.12.4 on
+2026-12-25 ([why](../DECISIONS.md#planned-for-0123-2026-12-24-changed-2026-12-25)).
+
 Three pieces get pull requests of their own, all before the wizard's:
 
-- **The data check on national files** (no region column), the next pull
-  request. Today the check refuses them, and `init` still names it as the
-  next step. The check must work on them, and `init`'s "Next" line must
-  never suggest a command that will refuse the file. `init` also names every
-  column it left out, with a one-line hint for each ("price_a: looks like a
-  price, usually a control"); the data screen shows the same hints.
+- **The data check on national files** (no region column). The check
+  refused them, and `init` still named it as the next step. It now reads
+  them, and `init`'s "Next" line never suggests a command that will refuse
+  the file. `init` also names every column it left out, with a one-line hint
+  for each ("price_a: looks like a price, usually a control"); the data
+  screen shows the same hints (`rapid_mmm.column_hints`).
 - **Chart.js in the package**, with its licence notice in the wheel and in
   `THIRD_PARTY_NOTICES.md`.
 - **The report's "prepared by" line** (name, and email when given), in
@@ -440,7 +442,7 @@ One pull request for 1 and 2, one for 3 to 6. **Nothing is merged until
 0.12.2 is on PyPI.** No step touches an estimate or a grade.
 
 Business D's slide 6, which showed distribution as "7806% to 8193%"
-availability, was fixed in 0.12.2, so it is off the 0.12.3 list.
+availability, was fixed in 0.12.2, so it is off the list.
 
 ## Not in this slice
 

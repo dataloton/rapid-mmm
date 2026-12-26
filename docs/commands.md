@@ -223,6 +223,10 @@ media. If one is set as media anyway, `init` and the data check both warn.
 `comp_sales` and `comp_store_growth` are read as comparable sales, not a
 competitor's.
 
+`init` names every column it leaves out of the model, with a hint read from
+its name (`price_a: looks like a price, usually a control`). To use one,
+run `init` again with it in `--controls` or `--channels`, and `--force`.
+
 What it writes:
 
 ```
@@ -244,10 +248,10 @@ rapid-mmm-models/
   written: they hold the column roles, which stay right, so fix the data
   file and run `rapid-mmm check` again. Without the `diagnose` extra the
   check isn't run; `init` says so and prints the command that adds it.
-  The check compares regions, so it isn't run on national data (no
-  `--geo`); `init` says that too.
-  Revenue or spend written as text (`"1,234.50"`) is refused before
-  anything is written.
+  National data (no `--geo`) is checked too, except for anomalous weeks,
+  which the check finds by comparing regions; it says so.
+  Revenue, spend or a control written as text (`"1,234.50"`, `"yes"`) is
+  refused before anything is written.
 - **The data's full path.** Every config names the CSV by its full path,
   because the engines read a relative path differently (hb from the
   config's folder, the others from the folder the command runs in). If

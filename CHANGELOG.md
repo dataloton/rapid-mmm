@@ -19,9 +19,31 @@ have the details. All data in the repo is synthetic.
 - **`rapid-mmm doctor` shows this computer's memory and free disk space,**
   against the minimum and recommended amounts for fitting. Too little is a
   note, never a fault.
+- **The data check reads national data** (one row per week, no region
+  column), which it used to refuse. It doesn't look for anomalous weeks
+  there, since it finds them by comparing regions, and says so.
+- **`rapid-mmm init` names every column it left out,** with a hint for each
+  (`price_a: looks like a price, usually a control`).
+
+### Changed
+
+- **A file with one region is checked like national data.** A missing week
+  is named, and a control is flagged as moved by media only on the adjusted
+  R², since the plain one often passes the limit by chance on one series.
+  With too few weeks for the number of channels, the check says it couldn't
+  tell. Results for two or more regions are unchanged.
 
 ### Fixed
 
+- **`rapid-mmm init` named a next step that refused the file:** the data
+  check, on national data or without its extra installed.
+- **`rapid-mmm schedule run` skipped the data check on national data** and
+  went on to refit. A file that isn't ready now stops the refresh.
+- **A control written as text** (`na`, `promo`), or a date that can't be read
+  (a blank last row), stopped the data check with an internal error. The
+  check now refuses it and names the column.
+- **A typo in the data check:** "this share of its's variation", when one
+  control was flagged as moved by media.
 - **`rapid-mmm init` no longer offers a competitor's spend as your own
   media.** Any column ending in `_spend` was offered as a channel, so
   pressing Enter could have a model credit your sales to a competitor's ads.

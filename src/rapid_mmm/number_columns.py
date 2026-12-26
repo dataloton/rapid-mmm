@@ -1,4 +1,4 @@
-"""Outcome and spend columns hold plain numbers, or the file is refused.
+"""Outcome, spend and control columns hold plain numbers, or the file is refused.
 
 A spreadsheet export often writes numbers as text: "1,234.50", "£1234",
 "12%". Nothing here converts them. 1,234 is one thousand two hundred and
@@ -44,17 +44,17 @@ def refuse(path: str | Path, column: str, value: object, row: int | None = None)
     if not text:
         raise UserValueError(
             what=f"{path}: the {column} column has an empty cell{where}.",
-            why="every week needs a number in the outcome and spend columns.",
+            why="every week needs a number in the outcome, spend and control columns.",
             next_step=f"fill it in {column} (0 where nothing was spent), then run this again.")
     raise UserValueError(
         what=f"{path}: the {column} column has a value that isn't a plain number: \"{text}\"{where}.",
-        why=("the outcome and spend columns must hold plain numbers, and rapid-mmm doesn't guess what "
+        why=("the outcome, spend and control columns must hold plain numbers, and rapid-mmm doesn't guess what "
              "a comma, a space or a currency sign means: 1,234 is one thousand two hundred and "
              "thirty-four in one country and just over one in another."),
         next_step=(f"save the file with plain numbers in {column}, written like 1234.50 (no thousands "
                    "separators, currency signs, percent signs or text), then run this again. In a "
                    "spreadsheet: format the column as Number with no thousands separator before "
-                   "saving as CSV."))
+                   "saving as CSV. Write a yes/no column, such as an event, as 1 and 0."))
 
 
 def check_values(path: str | Path, column: str, values: Iterable[object], first_row: int = 2) -> None:

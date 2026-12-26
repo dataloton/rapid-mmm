@@ -51,6 +51,8 @@ _LABELS = {"olv": "OLV", "ooh_dooh": "OOH/DOOH", "pmax": "Performance Max", "rad
            "display_programmatic": "Programmatic display", "crm": "CRM",
            "promo_acv": "Promo ACV", "distribution_acv": "Distribution ACV"}
 MAX_PAIRS_NAMED = 5
+MIN_ROWS_PER_INPUT = 2         # one series, mediator rule: with fewer, it can't tell
+NATIONAL = "_national"        # the region column a national file is given, in memory only
 
 
 def _label(name: str) -> str:
@@ -87,8 +89,40 @@ class Panel:
     no_spend: list[str] = field(default_factory=list)
 
     @property
+    def national(self) -> bool:
+        """One series, one row per week: national data (``geo`` is then
+        ``NATIONAL``, a column added in memory) or a file with one region.
+        No finding on it compares regions. A blank region counts as another
+        region, and a file with no rows as none."""
+        return self.df[self.geo].nunique(dropna=False) == 1
+
+    @property
+    def inside(self) -> str:
+        """" within regions", or nothing for national data."""
+        return "" if self.national else " within regions"
+
+    @property
     def dates(self) -> list:
         return sorted(self.df[self.date].unique())
+
+
+def _check_dates(path: Path, df: pd.DataFrame, column: str) -> None:
+    """Refuse the first date that can't be read, with its row. A blank row at
+    the end of a spreadsheet's CSV, or days before months, stopped the check
+    with pandas' own error (0.12.3)."""
+    if column not in df.columns:
+        return
+    bad = pd.to_datetime(df[column], errors="coerce").isna().to_numpy()
+    if not bad.any():
+        return
+    i = int(np.argmax(bad))
+    value = df[column].iloc[i]
+    said = ("is empty" if pd.isna(value)
+            else f"has a value that can't be read as a date like the ones above it: \"{value}\"")
+    raise UserValueError(
+        what=f"{path}: the {column} column {said} (row {i + 2}, counting the header as row 1).",
+        why="every row needs its week's first day, all written the same way.",
+        next_step=f"write every date in {column} as YYYY-MM-DD, delete any blank row, then run this again.")
 
 
 def load(config: str | Path, *, experiments: str | Path | None = None,
@@ -98,7 +132,8 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     list), control_columns, optional creatives.spend_columns (summed into
     their channel), currency, and a "diagnosis" block (drivers, mediators,
     monthly). ``readiness`` (default: readiness.json in the config's folder)
-    is the readiness questionnaire; its answers are merged in."""
+    is the readiness questionnaire; its answers are merged in. A config with
+    no geo_column is national: one row per week."""
     cfg_path = Path(config)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     no_spend: list[str] = []
@@ -113,13 +148,6 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         no_spend = [c for k in ("organic_media", "organic_reach", "non_media_treatments") for c in cc.get(k) or []]
         cfg = {**cfg, "date_column": cc["time"], "geo_column": cc.get("geo"), "target_column": cc["kpi"],
                "channel_columns": spend, "control_columns": cc.get("controls") or []}
-    if not cfg.get("geo_column"):                       # a national config: this was a KeyError
-        raise UserValueError(
-            what=f"the data check can't read {cfg_path.name}: the config names no geo column.",
-            why="every check here compares regions with each other (one row per region per week), so "
-                "national data, one row per week, can't be checked this way yet.",
-            next_step="for data by region, name the region column as geo_column in the config (rapid-mmm "
-                      "init --geo COLUMN writes it); national data can still be fitted, without this check.")
     # hb resolves csv_path against the config's folder; PyMC-Marketing and
     # Meridian against the working folder.
     csv = cfg_path.parent / cfg["csv_path"]
@@ -133,8 +161,17 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         groups.setdefault(spec[0] if isinstance(spec, list) else spec, []).append(col)
     # Numbers written as text ("1,234.50") are refused here, with the column
     # and the first bad value, before any check adds them up. Never converted.
+    # Controls too (0.12.3): a text one ("na", "promo") stopped the check with
+    # a TypeError.
+    controls = list(cfg.get("control_columns") or [])
+    _check_dates(csv if csv.exists() else Path(cfg["csv_path"]), df, cfg["date_column"])
     number_columns.check_frame(csv if csv.exists() else Path(cfg["csv_path"]), df,
-                               [cfg["target_column"], *(c for members in groups.values() for c in members)])
+                               [cfg["target_column"], *(c for members in groups.values() for c in members),
+                                *controls])
+    geo = cfg.get("geo_column")
+    if not geo:                             # refused before 0.12.3
+        geo = NATIONAL
+        df[geo] = "national"
     # A channel's spend is its columns added up, and it is empty wherever any
     # one of them is: structure.values then counts the row as missing. With
     # pandas' default (and min_count=1, as here before v0.12) an empty value
@@ -143,7 +180,6 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         if members != [name]:
             df[name] = df[members].sum(axis=1, skipna=False)
     diag = cfg.get("diagnosis") or {}
-    controls = list(cfg.get("control_columns") or [])
     if experiments is None:
         cand = cfg_path.parent.parent / "experiments"
         experiments = cand if cand.is_dir() else None
@@ -151,9 +187,10 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     # what the business knows: mediators, drivers, currency, expected events.
     rpath = Path(readiness) if readiness else cfg_path.parent / questionnaire.FILE_NAME
     rd = questionnaire.apply(rpath if rpath.exists() else None,
-                             columns=list(df.columns), channels=list(groups), controls=controls,
+                             columns=[c for c in df.columns if c != NATIONAL],
+                             channels=list(groups), controls=controls,
                              outcome=cfg["target_column"], weeks=[str(d) for d in df[cfg["date_column"]]],
-                             geos=[str(g) for g in df[cfg["geo_column"]]])
+                             geos=[str(g) for g in df[geo]])
     if readiness and not rpath.exists():
         rd.problems.append(f"the readiness file {rpath.as_posix()} doesn't exist")
     cfg_currency = currency or cfg.get("currency") or diag.get("currency")
@@ -165,7 +202,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
                                                 for k in ("drivers", "mediators", "monthly")}}
     absent = {k: [c for c in v if c not in df.columns] for k, v in declared.items()}
     return Panel(not_columns={k: v for k, v in absent.items() if v}, no_spend=no_spend,
-                 df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
+                 df=df, date=cfg["date_column"], geo=geo, outcome=cfg["target_column"],
                  channels=list(groups), controls=controls, members={k: list(v) for k, v in groups.items()},
                  currency=cfg_currency or rd.currency,
                  drivers=merge(base_drivers, rd.drivers),
@@ -188,7 +225,7 @@ def structure(p: Panel) -> list[dict]:
     else:
         out.append(_c("structure.cadence", "block",
                       f"Dates are not weekly: steps between dates of {steps[:5]} days. Every engine "
-                      "needs one row per geo per week.", steps=steps[:10]))
+                      f"needs one row per {'week' if p.national else 'geo per week'}.", steps=steps[:10]))
     # Names the config declares that aren't columns (v0.12): a misspelled
     # driver was dropped and the checks that use it passed without it.
     if p.not_columns:
@@ -250,7 +287,15 @@ def structure(p: Panel) -> list[dict]:
                       "No currency is set: set `currency` in the config so ROI is read in the right units."))
 
     dup = df.duplicated([p.date, p.geo])
-    if dup.any():
+    if p.national:
+        rows = df.loc[dup, p.date].astype(str).tolist()
+        out.append(_c("structure.duplicates", "block",
+                      f"{count(len(rows), 'repeated week')}, e.g. {', '.join(rows[:3])}."
+                      + (" National data has one row per week; if the file is by region, name its region "
+                         "column (rapid-mmm init --geo COLUMN)." if p.geo == NATIONAL else ""),
+                      rows=rows[:20]) if rows
+                   else _c("structure.duplicates", "pass", "No repeated weeks."))
+    elif dup.any():
         rows = df.loc[dup, [p.geo, p.date]].astype(str).agg(" ".join, axis=1).tolist()
         out.append(_c("structure.duplicates", "block",
                       f"{count(int(dup.sum()), 'repeated geo-week row')}, e.g. {', '.join(rows[:3])}.",
@@ -260,7 +305,16 @@ def structure(p: Panel) -> list[dict]:
 
     have = df.groupby(p.geo)[p.date].nunique()
     missing = {g: int(n - k) for g, k in have.items() if k < n}
-    if missing:
+    if p.national:          # no other region has the week, so look for it in the calendar
+        if any(s % 7 for s in steps):
+            out.append(_c("structure.gaps", "not applicable", "Fix the dates first (structure.cadence)."))
+        else:
+            every = pd.date_range(dates[0], dates[-1], freq="7D")
+            lost = [str(x.date()) for x in every.difference(pd.DatetimeIndex(dates))]
+            out.append(_c("structure.gaps", "block", f"{count(len(lost), 'missing week')}, e.g. "
+                          f"{', '.join(lost[:3])}: every week needs a row.", missing_dates=lost) if lost
+                       else _c("structure.gaps", "pass", "Every week is there."))
+    elif missing:
         out.append(_c("structure.gaps", "block",
                       f"{count(sum(missing.values()), 'missing geo-week')} in {count(len(missing), 'geo')}: every geo "
                       "needs every week.", missing_weeks=missing))
@@ -329,7 +383,8 @@ def anomaly_check(p: Panel) -> list[dict]:
     # The rule takes out what every region did in the same week, so with one
     # region nothing is left to look at: a tenfold week used to pass (v0.12).
     if df[p.geo].nunique() < 2:
-        reason = "the data have one region, and the rule compares each region with the others in the same week"
+        reason = (("the data are national" if p.geo == NATIONAL else "the data have one region")
+                  + ", and the rule compares each region with the others in the same week")
         return [_c("anomalies", "warn",
                    f"The anomaly check couldn't run: {reason}. No anomalous week has been looked for: plot "
                    f"{_label(p.outcome)} by week and check any jump against the business's records.",
@@ -435,10 +490,11 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
             if v["within_geo_cv_on_air"] == v["within_geo_cv_on_air"]
             and v["within_geo_cv_on_air"] < MIN_WITHIN_GEO_CV}
     out.append(_c("identifiability.within_region", "warn" if flat else "pass",
-                  ("Little week-to-week variation within regions when on air: "
+                  (f"Little week-to-week variation{p.inside} when on air: "
                    + ", ".join(f"{_label(c)} (cv {v:.2f})" for c, v in flat.items())
                    + f" (under {MIN_WITHIN_GEO_CV:.2f}). Its effect is learnt from on/off switches only.")
-                  if flat else "Every channel varies within regions while on air.",
+                  if flat else ("Every channel varies from week to week while on air." if p.national
+                                else "Every channel varies within regions while on air."),
                   within_geo_cv={c: v["within_geo_cv_on_air"] for c, v in ch.items()}, flagged=list(flat)))
     stats = signals.flighting_stats(p.df.to_dict("records"), date=p.date, outcome=p.outcome,
                                     spend_columns=p.channels)
@@ -480,7 +536,7 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
     df, chs, out = p.df.sort_values([p.geo, p.date]), p.channels, []
     vif = dc["vif_over_10"]
     out.append(_c("collinearity.vif", "warn" if vif else "pass",
-                  (f"Variance inflation over {MAX_VIF:g} within regions: "
+                  (f"Variance inflation over {MAX_VIF:g}{p.inside}: "
                    + ", ".join(f"{_label(c)} ({dc['vif_within_geo'][c]})" for c in vif)
                    + ". The other inputs predict these channels almost exactly.") if vif
                   else f"No channel's variance inflation is over {MAX_VIF:g}.",
@@ -515,6 +571,9 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
 
     def say(q):
         r = q["raw"] or q["after_carryover"]
+        if p.national:          # one series, so one correlation
+            return (f"{_label(q['a'])} and {_label(q['b'])} move together (r {r['national']:.2f}"
+                    f"{', after carryover only' if q['only_after_carryover'] else ''})")
         s = (f"{_label(q['a'])} and {_label(q['b'])} move together (r {r['within_geo']:.2f} within regions, "
              f"{r['national']:.2f} nationally{', after carryover only' if q['only_after_carryover'] else ''})")
         if q["regions_cannot_separate"]:
@@ -525,18 +584,20 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
     out.append(_c("collinearity.pairs", "warn" if pairs else "pass",
                   ("Pairs the data may not separate: " + "; ".join(map(say, pairs[:MAX_PAIRS_NAMED]))
                    + (f"; and {count(more, 'more pair')}" if more > 0 else "")
+                   + (". With one series there are no regions to help tell them apart" if p.national else "")
                    + f". Options: {OPTIONS}.") if pairs
                   else "No pair of channels moves together, raw or after carryover.",
                   entries, pairs=pairs, adstock_decay=ADSTOCK_DECAY))
 
-    std = w_ad.std()
-    keep = [c for c in chs if std[c] > 0]
+    # Raw spend that varies inside some region: spend that is the same every
+    # week has a spread of 0, and dividing by it put NaN in the matrix.
+    keep = [c for c in chs if df.groupby(p.geo)[c].nunique().max() > 1]
     wr = df[keep] - df.groupby(p.geo)[keep].transform("mean")
     z = (wr / wr.std()).to_numpy(float)
     sv = np.linalg.svd(z, compute_uv=False) if len(keep) > 1 else np.array([1.0, 1.0])
     cond = float(sv[0] / sv[-1]) if sv[-1] > 0 else float("inf")
     out.append(_c("collinearity.condition_number", "warn" if cond > MAX_CONDITION else "pass",
-                  (f"The channels together are close to redundant within regions (condition number "
+                  (f"The channels together are close to redundant{p.inside} (condition number "
                    f"{cond:.0f}, over {MAX_CONDITION:g}): some mix of channels barely varies, so their "
                    "split is fragile.") if cond > MAX_CONDITION
                   else f"Condition number {cond:.1f}: the channels vary independently enough.",
@@ -571,6 +632,19 @@ def mediator_shares(df: pd.DataFrame, p: Panel, control: str, design: tuple) -> 
     return out
 
 
+def _adjusted(r_squared: float, rows: int, inputs: int) -> float | None:
+    """Adjusted R² for one series, or None with fewer than MIN_ROWS_PER_INPUT
+    rows for each input. The mediator rule fits five lags of every channel.
+    Over many regions chance explains almost nothing; on one national series
+    of two years, with six channels, it passed MEDIATOR_R2 for 49-83% of
+    simulated controls that had nothing to do with media
+    (scripts/mediator_chance.py). ``inputs`` is the design's rank: a channel
+    with the same spend every week adds one input, not five."""
+    if rows < MIN_ROWS_PER_INPUT * max(inputs, 1):
+        return None
+    return 1 - (1 - r_squared) * (rows - 1) / (rows - inputs - 1)
+
+
 def confounding(p: Panel, dc: dict) -> list[dict]:
     df, out = p.df.sort_values([p.geo, p.date]), []
     df_ = signals.demand_following(dc, min_seasonal_share=SEASONAL_SHARE)
@@ -585,7 +659,7 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                 if abs(r) >= TEMPERATURE_R:
                     temp_hit[c] = round(r, 3)
     found = [f"{_label(c)} ({s:.0%} of its spend follows the season)" for c, s in hit.items()] + \
-            [f"{_label(c)} (r {r:.2f} with temperature within regions)" for c, r in temp_hit.items()
+            [f"{_label(c)} (r {r:.2f} with temperature{p.inside})" for c, r in temp_hit.items()
              if c not in hit]
     out.append(_c("confounding.demand_following", "warn" if found else "pass",
                   ("Spend that follows demand: " + ", ".join(found)
@@ -600,6 +674,7 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
     # Each memory: media adstocked at `decay`, lagged 0..`lags` weeks; the best
     # R² over the memories is the control's.
     by_memory: dict[str, dict] = {}
+    raw_r2: dict[str, dict] = {}            # national data: before the adjustment
     designs: dict[str, tuple] = {}
     for decay, lags in MEDIATOR_MEMORIES:
         ad = _adstock(df, p.channels, p.geo, p.date, decay)
@@ -609,17 +684,28 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
         X = lagged[ok] - lagged[ok].groupby(df.loc[ok, p.geo]).transform("mean")
         key = f"decay {decay:g}, lags 0-{lags}"
         designs[key] = (ok, X, lags)
-        by_memory[key] = {}
+        by_memory[key], raw_r2[key] = {}, {}
+        inputs = int(np.linalg.matrix_rank(X.to_numpy(float))) if p.national and len(X) else 0
         for c in p.controls:
             y = df.loc[ok, c].astype(float)
             y = y - y.groupby(df.loc[ok, p.geo]).transform("mean")
-            by_memory[key][c] = round(panel.r2(y.to_numpy(), X.to_numpy(float)), 3) if y.std() > 0 else None
+            if not y.std() > 0:
+                by_memory[key][c] = None
+                continue
+            share = panel.r2(y.to_numpy(), X.to_numpy(float))
+            if p.national:
+                raw_r2[key][c], share = round(share, 3), _adjusted(share, len(y), inputs)
+            by_memory[key][c] = None if share is None else round(share, 3)
     r2s, best_memory = {}, {}
     for c in p.controls:
         vals = {k: v[c] for k, v in by_memory.items() if v[c] is not None}
         r2s[c] = max(vals.values()) if vals else None
         best_memory[c] = max(vals, key=vals.get) if vals else None
     declared = [c for c in p.controls if c in p.mediators]
+    # One short series: a control that varies but has too few weeks for the
+    # rule. Said, never passed over (a check that can't run isn't a pass).
+    unjudged = [c for c in p.controls if r2s[c] is None and c not in declared
+                and any(c in v for v in raw_r2.values())]
     sig = signals.mediator_controls(r2s, declared=declared, min_r_squared=MEDIATOR_R2)
     found = list((sig["values"].get("r_squared") or {}) if sig["fired"] else {})
     shares = {c: mediator_shares(df, p, c, designs[best_memory[c]])
@@ -631,18 +717,26 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
     parts = []
     if found:
         parts.append(", ".join(f"{_label(c)} ({r2s[c]:.0%})" for c in found)
-                     + f": media explain this share of {'its' if len(found) == 1 else 'each one'}'s "
-                       f"variation within regions. {'It' if len(found) == 1 else 'Each'} {MEDIATOR_WORDING}")
+                     + f": media explain this share of {'its' if len(found) == 1 else 'their'} "
+                       + ("week-to-week variation, after allowing for the number of inputs. " if p.national
+                          else "variation within regions. ")
+                     + f"{'It' if len(found) == 1 else 'Each'} {MEDIATOR_WORDING}"
+                     + (". On a single series, a control that moves slowly, such as a price or the economy, "
+                        "can also look this way by chance" if p.national else ""))
     if declared:
         parts.append(f"{', '.join(map(_label, declared))} {'is' if len(declared) == 1 else 'are'} declared "
                      "as sitting between media and sales")
-    out.append(_c("confounding.mediators", "warn" if found else "pass",
-                  (". ".join(parts) + ". " + trade) if parts
-                  else "No control looks like a step between media and sales.",
+    said = (". ".join(parts) + ". " + trade) if parts else "No control looks like a step between media and sales."
+    if unjudged:
+        few = (f"Too few weeks for this many channels to tell whether media drive "
+               f"{', '.join(map(_label, unjudged))}: decide from what you know of the business.")
+        said = f"{said} {few}" if parts else few
+    out.append(_c("confounding.mediators", "warn" if found or unjudged else "pass", said,
                   ["control-is-a-mediator"] if parts else [],
                   r_squared=r2s, best_memory=best_memory, r_squared_by_memory=by_memory,
                   declared=declared, undeclared=found, threshold=MEDIATOR_R2,
-                  mediator_shares=shares))
+                  mediator_shares=shares, **({"r_squared_unadjusted": raw_r2, "not_judged": unjudged}
+                                            if p.national else {})))
 
     # What the readiness questionnaire says about how media is bought.
     al = p.readiness.aligned
@@ -661,7 +755,7 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                 else:
                     r = float(np.corrcoef(w[ch], w[x])[0, 1]) if w[ch].std() > 0 and w[x].std() > 0 else 0.0
                     measured[f"{ch}~{x}"] = round(r, 3)
-                    bits.append(f"{_label(x)} (r {r:.2f} within regions)")
+                    bits.append(f"{_label(x)} (r {r:.2f}{p.inside})")
             if bits:
                 parts.append(f"{_label(ch)} with {' and '.join(bits)}")
         if parts:

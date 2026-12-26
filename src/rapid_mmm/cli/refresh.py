@@ -81,9 +81,6 @@ def _stop(process: subprocess.Popen) -> None:
 def data_check(config: Path) -> tuple[str, bool]:
     """(what the data check says, whether a model may be fitted)."""
     from .init import _data_check
-    cfg = _json(config)
-    if not (cfg.get("geo_column") or (cfg.get("coord_to_columns") or {}).get("geo")):
-        return "Data check: not run (it reads data by region, and this data is national).", True
     res = _data_check(config)
     if res is None:
         return ("Data check: not run (it needs the diagnose extra: "

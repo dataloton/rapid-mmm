@@ -55,7 +55,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .. import competitors, derived_data, errors, number_columns, outcomes
+from .. import column_hints, competitors, derived_data, errors, number_columns, outcomes
 from ..errors import UserFileNotFoundError, UserValueError
 from ..i18n import LANGUAGES, resolve
 from ..textfiles import write_text
@@ -477,6 +477,7 @@ class Created:
     unmarked: bool                  # whether that is a copy without the byte-order mark
     population_1: bool              # whether Meridian reads a copy with population = 1
     competitor_note: str | None     # the warning when a competitor's column is set as media
+    left_out: dict[str, str]        # each column given no role, and what its name suggests it is
 
     @property
     def hb_config(self) -> Path:
@@ -506,7 +507,7 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     roles = check_roles(csv_path, columns, given)
     # Before anything is written: numbers stored as text ("1,234.50") are
     # refused with the column and the first bad value, never converted.
-    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"],
+    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"], *roles["controls"],
                                          *([roles["population"]] if roles["population"] else [])])
 
     out = Path(out).resolve()
@@ -540,8 +541,11 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
         path.parent.mkdir(parents=True, exist_ok=True)
         write_text(path, text)
     theirs = competitors.set_as_media(roles["channels"])
+    used = {roles["date"], roles["outcome"], roles["geo"], roles["population"], *roles["channels"],
+            *roles["controls"]}
     return Created(out=out, columns=columns, roles=roles, kpi_type=kpi_type, kpi_note=kpi_note,
                    files=list(files), competitor_note=competitors.warning(theirs) if theirs else None,
+                   left_out={c: column_hints.hint(c) for c in columns if c not in used},
                    **derived)
 
 
@@ -597,8 +601,14 @@ def main(argv: list[str] | None = None) -> int:
           f"({', '.join(roles['channels'].values())}), "
           + (f"by region ({roles['geo']})" if roles["geo"] else "national") + ".")
     print(got.kpi_note)
-    if got.competitor_note:                # said here too: the data check can't read national data
+    if got.competitor_note:                # said here too: the data check may not be installed
         print(got.competitor_note)
+    if got.left_out:
+        k = len(got.left_out)
+        print(f"Left out of the model: {k} column{'s' if k != 1 else ''}. To use one, run this again with "
+              "it in --controls or --channels, and --force.")
+        for column, hint in got.left_out.items():
+            print(f"  {column or '(no name)'}: {hint}")
     if got.unmarked:
         print(f"{csv_path.name} starts with a byte-order mark (Excel's \"CSV UTF-8\" writes one), "
               "which Robyn's reader would take as part of the first column's name. So all four "
@@ -628,7 +638,7 @@ def main(argv: list[str] | None = None) -> int:
     check = "rapid-mmm check" if "check" in SUBCOMMANDS else "rapid-mmm-diagnose"
     again = f"{check} {_q(got.hb_config)}"
     try:
-        lines, blocked = checked(got.hb_config, csv_path, national=not roles["geo"])
+        lines, blocked, ran = checked(got.hb_config, csv_path)
     except Exception:                      # a bug in the check: say what was made, then let it be reported
         print(end_block(made, f"the data check stopped with an error, reported below; the configs are "
                               f"written. Check the data once it is fixed: {again}"))
@@ -639,7 +649,9 @@ def main(argv: list[str] | None = None) -> int:
         print(end_block(made, f"fix what the data check names in {csv_path.name} (the configs can stay as "
                               f"they are), then check again: {again}"))
         return 1
-    print(end_block(made, f"read every finding before any fit: {again}"))
+    # Never a command that would refuse: without its extra, the check does.
+    print(end_block(made, f"read every finding before any fit: {again}" if ran else
+                    f"add the diagnose extra with the command above, then check the data before any fit: {again}"))
     return 0
 
 
@@ -660,8 +672,9 @@ def _data_check(config: Path) -> dict | None:
     return diagnose(str(config))
 
 
-def checked(config: Path, csv_path: Path, national: bool = False) -> tuple[list[str], bool]:
-    """What init says about the data, and whether the file is blocked.
+def checked(config: Path, csv_path: Path) -> tuple[list[str], bool, bool]:
+    """What init says about the data, whether the file is blocked, and
+    whether the check could run at all.
 
     init used to write configs for any file whose columns it could find
     (repeated rows, missing weeks, a 12-week history) and name the check as
@@ -670,20 +683,17 @@ def checked(config: Path, csv_path: Path, national: bool = False) -> tuple[list[
     a file that isn't ready. The configs are already written by then: they
     hold the roles, which a blocked file doesn't make wrong.
     """
-    if national:                           # the check compares regions; it has nothing to read here
-        return ["The data check wasn't run: it reads data by region, and this file is national (no "
-                "--geo column). Look the file over for repeated or missing weeks yourself before a fit."], False
     try:
         res = _data_check(config)
     except errors.UserFacingError as e:    # the check refused the file: that is the finding
-        return ["Data check: it couldn't read the data.", e.message], True
+        return ["Data check: it couldn't read the data.", e.message], True, True
     if res is None:
         return ["The data check wasn't run: it needs the diagnose extra (numpy and pandas), which "
-                "isn't installed here. Add it with: " + errors.install_command("diagnose")], False
+                "isn't installed here. Add it with: " + errors.install_command("diagnose")], False, False
     head = res["summary"][0]
     if res["verdict"] != "not ready":
-        return [f"Data check: {head}"], False
+        return [f"Data check: {head}"], False, True
     blocking = [c["finding"] for c in res["checks"] if c["status"] == "block"]
     return [f"Data check: {head}", *(f"  - {finding}" for finding in blocking),
             f"The configs are written, but no model should be fitted on {csv_path.name} until "
-            "these are fixed."], True
+            "these are fixed."], True, True

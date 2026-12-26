@@ -1033,7 +1033,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Tools write only inside the models folder or rapid-mmm's user folder** (`server._refuse_write_outside`): `grade_models`' output folder, explicit or default, and `readiness_questionnaire`'s `readiness.json`. The AI app chooses a tool's arguments, so a place to write is checked after resolving `..` and links. With the packaged sample loaded only the user folder is left. Reading is not confined, and asking the questionnaire's questions writes nothing, so it works for a config anywhere. The rule is in the server, not in `grading` or `diagnose`: a script or command the user types names its own folders. `diagnose_data` writes nothing.
 - **Consequence:** a fit config kept outside the models folder can't have answers saved through the tool until the app is connected to that folder (`rapid-mmm connect APP --models FOLDER`); grading a dataset outside the models folder needs `out_dir` inside one of the two folders.
 - **What "the models folder" is:** the folder of the `models.json` in use (`models.workspace_dir`); for a single export folder, or models given as `name=folder` pairs, the first export's parent, which can be a wide folder. The experiment registry and the run history inside it take no tool output: every `.json` there is read as a record.
-- **National data isn't checked:** every data check compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data` in three parts (it was a `KeyError`), and `init` says the check wasn't run on a national file. A check for national data is not built.
+- ~~**National data isn't checked:** every data check compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data` in three parts (it was a `KeyError`), and `init` says the check wasn't run on a national file. A check for national data is not built.~~ *Superseded 2026-12-25 by* [the check on national files](#planned-for-0123-2026-12-24-changed-2026-12-25).
 - **`report --stem` is a plain file name:** a stem with a folder, a drive or `..` is refused before anything is built; the folder goes in `--out`.
 - **Test changes:** three existing tests handed the tools a temporary folder outside both places; their setup now makes that folder the user folder or the models folder. No assertion changed.
 - **Where:** `src/rapid_mmm/number_columns.py`, `geo_data.py`, `diagnose/checks.py`, `cli/init.py`, `cli/wrappers.py`, `server.py`; tests `tests/test_number_columns.py`, `test_geo_weekly_spacing.py`, `test_cli_init.py`, `test_tool_writes.py`, `test_cli_wrappers.py`, `test_messy_data.py`.
@@ -1564,14 +1564,42 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Limit:** a true percent that never passes 1% (a product hardly any store stocks) is refused too, with no way round it.
 - **Where:** `report.data.context_columns`, `report.data.check_shares`, `report.business.context`, `i18n.amount`, `report.fmt.dollars_or_cents`; tests `tests/test_report_measures.py`.
 
+### One national series is judged on the adjusted R² in the mediator rule (2026-12-25)
+- **Found:** the rule asks whether media explain a control: five lags of every channel, a warning at R² ≥ 0.3. It was set on data by region, where chance explains almost nothing. On one series it warned about controls that had nothing to do with media.
+- **Decision:** when the data hold one series, the rule reads the adjusted R². The 0.3 stays, and data with two or more regions are judged as before. With fewer than two weeks for each input, the check warns that it couldn't tell. I set the two before simulating short files, and I haven't tuned it since.
+- **How I measured it:** `scripts/mediator_chance.py`, seed 0, 1,000 simulated series for each number of channels, number of weeks and persistence (how much a week resembles the last, five values from 0 to 0.99). Media and control are drawn apart from each other, so every warning is a false alarm. It reads no data and no truth file. Lowest and highest rate over the five persistences:
+
+  | Channels, weeks | False alarms before | After |
+  |---|---|---|
+  | 3, 52 | 55–81% | 3–36% |
+  | 4, 52 | 89–96% | 5–49% |
+  | 6, 52 | 100% | not judged |
+  | 3, 104 | 1–28% | 0–11% |
+  | 4, 104 | 6–48% | 0–17% |
+  | 6, 104 | 49–83% | 0–34% |
+  | 3, 156 | 0–7% | 0–3% |
+  | 4, 156 | 0–17% | 0–5% |
+  | 6, 156 | 2–47% | 0–14% |
+
+  With 12 regions it never fired, before or after (40 runs a case).
+- **What is left:** the high rates belong to controls that drift slowly, as prices and the economy do. The adjustment allows for the number of inputs, not for drift. That is acceptable for a warning, and the finding says such a control can look this way by chance. It isn't good enough to cap a grade: [issue 110](https://github.com/dataloton/rapid-mmm/issues/110) covers that. The cap can only hold a grade down.
+- **Rejected:** a higher threshold for one series (chance depends on the weeks and channels, so no single number fits); leaving the rule out on national data (it would pass a control media do drive).
+- **Where:** `diagnose.checks._adjusted`, `diagnose.checks.MIN_ROWS_PER_INPUT`; tests `tests/test_national_data.py`; [the learning](learnings/diagnosis.md#one-national-series-is-short-for-a-rule-tuned-on-regions).
+
 ### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
-One focus and two bugs, as [How releases work](#how-releases-work) says:
+Cut on 2026-12-25 to three pull requests, in the order below, to ship by 2027-01-01. The last two stop false claims to clients, which wait only for a release that ships within 7 days ([How releases work](#how-releases-work)), and the release couldn't do that with the wizard in it. The wizard and the two slide bugs moved to [0.12.4](#planned-for-0124-2026-12-25). If 0.12.3 can't ship by then, the two fixes go out alone as a `.postN` of 0.12.2.
 
-- **Focus: the setup wizard's first slice.** It comes with the command split (`init`, `check` and `doctor` as functions that return data, which the commands and the wizard both call) and the report's "prepared by" line.
-- **The data check on national files, the next pull request, before the wizard's data screen** (added 2026-12-25, from trying `init` on a national retail file). The check refuses a file with no region column, and `init` still names it as the next step. The check must work on national files, and `init`'s "Next" line must never suggest a command that will refuse the file. In the same pull request, `init` names every column it left out, with a one-line hint for each ("price_a: looks like a price, usually a control"): on that file it dropped 14 of 25 columns without a word.
-- **Bugs:** the "So what" heading with nothing under it on slide 10 ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)), and the region cards that overlap from about 12 regions up ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)).
+Already merged for it: the split of `init`, `check` and `doctor` into functions that return data, memory and disk in `doctor`, and `init` no longer offering a competitor's spend as media.
 
-Moved out of 0.12.3 on 2026-12-25, to a later release:
+- **Focus: the data check on national files** (added 2026-12-25, from trying `init` on a national retail file). The check refuses a file with no region column, and `init` still names it as the next step. The check must work on national files, and `init`'s "Next" line must never suggest a command that will refuse the file. In the same pull request, `init` names every column it left out, with a one-line hint for each ("price_a: looks like a price, usually a control"): on that file it dropped 14 of 25 columns without a word. Chosen while building it: a single series is judged on the adjusted R² in the mediator rule, since the plain one fires by chance there (the 0.3 threshold and every result by region are unchanged), and with fewer than two weeks for each input it says it couldn't tell (I set the two before simulating short files); and the check still doesn't look for anomalous weeks in national data, since that needs a new rule, with its threshold fixed first. See [the learning](learnings/diagnosis.md#one-national-series-is-short-for-a-rule-tuned-on-regions).
+- **A region coded `NA` is a region, in its own pull request just before the last one** ([issue 109](https://github.com/dataloton/rapid-mmm/issues/109), added 2026-12-25). Pandas reads the code as an empty cell, so a PyMC-Marketing fit can leave the region out without a word, and the dashboard would show the result.
+- **Last pull request of the release: no region wording for a model with one series** ([issue 111](https://github.com/dataloton/rapid-mmm/issues/111)). Grading says "spend varies 9–12% within a region" and "its spend barely varies within regions" whatever the data. Both reach the client report (HTML, PDF and PowerPoint, through `report/answers.py`) and the dashboard, in English and French. On national data that is a false claim: there are no regions. A file with one region could already get it in 0.12.2; the check on national files opens it to files with no region column, so the two ship in the same release.
+
+### Planned for 0.12.4 (2026-12-25)
+- **Focus: the setup wizard's first slice** ([design note](design/setup_wizard.md), approved 2026-12-24): its server and five screens, in English and French. Two pieces come first, each in its own pull request: Chart.js in the package with its licence notice, and the report's "prepared by" line.
+- **Bugs:** the "So what" heading with nothing under it on slide 10 ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)), and the region cards that overlap from about 12 regions up ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)). Both are layout faults: nothing on either slide is false.
+
+Moved out of 0.12.3 on 2026-12-25, to a later release than 0.12.4:
 
 - **Accept revenue tests for Meridian models with a `revenue_per_kpi` column** ([issue 104](https://github.com/dataloton/rapid-mmm/issues/104)). Compare the test with revenue, as the grades do (`grading.model_explains`), on both routes; keep refusing orders tests. Check it with a real Meridian fit before release.
 - **When a second engine is there but failed its health checks, say "refit it", not "fit a second engine".** Today it reads as if there were none.
@@ -1640,7 +1668,7 @@ What I intend to build and in which release. None of it is built, and a slot can
 
 - **For v0.12.1, grading's test records (moved 2026-12-15):** ~~`grading.experiment_component` reads `rec["lift"]` outside its error handling, so a planned single-channel test (no `lift`) would stop grading;~~ *Decided 2026-12-20: planned tests are named and left out of the grades (see "Grading reads the experiment tools' registry" above).* Still open: grading loads every registered record as written, including old records that leave out a treated region's spend.
 
-- **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.
+- ~~**For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.~~ *Superseded 2026-12-25 by* [the check on national files](#planned-for-0123-2026-12-24-changed-2026-12-25).
 - **For v0.12.1, "NA" and "N/A" in a spend or outcome column:** `rapid-mmm init` and the geo panel refuse them as values that aren't plain numbers (`rapid_mmm.number_columns`), while the data check reads the file with pandas, which takes them as missing values. To decide: one reading for all readers, either refuse everywhere or treat as a missing value everywhere and report it as a gap.
 - **For v0.12.1, `tests/test_sample_geo_data.py` fails when run alone:** `test_the_geo_data_is_business_c_from_its_seeded_generator` imports `generate_business_c`, which is found only when another test has already put `scripts/` on `sys.path` (`No module named 'generate_business_c'` otherwise). A test-isolation bug, older than the v0.12-messy branch; the test should add the path itself or load the script by its file.
 

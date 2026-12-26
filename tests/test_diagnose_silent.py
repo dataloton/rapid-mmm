@@ -288,10 +288,11 @@ def test_media_without_spend_is_named_as_not_checked(tmp_path):
         assert name in c["finding"]
 
 
-def test_a_national_meridian_config_is_refused_in_words(tmp_path):
-    config = meridian(tmp_path, clean_panel(), geo=None)
+def test_a_national_meridian_config_is_checked(tmp_path):
+    df = clean_panel()
+    config = meridian(tmp_path, df[df["geo"] == "north"].drop(columns="geo"), geo=None)
     raw = json.loads(config.read_text(encoding="utf-8"))
     del raw["coord_to_columns"]["geo"]
     config.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(ValueError, match="names no geo column"):
-        dg.diagnose(config)
+    res = dg.diagnose(config)                # refused until 0.12.3
+    assert res["verdict"] == "ready with caution" and res["data"]["channels"] == ["tv", "search", "video"]

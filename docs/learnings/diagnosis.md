@@ -345,7 +345,64 @@ test had shown it.
   `compliance_cost` isn't a `comp_`. `comp_sales`, `comp_store_growth` and
   the like are a retailer's own comparable sales: offered as a control,
   they would explain sales with sales.
-- The data check refuses a file with no region column, so its warning would
+- The data check refused a file with no region column, so its warning would
   never have reached this file. `init` prints it as well.
 
 Tests: `tests/test_competitor_columns.py`, `tests/test_cli_init.py`.
+
+## One national series is short for a rule tuned on regions
+
+*2026-12-25 · v0.12.3.* The data check refused a file with no region column,
+and `init` named the check as the next step all the same. Letting the file
+in was easy: it gets a region column with one value, in memory. What each
+check then says took more care.
+
+- **The mediator rule fired by chance.** It explains each control with five
+  lags of every channel and warns at R² ≥ 0.3. With 12 regions chance
+  explains 1–4%. With one series it explains far more. Simulated controls
+  unrelated to media, by how much each week resembles the last (persistence
+  0 to 0.99):
+
+  | Channels, weeks | Warned on plain R² | Warned on adjusted R² |
+  |---|---|---|
+  | 3, 52 | 55–81% | 3–36% |
+  | 4, 52 | 89–96% | 5–49% |
+  | 6, 52 | 100% | not judged |
+  | 3, 104 | 1–28% | 0–11% |
+  | 4, 104 | 6–48% | 0–17% |
+  | 6, 104 | 49–83% | 0–34% |
+  | 3, 156 | 0–7% | 0–3% |
+  | 4, 156 | 0–17% | 0–5% |
+  | 6, 156 | 2–47% | 0–14% |
+
+  (`scripts/mediator_chance.py`, seed 0, 1,000 simulations for each case and
+  persistence.) So one
+  series is judged on the adjusted R², which allows for the number of
+  inputs: the rank of the design, since spend that never changes adds one
+  input, not five. The 0.3 is unchanged, and so is every result by region. A
+  control that drifts slowly can still be flagged by chance.
+- **A short file can't be judged at all.** The adjustment gets shakier as
+  the weeks run out, and with 52 weeks and 10 channels there are more inputs
+  than weeks. Under two weeks for each input the check now warns that it
+  couldn't tell. My first version passed those files, which breaks the rule
+  that a check that can't run isn't a pass. A review found it.
+- **One caller kept its own exception.** `rapid-mmm schedule run` skipped the
+  check on national data and went on to the fit. When a refusal is lifted,
+  grep for every place that worked around it.
+- **A missing week had nothing to be missing from.** Gaps were found by
+  comparing regions; one series is compared with the calendar.
+- **Anomalous weeks aren't looked for.** The rule compares regions in the
+  same week, so the check warns that it couldn't run, as it did for a file
+  with one region.
+- **A pair of channels** is flagged from r 0.5 on one series: the lower of
+  the two existing limits (0.5 within regions, 0.6 nationally) decides.
+- A file whose region column holds one region is the same case, and now gets
+  the same answers.
+- A control written as text (`na`, `promo`) stopped the check with a
+  `TypeError`, by region too. It is refused with the column's name, and a
+  date that can't be read (a blank last row, `16/01/2023`) with its row.
+- **Still plain R²:** the shares that say which channels drive a flagged
+  control. On one series chance evens them out, so grading can hold back a
+  channel that has little to do with that control. It can only lower a grade.
+
+Tests: `tests/test_national_data.py`, `tests/test_cli_init.py`.

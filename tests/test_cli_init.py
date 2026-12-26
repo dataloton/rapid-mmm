@@ -525,7 +525,8 @@ def test_without_the_diagnose_extra_init_says_the_check_wasnt_run(data, tmp_path
     code, text = call("init", data, *CHECK_ROLES, "--out", tmp_path / "models")
     assert code == 0
     assert "The data check wasn't run" in text and errors.install_command("diagnose") in text
-    assert "rapid-mmm check" in text.strip().splitlines()[-1]
+    last = text.strip().splitlines()[-1]       # the check would refuse without its extra: that comes first
+    assert last.index("add the diagnose extra") < last.index("rapid-mmm check")
 
 
 def test_a_check_that_cant_run_still_leaves_the_list_of_what_was_made(data, tmp_path, monkeypatch):
@@ -582,14 +583,13 @@ def test_the_real_check_runs_on_national_data_and_an_awkward_column_name(real_ch
                           + "\n").encode("utf-8"))
     code, text = call("init", national, "--date", "date", "--outcome", "revenue",
                       "--channels", "tv_spend", "search_spend", "social_spend", "--out", tmp_path / "n")
-    # the check compares regions, so on national data init says it wasn't run (it was a KeyError)
-    assert code == 0 and "The data check wasn't run: it reads data by region" in text
-    assert text.strip().splitlines()[-1].startswith("Next:")
-    with pytest.raises(errors.UserValueError) as e:
-        call("check", tmp_path / "n" / "configs" / "hb.json")
-    assert "names no geo column" in e.value.message
-    for part in ("What happened:", "Why:", "What to do:"):
-        assert part in e.value.message
+    # Until 0.12.3 the check refused national data, and init named it as the next step all the same.
+    assert code == 0 and "Data check: The data can be modelled with caution" in text
+    last = text.strip().splitlines()[-1]
+    assert last.startswith("Next:")
+    named = re.search(r'rapid-mmm (\w+) "([^"]+)"', last)
+    code, text = call(*named.groups())                     # the command it names, as printed
+    assert code == 0 and text.startswith("The data can be modelled with caution")
     code, text = call("init", awkward(tmp_path, "html_channel_name"), "--date", "date", "--outcome", "revenue",
                       "--geo", "geo", "--channels", "<b>tv</b>", "search_spend", "social_spend",
                       "--out", tmp_path / "h")
@@ -721,7 +721,35 @@ def test_enter_at_every_question_never_makes_a_competitor_a_channel(retail, tmp_
     assert code == 0 and "competitor's" not in said
 
 
+def test_every_left_out_column_is_named_with_a_hint(retail, tmp_path, monkeypatch):
+    """Enter at every question left 14 of this file's 25 columns out, and
+    nothing said so."""
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", lambda q: "")
+    out = tmp_path / "models"
+    _, said = call("init", retail, "--out", out)
+    lost = [c for c in RETAIL if c not in ("week", "sales", *RETAIL_MEDIA, *RETAIL_COMPETITORS)]
+    lines = said.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("Left out of the model: 14 columns."))
+    assert "--controls" in lines[start] and "--force" in lines[start]
+    assert [line.strip().split(":")[0] for line in lines[start + 1:start + 15]] == lost
+    assert "  price_a: looks like a price, usually a control" in lines
+    assert "  dist_b: looks like distribution, usually a control" in lines
+    # Named as controls, they are no longer listed; with nothing left out, nothing is said.
+    _, said = call("init", retail, "--date", "week", "--outcome", "sales", "--channels", *RETAIL_MEDIA,
+                   "--controls", *RETAIL_COMPETITORS, *lost, "--out", out, "--force")
+    assert "Left out" not in said
+
+
+def test_one_left_out_column_and_a_region_not_named(data, tmp_path):
+    roles = [r for r in ROLES if r not in ("--geo", "geo", "--controls", "promo")]
+    _, said = call("init", data, *roles, "--controls", "promo", "--out", tmp_path / "models")
+    assert "Left out of the model: 1 column. " in said
+    assert "  geo: looks like the region: name it with --geo if the data is by region" in said
+
+
 def test_a_competitor_set_as_media_is_said_even_where_the_check_cant_run(retail, tmp_path, monkeypatch):
+    monkeypatch.setattr(init, "_data_check", lambda config: None)          # its extra isn't installed
     given = ("--date", "week", "--outcome", "sales", "--channels", "tv_spend", "competitor_a_spend=other")
     code, said = call("init", retail, *given, "--out", tmp_path / "flags")
     assert code == 0 and "The data check wasn't run" in said

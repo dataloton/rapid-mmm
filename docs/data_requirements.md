@@ -16,7 +16,7 @@ Every weekly file has the same two key columns:
 | Column | Meaning |
 |---|---|
 | `date` | The week's first day, `YYYY-MM-DD`, the same weekday every week (the templates use Mondays). |
-| `geo` | The region, the same spelling in every file. Use one geo (for example `national`) for national data. |
+| `geo` | The region, the same spelling in every file. For national data, leave the column and the config's `geo_column` out, or use one geo (for example `national`): both are checked the same way. |
 
 **What `diagnose_data` checks** (`structure.*`):
 
@@ -28,7 +28,12 @@ Every weekly file has the same two key columns:
 
 Any of these **blocks** the fit.
 
-**Numbers are plain numbers.** The outcome and spend columns are written
+**National data** (no region column, or one region) is checked for missing
+and repeated weeks against the calendar. The check doesn't look for
+anomalous weeks there, since it finds them by comparing regions: it says so,
+so plot the outcome by week yourself.
+
+**Numbers are plain numbers.** The outcome, spend and control columns are written
 like `1234.50`: no thousands separators, currency signs, percent signs or
 text. A file with `"1,234.50"` in one of them is refused, by
 `rapid-mmm init`, the data check, the experiment tools and the report,

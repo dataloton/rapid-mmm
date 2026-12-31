@@ -345,6 +345,15 @@ def test_pair_after_carryover_and_condition_number(tmp_path):
     assert res["collinearity.vif"]["status"] == "warn" and "display" in res["collinearity.vif"]["finding"].lower()
 
 
+@pytest.mark.parametrize("sizes, status, says", [
+    ([1.049, 1.0], "pass", "Condition number 1.1:"), ([31.2, 1.0], "warn", "(condition number 31, over 30)")])
+def test_the_condition_number_reads_the_same_in_the_text_and_the_details(tmp_path, monkeypatch, sizes, status, says):
+    """The wizard's page writes it from the details, so it is rounded once."""
+    monkeypatch.setattr(ck.np.linalg, "svd", lambda z, compute_uv: np.array(sizes))
+    check = by_check(dg.diagnose(write(tmp_path / "x", clean_panel())))["collinearity.condition_number"]
+    assert (check["status"], check["details"]["condition_number"]) == (status, round(sizes[0], 2)) and says in check["finding"]
+
+
 def test_business_d_flights_run_in_high_weeks(d_res):
     c = d_res["identifiability.flight_timing"]
     assert c["status"] == "warn" and "TV's on-air weeks sell" in c["finding"]

@@ -279,7 +279,8 @@ def units(p) -> dict:
                    "or impressions.")
     else:
         return clean
-    return result("contents.units", "warn", f"Units: {finding}", outcome_per_spend=times, kind=kind)
+    return result("contents.units", "warn", f"Units: {finding}", outcome_per_spend=times, kind=kind, outcome_total=total,
+                  media_total=media)
 
 
 def warnings(p, *, dark: dict, short_history: int, label) -> list[dict]:

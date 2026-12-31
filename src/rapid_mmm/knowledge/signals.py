@@ -37,6 +37,18 @@ def _na(detail: str) -> dict:
     return _result(False, applicable=False, detail=detail)
 
 
+def percent(x: float, below: float | None = None, above: float | None = None) -> str:
+    """A share as a percent. With ``below`` or ``above`` (a threshold the
+    value is under or over), enough decimals that it can't print as that
+    threshold or beyond it: 0.097 under 0.10 is "9.7%", never "10%"."""
+    for nd in range(0, 6):
+        s = f"{x * 100:.{nd}f}"
+        if not (below is not None and x < below and float(s) >= below * 100
+                or above is not None and x > above and float(s) <= above * 100):
+            break
+    return s.replace("-", "\u2212") + "%"
+
+
 # ------------------------------------------------------------- experiments
 
 def design_partial_capture(design: Mapping, *, min_share: float = 0.9,
@@ -394,7 +406,8 @@ def prior_gate(prior_check: Mapping, *, low: float = 0.01, high: float = 0.30) -
     lo, hi = float(ci[0]), float(ci[1])
     fired = lo < low or hi > high
     return _result(fired, kind="prior_media_share", values={"media_share_ci": [lo, hi]},
-                   detail=f"media's prior share of the outcome is {lo:.0%} to {hi:.0%} (90%)")
+                   detail=f"media's prior share of the outcome is {percent(lo, below=low)} to "
+                          f"{percent(hi, above=high)} (90%)")
 
 
 # -------------------------------------------------------------------- data

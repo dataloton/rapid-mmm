@@ -138,7 +138,8 @@ def get_model_summary(model: str | None = None, geo: str | None = None) -> dict:
 @tool()
 def get_channel_roi(channel: str, model: str | None = None, geo: str | None = None) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel, with
-    credible intervals and P(ROI > 1) when posterior draws are available.
+    credible intervals and P(ROI > 1) when posterior draws are available
+    (no P(ROI > 1) for a count, such as orders: 1 isn't its break-even).
     For a Robyn model these become the range across its Pareto-optimal models
     and "k of N models" with ROI above 1 (model-selection spread, not a
     posterior). Says whether the channel's ROI was calibrated with a lift
@@ -552,7 +553,13 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     Models that fail their health check, whose health is unknown, or that
     have no draws are left out of the expected effect (`models_left_out`,
     with the reason) while others remain. Past weeks in which a registered
-    test ran in these geos are left out of the placebo check.
+    test ran in these geos are left out of the placebo check. Models that
+    count different outcomes, such as revenue and orders, or that are in
+    different currencies are refused, since their average is neither. So is
+    regional data in another currency than theirs. A warning says when
+    nothing shows that the outcomes are the same. When the regional data
+    counts something other than the models do, `reliability` is null and a
+    warning says why. Tell the user either one.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
     it by `spend_change_pct`, default +50%; 50 or 0.5 both mean +50%: below
@@ -673,7 +680,8 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
     design (which geos, balance, warnings) and can register it;
     `compare_models` shows where the models disagree now, and
     `list_experiments` the tests already registered. Nothing is registered
-    here.
+    here. Models of different outcomes or currencies are refused, as in
+    `design_experiment`, and so is regional data of another outcome or currency.
 
     Main fields: `summary`, the recommendation in words; `candidates`, best
     first, each with its `rank`, `test`, `channel`, `weeks`, `assurance` (how
@@ -684,6 +692,12 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
     channels where the models may share a bias the ranking can't see;
     `models_left_out`, with reasons; `notes`, including channels with no
     candidate.
+
+    When the outcome isn't recorded as revenue, such as orders, the tests
+    have no cost figure and aren't ranked: `rank`, `cost` and
+    `reduction_per_1000_cost` are null, and each candidate gives its
+    `spend_change` and `expected_outcome_change`. `summary` says why: tell
+    the user, and don't pick a best test yourself.
 
     `objective`: "disagreement" (the default; needs two models) or
     "uncertainty". `weeks`: each test's length. `channels`: only these.
@@ -981,7 +995,8 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     the export folders' common parent): a dataset's own grades.json is
     replaced only if you pass that folder as `out_dir`. Returns the
     summary, the same text as the file, with "where to start": channels by
-    spend share, each with the one action that would raise its grade.
+    spend share, each with the one action that would raise its grade, or
+    with "None yet." and why no action would.
     Paths in the files are relative to the folder given; the answer gives
     the files' paths relative to it when they are inside it, else in full.
     Never reads a truth file. With no `dataset` or `exports`, grades the

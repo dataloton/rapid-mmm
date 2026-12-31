@@ -137,6 +137,18 @@ def test_it_ends_with_the_full_path_of_the_fit_command(capsys, here, installer, 
     assert (python in last) == (engine == "robyn"), last        # R's reticulate needs it
 
 
+@pytest.mark.parametrize("engine", list(es.FIT))
+def test_the_fit_command_with_its_options_starts_the_environments_program(tmp_path, engine):
+    """The wizard's last screen gives the whole command, not one to fill in."""
+    from rapid_mmm.cli import init
+    env, config, out = tmp_path / f".venv-{engine}", tmp_path / "hb.json", tmp_path / "my models"
+    program, _, options = init.fit_line(engine, config, out, "kpi").partition(" ")
+    assert program == es.FIT[engine] and ("--outcome kpi" in options) == (engine != "meridian")
+    line = init.fit_line(engine, config, out, "kpi", env)
+    exe = env_python(env).with_name(program + (".exe" if errors.platform_name() == "win32" else ""))
+    assert line.startswith(f"{errors.program(exe)} {options}") and ("--python" in line) == (engine == "robyn")
+
+
 def test_env_names_another_folder(capsys, here, installer):
     code, out = run(capsys, "pymc", "--env", "engines/one")
     assert code == 0, out
@@ -438,6 +450,14 @@ def test_the_check_is_doctors_own_in_a_fresh_process(monkeypatch, tmp_path):
     assert "doctor.engine_check('pymc', 300)" in seen["cmd"][3]
     assert "PYTHONPATH" not in seen["env"]            # or it would check this rapid-mmm, not the new one
     assert seen["timeout"] > 300
+
+
+def test_a_check_that_takes_too_long_says_how_long_it_waited(monkeypatch, tmp_path):
+    def slow(cmd, **kwargs):
+        raise es.subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+    monkeypatch.setattr(es.subprocess, "run", slow)
+    row = REAL_CHECK(tmp_path / "python", "pymc")
+    assert (row["state"], row["seconds"]) == ("unchecked", 300) and row["by_hand"].endswith(' -c "import pymc_marketing"')
 
 
 def test_a_check_that_crashes_is_a_failed_import_not_a_ready_engine(monkeypatch, tmp_path):

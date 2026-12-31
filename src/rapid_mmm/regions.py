@@ -42,6 +42,7 @@ def check(path: str | Path, column: str, values: Iterable[object], first_row: in
     for row, value in enumerate(values, start=first_row):
         if not str("" if value is None else value).strip():
             raise UserValueError(
+                code="region", values={"column": column, "row": row},
                 what=f"{path}: the {column} column has an empty region (row {row}, counting the header as row 1).",
                 why="each row's spend and outcome belong to a region, and a row with no region belongs to none.",
                 next_step=(f"write the region's name in {column}, or remove the row if it isn't a region's "

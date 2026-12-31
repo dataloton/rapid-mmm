@@ -40,19 +40,22 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   gain and interval, P(gain) and the 10th-percentile gain.
 - **Model comparison:** the `compare_models` verdicts (with pairwise verdicts
   and the outlier when there are three or more models), ranking, budget
-  conflicts and summary.
+  conflicts and summary. When a model read a copied or prepared data file, the
+  tab says so in the client report's words; `compare_models` names the files.
 - **Other evidence** (only when a benchmark or MTA is loaded): the held-out
   weeks' actual outcome against each MMM's prediction and the no-media
   forecast with its 90% band (the outcome-only ARIMA dotted), with each
-  model's MAPE, R² and verdict; and the MTA cross-check as bars of MTA ROAS ÷
-  MMM ROI per channel and method on a log scale around 1, with MTA's caveats
-  above it and TV marked "not measurable by MTA".
+  model's MAPE, R² and verdict, or why the two can't be compared (when they
+  read different files, `get_model_health` names the files); and the MTA
+  cross-check as bars of MTA ROAS ÷ MMM ROI per channel and method on a log
+  scale around 1, with MTA's caveats above it and TV marked "not measurable
+  by MTA".
 - **Creative effectiveness** (hb models with creatives): each creative's
   effect per unit of spend against its channel's average creative, as a
   forest plot with a reference line at 1, flagged creatives drawn hollow;
   and the attribute effects (format, length, message).
 - **Model health:** verdicts, warnings, checks, fit metrics and what media
-  adds.
+  adds, or that a model couldn't be compared with the no-media forecast.
 
 The live page holds both samples, with a **Dataset** switcher in the header:
 "Sample business A: 3 engines" (the default) and "Sample business B: hb
@@ -103,8 +106,8 @@ health stops nothing.
 
 With `--run`, the page also shows:
 - **Grades:** each channel's evidence grade beside its ROI, marginal ROI and
-  curve, and what would raise it. Without a grades file these say "not
-  graded".
+  curve, and what would raise it, or why nothing does yet. Without a grades
+  file these say "not graded".
 - **Experiments tab:** the run file's registry, worded as the report's
   experiments register.
 - **Calibration:** each channel's calibration names its test and how it

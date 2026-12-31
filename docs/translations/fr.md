@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 2411 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -67,6 +67,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `reason.calibration_unchecked` | `` This model was calibrated with a test result, but the version fitted without it wasn't available, so we couldn't check whether the test changed the estimate. `` | `` Ce modèle a été calibré avec le résultat d'un test, mais la version ajustée sans ce test n'était pas disponible : nous n'avons donc pas pu vérifier si le test a modifié l'estimation. `` |
 | draft | `reason.data_blocked` | `` The data failed a basic check (such as repeated or missing weeks, or too short a history), so no result can be relied on until the data are fixed and the models refitted. `` | `` Les données n'ont pas passé un contrôle de base (semaines répétées ou manquantes, ou historique trop court) : aucun résultat n'est fiable tant que les données ne sont pas corrigées et les modèles réajustés. `` |
 | draft | `note.robyn_range` | `` For Robyn, the range shows how much its candidate models differ, not statistical uncertainty. `` | `` Pour Robyn, l'intervalle montre l'écart entre ses modèles candidats, et non l'incertitude statistique. `` |
+| draft | `note.forecast_weeks` | `` The forecast with no media kept {weeks, spell} unusual {weeks, plural, one {week} other {weeks}} that {models} left out{named, select, true { ({regions})} many { ({places} regions)} other {}}. Without {weeks, plural, one {it} other {them}}, the comparison could come out differently. ``<br>a forecast that uses no media is compared with models; some weeks were left out of the models' fits, not of the forecast's | `` La prévision sans médias a conservé {weeks, plural, one {une semaine inhabituelle} other {{weeks, spell} semaines inhabituelles}} que {models} {n, plural, one {a} other {ont}} {weeks, plural, one {exclue} other {exclues}}{named, select, true { ({regions})} many { ({places} régions)} other {}}. Sans {weeks, plural, one {cette semaine} other {ces semaines}}, la comparaison pourrait donner un autre résultat. `` |
+| draft | `note.robyn_weeks` | `` Robyn kept {weeks, spell} unusual {weeks, plural, one {week} other {weeks}} that {models} left out{named, select, true { ({regions})} many { ({places} regions)} other {}}. If their results differ, {weeks, plural, one {that week} other {those weeks}} can be part of the reason. `` | `` Robyn a conservé {weeks, plural, one {une semaine inhabituelle} other {{weeks, spell} semaines inhabituelles}} que {models} {n, plural, one {a} other {ont}} {weeks, plural, one {exclue} other {exclues}}{named, select, true { ({regions})} many { ({places} régions)} other {}}. Si leurs résultats diffèrent, {weeks, plural, one {cette semaine peut} other {ces semaines peuvent}} l'expliquer en partie. `` |
 | draft | `note.no_media` | `` {names} {n, plural, one {doesn't} other {don't}} predict the weeks left out of the fit better than a forecast with no media, so read {n, plural, one {its} other {their}} returns with caution. ``<br>names of models | `` {names} {n, plural, one {ne prédit} other {ne prédisent}} pas les semaines exclues de l'ajustement mieux qu'une prévision sans médias : lisez {n, plural, one {ses} other {leurs}} rendements avec prudence. `` |
 | draft | `note.point_only` | `` {names} {n, plural, one {gives} other {give}} a single estimate, not a 90% range, so {n, plural, one {it} other {they}} can count against a conclusion but can't support one. ``<br>names of models | `` {names} {n, plural, one {donne} other {donnent}} une estimation unique, et non un intervalle à 90 % : {n, plural, one {elle} other {elles}} peut donc peser contre une conclusion, mais pas en appuyer une. `` |
 | draft | `report.title` | `` {client} · Marketing mix results ``<br>the page's or the PDF's title | `` {client} · Résultats du marketing mix `` |
@@ -279,8 +281,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `q.next_second` | `` No test can raise a grade until a second kind of model is fitted. `` | `` Aucun test ne peut améliorer un niveau de preuve tant qu'un deuxième type de modèle n'est pas ajusté. `` |
 | draft | `q.next_second_path` | `` Fit a second kind of model on the same data first, so the two can be compared. `` | `` Ajuster d'abord un deuxième type de modèle sur les mêmes données, pour pouvoir comparer les deux. `` |
 | draft | `q.next_no_path` | `` Each channel's own next step comes first. `` | `` La prochaine étape propre à chaque canal passe en premier. `` |
+| draft | `q.next_no_step` | `` No step raises these grades yet. Each channel's deep dive says why. `` | `` Aucune étape n'améliore encore ces niveaux de preuve. L'analyse de chaque canal explique pourquoi. `` |
 | draft | `q.all_answered` | `` All {n, spell} questions are answered now. `` | `` Les {n, spell} questions ont toutes une réponse. `` |
-| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui. `` |
+| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}. `` |
 | draft | `q.rules` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux. `` |
 | draft | `q.rules_ungraded` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles. Ce rapport n'a pas encore de niveau de preuve par canal. `` |
 | draft | `top.kicker` | `` TOP 10 FINDINGS `` | `` LES 10 CONSTATS CLÉS `` |
@@ -519,7 +522,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `none.footnote` | `` A model that fails health is never shown as a number. `` | `` Un modèle qui échoue aux contrôles de fiabilité n'est jamais présenté sous forme de chiffre. `` |
 | draft | `draw.prepared_for` | `` prepared for ``<br>before the client's name on the cover | `` préparé pour `` |
 | draft | `draw.decision` | `` THE DECISION `` | `` LA DÉCISION `` |
-| draft | `draw.path` | `` PATH TO YES ``<br>heading: what would turn this answer into a yes | `` POUR ARRIVER AU OUI `` |
+| draft | `draw.path` | `` WHAT WOULD HELP ``<br>heading over a question's next step, on the slide Your questions | `` CE QUI AIDERAIT `` |
 | draft | `draw.series_base` | `` base ``<br>a series name in a PowerPoint chart's data sheet, as the next four | `` base `` |
 | draft | `draw.series_step` | `` step ``<br>one driver's change in a waterfall chart | `` variation `` |
 | draft | `draw.series_channels` | `` channels `` | `` canaux `` |
@@ -589,6 +592,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `ans.short.moves_with` | `` it moves with other media `` | `` ce canal évolue avec d'autres médias `` |
 | draft | `ans.short.apart` | `` one model sits apart `` | `` un modèle s'écarte des autres `` |
 | draft | `ans.short.setup_review` | `` the model's setup needs review `` | `` la configuration du modèle est à revoir `` |
+| draft | `ans.short.start_share` | `` the starting assumptions are out of range `` | `` les hypothèses de départ sont hors limites `` |
 | draft | `ans.short.baselines_differ` | `` the models' baselines differ `` | `` les niveaux de base des modèles diffèrent `` |
 | draft | `ans.short.mediator` | `` a control may carry part of its effect `` | `` une variable de contrôle porte peut-être une partie de son effet `` |
 | draft | `ans.short.follows_demand` | `` its spend follows demand `` | `` ses dépenses suivent la demande `` |
@@ -658,7 +662,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `ans.found.left_out` | `` one model was left out of this channel by the analyst `` | `` l'analyste a exclu un modèle pour ce canal `` |
 | draft | `ans.found.cant_count` | `` a test was run, but its result can't count here `` | `` un test a été réalisé, mais son résultat ne peut pas compter ici `` |
 | draft | `ans.found.pairs` | `` its spend moves with {names} `` | `` ses dépenses évoluent avec {names} `` |
-| draft | `ans.found.absurd_share` | `` the model's starting assumptions would put media at most of revenue `` | `` les hypothèses de départ du modèle attribueraient aux médias la plus grande partie du chiffre d'affaires `` |
+| draft | `ans.found.start_share` | `` {n, plural, one {the model's} other {the models'}} starting assumptions put media at {lo} to {hi} of revenue, and this check accepts {low} to {high} `` | `` les hypothèses de départ {n, plural, one {du modèle} other {des modèles}} attribuent aux médias de {lo} à {hi} du chiffre d'affaires, alors que cette vérification accepte de {low} à {high} `` |
 | draft | `ans.found.baselines_differ` | `` the models' baselines move at different speeds, so they split the credit differently `` | `` les niveaux de base des modèles évoluent à des vitesses différentes : ils répartissent donc les effets différemment `` |
 | draft | `ans.found.pinned_carryover` | `` a starting assumption about how long its effect lasts holds the estimate at its limit `` | `` une hypothèse de départ sur la durée de son effet retient l'estimation à sa limite `` |
 | draft | `ans.found.level_tradeoff` | `` the model's national baseline and its regions trade a constant level, so its estimate isn't settled `` | `` le niveau de base national du modèle et ses régions s'échangent un niveau constant : son estimation n'est donc pas stabilisée `` |
@@ -683,6 +687,10 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `ans.act.vary` | `` vary its spend more, by region or over time ``<br>actions, lower case and with no full stop, after Next step and a colon; several can be joined | `` faire varier davantage ses dépenses, par région ou dans le temps `` |
 | draft | `ans.act.proxy` | `` add a measure of demand to the models `` | `` ajouter une mesure de la demande aux modèles `` |
 | draft | `ans.act.setup` | `` review the model's setup and refit it `` | `` revoir la configuration du modèle et le réajuster `` |
+| draft | `ans.act.start` | `` refit the model with starting assumptions based on each channel's return `` | `` réajuster le modèle avec des hypothèses de départ fondées sur le rendement de chaque canal `` |
+| draft | `ans.act.start_kept` | `` none yet. The model already has the recommended starting assumptions, and at this level of media spend they don't pass this check ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. Le modèle a déjà les hypothèses de départ recommandées et, à ce niveau de dépenses médias, elles ne passent pas cette vérification `` |
+| draft | `ans.act.start_either` | `` none yet. At this level of media spend, the recommended starting assumptions don't pass this check either ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. À ce niveau de dépenses médias, les hypothèses de départ recommandées ne passent pas non plus cette vérification `` |
+| draft | `ans.act.start_count` | `` none yet. There are no recommended starting assumptions for a count, such as orders ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. Il n'y a pas encore d'hypothèses de départ recommandées pour une quantité, comme des commandes `` |
 | draft | `ans.act.geo_test` | `` run a geo test on {name} `` | `` lancer un test géographique sur {name} `` |
 | draft | `ans.act.run_test` | `` run a test `` | `` lancer un test `` |
 | draft | `ans.act.check_test` | `` check the test's design, then rerun it `` | `` vérifier la conception du test, puis le relancer `` |
@@ -728,6 +736,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `ans.buy.B` | `` Move up to {pct} per quarter {default, select, true {(default)} other {(your limit)}}, in steps, or {more} to unlock more. ``<br>more: an action, such as run a test | `` Bouger jusqu'à {pct} par trimestre {default, select, true {(par défaut)} other {(votre limite)}}, par étapes. Pour aller plus loin : {more}. `` |
 | draft | `ans.buy.C` | `` Move spend at most {pct} per quarter {default, select, true {(default)} other {(your limit)}} until the next step is done. `` | `` Bouger au plus {pct} des dépenses par trimestre {default, select, true {(par défaut)} other {(votre limite)}} tant que la prochaine étape n'est pas faite. `` |
 | draft | `ans.buy.D` | `` Don't move spend on this figure: fix the model or the data first. `` | `` Ne pas déplacer de dépenses sur la base de ce chiffre : corriger d'abord le modèle ou les données. `` |
+| draft | `ans.buy.no_step` | `` Don't move spend on this figure. `` | `` Ne pas déplacer de dépenses sur la base de ce chiffre. `` |
 | draft | `ans.grade_line` | `` Grade {grade}, {word}. `` | `` Niveau {grade}, {word}. `` |
 | draft | `ans.col_question` | `` Question `` | `` Question `` |
 | draft | `ans.col_answer` | `` Answer `` | `` Réponse `` |
@@ -1302,6 +1311,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `dash.bench_weak` | `` {models} {n, plural, one {does} other {do}} not beat a forecast using the same controls but no media: treat their channel results with caution. `` | `` {models} {n, plural, one {ne fait} other {ne font}} pas mieux qu'une prévision utilisant les mêmes variables de contrôle mais sans médias : à lire avec prudence pour les résultats par canal. `` |
 | draft | `dash.bench_apart` | `` {models} couldn't be compared with the benchmark ({n, plural, one {its row says} other {their rows say}} why). `` | `` {models} : comparaison à la référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
 | draft | `dash.bench_apart_too` | `` {models} couldn't be compared with it ({n, plural, one {its row says} other {their rows say}} why). ``<br>follows dash.bench_better or dash.bench_weak | `` {models} : comparaison à cette référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
+| draft | `dash.bench_other_files` | `` {model} and the no-media forecast read different files, and nothing shows that they hold the same data. Their errors on the held-out weeks can't be compared. ``<br>the reason in the row of a model marked page.media.not_comparable | `` {model} et la prévision sans médias ont lu des fichiers différents, et rien n'indique qu'ils contiennent les mêmes données. Leurs erreurs sur les semaines mises de côté ne peuvent donc pas être comparées. `` |
 | draft | `dash.failed` | `` {model} fails {checks}, so none of its results are on this page. Its checks are under Model health. `` | `` {model} échoue ({checks}) : aucun de ses résultats n'est sur cette page. Ses contrôles sont dans Fiabilité des modèles. `` |
 | draft | `dash.shared_standard` | `` the shared health standard `` | `` la norme de fiabilité commune `` |
 | draft | `dash.set_aside` | `` Set aside in the registry before calibration. `` | `` Écarté dans le registre avant la calibration. `` |
@@ -1336,6 +1346,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `dash.set_by` | `` set by: {reasons} `` | `` fixé par : {reasons} `` |
 | draft | `dash.also_limited` | `` also limited by: {reasons} `` | `` aussi limité par : {reasons} `` |
 | draft | `dash.raise` | `` to raise it: {action} `` | `` pour le relever : {action} `` |
+| draft | `dash.raise_none` | `` no step raises it yet: {action} ``<br>it: a channel's grade; then why, as in the model already has the recommended starting assumptions | `` aucune étape ne le relève pour l'instant : {action} `` |
 | draft | `dash.register` | `` {n, spell, cap} {n, plural, one {test} other {tests}} registered: {used, spell} used as evidence{unused, plural, =0 { and {aside, spell} set aside.} other {, {aside, spell} set aside and {unused, spell} not used.}} `` | `` {n, spell, cap} {n, plural, one {test enregistré} other {tests enregistrés}} : {used, spell} {used, plural, one {sert} other {servent}} de preuve{unused, plural, =0 { et {aside, spell} {aside, plural, one {est écarté} other {sont écartés}}.} other {, {aside, spell} {aside, plural, one {est écarté} other {sont écartés}} et {unused, spell} {unused, plural, one {n'est pas utilisé} other {ne sont pas utilisés}}.}} `` |
 | draft | `dash.register_ungraded` | `` {n, spell, cap} {n, plural, one {test} other {tests}} registered: {aside, spell} set aside, and none used as evidence yet because the channels aren't graded. `` | `` {n, spell, cap} {n, plural, one {test enregistré} other {tests enregistrés}} : {aside, spell} {aside, plural, one {écarté} other {écartés}}, et aucun ne sert encore de preuve, car les canaux n'ont pas de niveau. `` |
 | draft | `dash.weeks_apart` | `` {models} {n, plural, one {was} other {were}} fitted with {weeks, spell} more {weeks, plural, one {week} other {weeks}} left out ({places}{notes, select, true {; see the data note} other {}}), so {n, plural, one {its} other {their}} results aren't compared line by line with the other models. `` | `` {models} {n, plural, one {a été ajusté} other {ont été ajustés}} en excluant {weeks, plural, one {une semaine} other {{weeks, spell} semaines}} de plus ({places}{notes, select, true { ; voir la note sur les données} other {}}) : {n, plural, one {ses} other {leurs}} résultats ne sont donc pas comparés ligne à ligne aux autres modèles. `` |
@@ -1679,8 +1690,431 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `page.health.standard` | `` Shared standard `` | `` Norme commune `` |
 | draft | `page.health.score` | `` Health score `` | `` Score de fiabilité `` |
 | draft | `page.health.holdout` | `` Holdout `` | `` Période de test `` |
+| draft | `page.health.not_compared` | `` {model} couldn't be compared with a forecast that uses no media, so this verdict leaves that check out. The {tab} tab says why. `` | `` {model} n'a pas pu être comparé à une prévision sans médias : ce verdict n'en tient donc pas compte. L'onglet « {tab} » indique pourquoi. `` |
 | draft | `page.health.left_out` | `` left out `` | `` exclu `` |
 | draft | `page.health.fails` | `` Fails the shared health standard, so none of its results are on this page. `` | `` N'atteint pas la norme de fiabilité commune : aucun de ses résultats n'est sur cette page. `` |
+
+## The setup wizard
+
+| | Key | English | Français |
+|---|---|---|---|
+| draft | `wizard.tab` | `` Rapid MMM setup ``<br>the browser tab | `` Configuration de Rapid MMM `` |
+| draft | `wizard.setup` | `` Setup ``<br>beside the logo | `` Configuration `` |
+| draft | `wizard.local` | `` Running on this computer only `` | `` Sur cet ordinateur uniquement `` |
+| draft | `wizard.language` | `` Language ``<br>the menu's name, for screen readers | `` Langue `` |
+| draft | `wizard.connecting` | `` Connecting… `` | `` Connexion… `` |
+| draft | `wizard.steps` | `` Setup steps ``<br>for screen readers | `` Étapes de la configuration `` |
+| draft | `wizard.step.about` | `` About you `` | `` À propos de vous `` |
+| draft | `wizard.step.system` | `` System check `` | `` Contrôle du système `` |
+| draft | `wizard.step.data` | `` Your data `` | `` Vos données `` |
+| draft | `wizard.step.check` | `` Data check `` | `` Contrôle des données `` |
+| draft | `wizard.step.dashboard` | `` Dashboard `` | `` Tableau de bord `` |
+| draft | `wizard.step.of` | `` Step {n} of {of} ``<br>above the heading on a phone | `` Étape {n} sur {of} `` |
+| draft | `wizard.step.done` | `` {step}, done ``<br>for screen readers, in place of the tick | `` {step}, terminé `` |
+| draft | `wizard.step.not_ready` | `` {step}, data not ready ``<br>For screen readers, in place of the warning sign after "Continue anyway". | `` {step}, données pas prêtes `` |
+| draft | `wizard.stuck` | `` Stuck? Ask the community `` | `` Un blocage ? Demandez à la communauté `` |
+| draft | `wizard.new_tab` | `` {link}, opens in a new tab ``<br>links to another site, for screen readers | `` {link}, s'ouvre dans un nouvel onglet `` |
+| draft | `wizard.to_correct` | `` {n, plural, one {# thing to correct} other {# things to correct}} ``<br>above the list of a screen's errors | `` {n, plural, one {# point à corriger} other {# points à corriger}} `` |
+| draft | `wizard.why` | `` Why: `` | `` Pourquoi : `` |
+| draft | `wizard.what_to_do` | `` What to do: `` | `` Que faire : `` |
+| draft | `wizard.back` | `` Back `` | `` Retour `` |
+| draft | `wizard.continue` | `` Continue `` | `` Continuer `` |
+| draft | `wizard.copy` | `` Copy ``<br>beside a command | `` Copier `` |
+| draft | `wizard.copied` | `` Copied ``<br>the same button, once it's pressed | `` Copié `` |
+| draft | `wizard.in_english` | `` In English: ``<br>before a sentence that has no French yet | `` En anglais : `` |
+| draft | `wizard.bug` | `` Something went wrong inside Rapid MMM. This is a bug, not something you did. Please report it at {address} with the details below. `` | `` Une erreur s'est produite dans Rapid MMM. C'est un bug, pas une erreur de votre part. Merci de le signaler sur {address} avec les détails ci-dessous. `` |
+| draft | `wizard.about.title` | `` Welcome. A few questions first `` | `` Bienvenue. Quelques questions d'abord `` |
+| draft | `wizard.about.what` | `` This setup checks this computer and your weekly data file. It installs nothing and fits no model. `` | `` Cette configuration contrôle cet ordinateur et votre fichier de données hebdomadaires. Elle n'installe rien et n'ajuste aucun modèle. `` |
+| draft | `wizard.about.optional` | `` All optional. Your answers stay on this computer. `` | `` Tout est facultatif. Vos réponses restent sur cet ordinateur. `` |
+| draft | `wizard.about.you` | `` You `` | `` Vous `` |
+| draft | `wizard.about.name` | `` Your name `` | `` Votre nom `` |
+| draft | `wizard.about.name_help` | `` Shown on your reports' prepared by line. Without a name, there is no line. `` | `` Affiché sur la ligne « Préparé par » de vos rapports. Sans nom, la ligne n'apparaît pas. `` |
+| draft | `wizard.about.email` | `` Email `` | `` E-mail `` |
+| draft | `wizard.about.email_help` | `` Optional. Shown beside your name on your reports' prepared by line. Kept on this computer; Rapid MMM never sends it. `` | `` Facultatif. Affiché à côté de votre nom sur la ligne « Préparé par » de vos rapports. Conservé sur cet ordinateur ; Rapid MMM ne l'envoie jamais. `` |
+| draft | `wizard.about.email_wrong` | `` This doesn't look like an email address. Correct it, or leave the field empty. `` | `` Cela ne ressemble pas à une adresse e-mail. Corrigez-la, ou laissez le champ vide. `` |
+| draft | `wizard.about.apps` | `` Which AI apps do you subscribe to? `` | `` À quelles applications d'IA avez-vous un abonnement ? `` |
+| draft | `wizard.about.apps_help` | `` The last screen then shows how to connect them. `` | `` Le dernier écran vous montrera comment les connecter. `` |
+| draft | `wizard.about.app.other` | `` Other `` | `` Autre `` |
+| draft | `wizard.about.app.none` | `` None yet `` | `` Aucun pour l'instant `` |
+| draft | `wizard.about.use` | `` How do you use them? `` | `` Comment les utilisez-vous ? `` |
+| draft | `wizard.about.use.desktop` | `` Desktop app `` | `` Application de bureau `` |
+| draft | `wizard.about.use.web` | `` Web only `` | `` Sur le web uniquement `` |
+| draft | `wizard.about.use.both` | `` Both `` | `` Les deux `` |
+| draft | `wizard.about.web_only` | `` Rapid MMM connects to desktop apps today. With web only, you use the report and the dashboard, and can connect an app later. `` | `` Rapid MMM se connecte aujourd'hui aux applications de bureau. Sur le web uniquement, vous utilisez le rapport et le tableau de bord, et vous pourrez connecter une application plus tard. `` |
+| draft | `wizard.about.next` | `` Check this computer `` | `` Contrôler cet ordinateur `` |
+| draft | `wizard.about.skip` | `` Skip for now `` | `` Passer `` |
+| draft | `wizard.about.delete` | `` Delete my details `` | `` Supprimer mes informations `` |
+| draft | `wizard.about.deleted` | `` Your name, email and AI apps are deleted. `` | `` Votre nom, votre e-mail et vos applications d'IA sont supprimés. `` |
+| draft | `wizard.system.title` | `` Let's check this computer `` | `` Contrôlons cet ordinateur `` |
+| draft | `wizard.system.running` | `` Checking this computer. The first time can take a few minutes. `` | `` Contrôle de cet ordinateur en cours. La première fois, cela peut prendre quelques minutes. `` |
+| draft | `wizard.system.checking` | `` Checking {engine}… `` | `` Contrôle de {engine}… `` |
+| draft | `wizard.system.checking_in` | `` Checking {engine} in {env}… `` | `` Contrôle de {engine} dans {env}… `` |
+| draft | `wizard.system.can_read` | `` You can read results on this computer `` | `` Vous pouvez consulter des résultats sur cet ordinateur `` |
+| draft | `wizard.system.cannot_read` | `` This computer can't show results yet ``<br>a heading; one of the next three goes under it | `` Cet ordinateur ne peut pas encore afficher de résultats `` |
+| draft | `wizard.system.why.python` | `` Rapid MMM is using Python {version}, and needs {needed} or later. `` | `` Rapid MMM utilise Python {version}, et demande la version {needed} ou ultérieure. `` |
+| draft | `wizard.system.why.models` | `` The models in {folder} don't load. `` | `` Les modèles de {folder} ne se chargent pas. `` |
+| draft | `wizard.system.why.folder` | `` This account can't write to {folder}. Choose another folder: set RAPID_MMM_HOME to it. `` | `` Ce compte ne peut pas écrire dans {folder}. Choisissez un autre dossier : indiquez-le dans RAPID_MMM_HOME. `` |
+| draft | `wizard.system.fix_first` | `` Fix this, then check again. The next steps need it. `` | `` Corrigez ce point, puis relancez le contrôle. Les étapes suivantes en ont besoin. `` |
+| draft | `wizard.system.again` | `` Check again `` | `` Relancer le contrôle `` |
+| draft | `wizard.system.cpu` | `` Processor `` | `` Processeur `` |
+| draft | `wizard.system.avx2.yes` | `` AVX2: yes `` | `` AVX2 : oui `` |
+| draft | `wizard.system.avx2.no` | `` AVX2: no `` | `` AVX2 : non `` |
+| draft | `wizard.system.avx2.unknown` | `` AVX2: unknown `` | `` AVX2 : inconnu `` |
+| draft | `wizard.system.avx2.note` | `` Meridian needs it. The other engines don't. `` | `` Meridian en a besoin, pas les autres moteurs. `` |
+| draft | `wizard.system.avx2.unneeded` | `` AVX2: not needed ``<br>on an ARM processor | `` AVX2 : pas nécessaire `` |
+| draft | `wizard.system.avx2.unneeded_note` | `` Only Intel and AMD processors need it, for Meridian. `` | `` Seuls les processeurs Intel et AMD en ont besoin, pour Meridian. `` |
+| draft | `wizard.system.memory` | `` Memory `` | `` Mémoire `` |
+| draft | `wizard.system.gb` | `` {n} GB ``<br>memory or free disk space | `` {n} Go `` |
+| draft | `wizard.system.memory.low` | `` Under the {least} GB minimum for fitting models. Reading results needs less. `` | `` En dessous du minimum de {least} Go pour ajuster des modèles. Consulter des résultats en demande moins. `` |
+| draft | `wizard.system.memory.some` | `` Fit one engine at a time, with other apps closed. {good} GB is recommended. `` | `` Ajustez un moteur à la fois, en fermant les autres applications. {good} Go sont recommandés. `` |
+| draft | `wizard.system.memory.enough` | `` Enough to fit models. `` | `` Suffisant pour ajuster des modèles. `` |
+| draft | `wizard.system.disk` | `` Free disk space `` | `` Espace disque libre `` |
+| draft | `wizard.system.disk.some` | `` {two} GB is recommended for hb and PyMC-Marketing, {four} GB for all four engines. ``<br>gigabytes for two engines, and for all four | `` {two} Go sont recommandés pour hb et PyMC-Marketing, {four} Go pour les quatre moteurs. `` |
+| draft | `wizard.system.disk.enough` | `` Enough for all four engines. `` | `` Suffisant pour les quatre moteurs. `` |
+| draft | `wizard.system.unread` | `` Couldn't be read ``<br>memory or disk space, when the system doesn't say | `` Lecture impossible `` |
+| draft | `wizard.system.python` | `` Python `` | `` Python `` |
+| draft | `wizard.system.python.note` | `` Rapid MMM needs {needed} or later. `` | `` Rapid MMM demande la version {needed} ou ultérieure. `` |
+| draft | `wizard.system.r` | `` R `` | `` R `` |
+| draft | `wizard.system.r.ready` | `` Installed, with Robyn {version} ``<br>the version of Robyn, in R | `` Installé, avec Robyn {version} `` |
+| draft | `wizard.system.r.half` | `` Installed, without the Robyn package `` | `` Installé, sans le package Robyn `` |
+| draft | `wizard.system.r.none` | `` Not found `` | `` Introuvable `` |
+| draft | `wizard.system.r.note` | `` Only Robyn needs it. `` | `` Seul Robyn en a besoin. `` |
+| draft | `wizard.system.engines` | `` Engines `` | `` Moteurs `` |
+| draft | `wizard.system.engines.what` | `` An engine fits the models. You need none to check your data or read results. Two are recommended, so that their answers can be compared. `` | `` Un moteur ajuste les modèles. Vous n'en avez pas besoin pour contrôler vos données ou consulter des résultats. Deux sont recommandés, pour pouvoir comparer leurs réponses. `` |
+| draft | `wizard.system.col.engine` | `` Engine `` | `` Moteur `` |
+| draft | `wizard.system.col.status` | `` Status `` | `` Statut `` |
+| draft | `wizard.system.col.fix` | `` To get it ready ``<br>a table's column: what to do | `` À faire `` |
+| draft | `wizard.system.hb` | `` hb, Rapid MMM's own engine `` | `` hb, le moteur de Rapid MMM `` |
+| draft | `wizard.system.status.ready` | `` Ready `` | `` Prêt `` |
+| draft | `wizard.system.status.missing` | `` Not installed `` | `` Non installé `` |
+| draft | `wizard.system.status.broken` | `` Installed, not ready `` | `` Installé, mais pas prêt `` |
+| draft | `wizard.system.status.unavailable` | `` Can't run here `` | `` Ne peut pas fonctionner ici `` |
+| draft | `wizard.system.own_env` | `` In its own environment, {env} `` | `` Dans son propre environnement, {env} `` |
+| draft | `wizard.system.step.avx2` | `` It needs AVX2, which this processor doesn't have. You can fit it on Google Colab instead. `` | `` Il a besoin d'AVX2, que ce processeur n'a pas. Vous pouvez l'ajuster sur Google Colab. `` |
+| draft | `wizard.system.colab` | `` How to use Colab ``<br>a link to the guide, which is in English | `` Comment utiliser Colab (page en anglais) `` |
+| draft | `wizard.system.step.python` | `` It doesn't run on Python {version}. This command makes an environment with a version it runs on: `` | `` Il ne fonctionne pas avec Python {version}. Cette commande crée un environnement avec une version compatible : `` |
+| draft | `wizard.system.step.broken` | `` Python can't load it. To reinstall it: `` | `` Python n'arrive pas à le charger. Pour le réinstaller : `` |
+| draft | `wizard.system.step.arviz` | `` ArviZ {version} is installed, and PyMC-Marketing needs a version before 1.4. To reinstall both: `` | `` ArviZ {version} est installé, et PyMC-Marketing demande une version antérieure à la 1.4. Pour réinstaller les deux : `` |
+| draft | `wizard.system.step.unchecked` | `` Loading it took more than {seconds} seconds, so the check stopped waiting. To try it yourself: `` | `` Son chargement a pris plus de {seconds} secondes, et le contrôle a cessé d'attendre. Pour essayer vous-même : `` |
+| draft | `wizard.system.step.r` | `` R isn't installed. Get it from {address}, then run this in R: `` | `` R n'est pas installé. Téléchargez-le sur {address}, puis exécutez ceci dans R : `` |
+| draft | `wizard.system.step.r_package` | `` R has no Robyn package. Run this in R: `` | `` R n'a pas le package Robyn. Exécutez ceci dans R : `` |
+| draft | `wizard.system.step.robyn` | `` Its Python package isn't installed. Run this in a terminal: ``<br>Robyn's Python package | `` Son package Python n'est pas installé. Exécutez ceci dans un terminal : `` |
+| draft | `wizard.system.no_install` | `` The wizard doesn't install engines yet. Copy a command, run it in a terminal, then check again. `` | `` L'assistant de configuration n'installe pas encore les moteurs. Copiez une commande, exécutez-la dans un terminal, puis relancez le contrôle. `` |
+| draft | `wizard.system.fewer.none` | `` No engine is ready. With fewer than two, agreement can't be checked. A grade above Unclear needs that check, and others. `` | `` Aucun moteur n'est prêt. Avec moins de deux moteurs, l'accord ne peut pas être vérifié. Un niveau de preuve supérieur à « Incertain » demande cette vérification, et d'autres. `` |
+| draft | `wizard.system.fewer.one` | `` 1 engine is ready. With fewer than two, agreement can't be checked. A grade above Unclear needs that check, and others. `` | `` 1 moteur est prêt. Avec moins de deux moteurs, l'accord ne peut pas être vérifié. Un niveau de preuve supérieur à « Incertain » demande cette vérification, et d'autres. `` |
+| draft | `wizard.system.can_go_on` | `` You can still continue: checking your data needs no engine. `` | `` Vous pouvez quand même continuer : le contrôle de vos données ne demande aucun moteur. `` |
+| draft | `wizard.system.forecast.ready` | `` No-media forecast: installed. It can judge a model only on weeks left out of the fit, and this setup leaves none out yet. `` | `` Prévision sans médias : installée. Elle ne peut juger un modèle que sur des semaines exclues de l'ajustement, et cette configuration n'en exclut pas encore. `` |
+| draft | `wizard.system.forecast.missing` | `` No-media forecast: not installed. It can judge a model only on weeks left out of the fit, and this setup leaves none out yet, so it can wait. To add it: ``<br>its command follows | `` Prévision sans médias : non installée. Elle ne peut juger un modèle que sur des semaines exclues de l'ajustement, et cette configuration n'en exclut pas encore : cela peut attendre. Pour l'ajouter : `` |
+| draft | `wizard.system.stop_first` | `` Stop the wizard and quit any AI app that uses Rapid MMM before you run it: it replaces files they have open. ``<br>under a command, on Windows | `` Avant de l'exécuter, arrêtez l'assistant de configuration et quittez toute application d'IA qui utilise Rapid MMM : la commande remplace des fichiers qu'ils ont ouverts. `` |
+| draft | `wizard.lost.used` | `` This address has already been used. ``<br>the address opened a second time; the next two follow Why: and What to do: | `` Cette adresse a déjà été utilisée. `` |
+| draft | `wizard.lost.used.why` | `` it works once, so that nobody else can open your setup with it. `` | `` elle ne fonctionne qu'une fois, pour que personne d'autre ne puisse ouvrir votre configuration. `` |
+| draft | `wizard.lost.used.next` | `` run {command} again; your answers are saved. `` | `` exécutez à nouveau {command} ; vos réponses sont enregistrées. `` |
+| draft | `wizard.lost.incomplete` | `` This address isn't complete. `` | `` Cette adresse est incomplète. `` |
+| draft | `wizard.lost.incomplete.why` | `` the key at its end is missing or was cut short. `` | `` la clé placée à la fin manque ou a été coupée. `` |
+| draft | `wizard.lost.incomplete.next` | `` copy the whole address from the terminal, or run {command} again. `` | `` copiez l'adresse entière depuis le terminal, ou exécutez à nouveau {command}. `` |
+| draft | `wizard.lost.not_connected` | `` This page isn't connected to the wizard. ``<br>left open from an earlier start | `` Cette page n'est pas reliée à l'assistant de configuration. `` |
+| draft | `wizard.lost.not_connected.why` | `` the wizard was started again since, or the page was opened without its key. `` | `` il a été relancé depuis, ou la page a été ouverte sans sa clé. `` |
+| draft | `wizard.lost.not_connected.next` | `` run {command} again; your answers are saved. `` | `` exécutez à nouveau {command} ; vos réponses sont enregistrées. `` |
+| draft | `wizard.lost.stopped` | `` The wizard isn't running. `` | `` L'assistant de configuration n'est plus en marche. `` |
+| draft | `wizard.lost.stopped.why` | `` the command in the terminal has stopped. `` | `` la commande s'est arrêtée dans le terminal. `` |
+| draft | `wizard.lost.stopped.next` | `` run {command} again; your answers are saved. `` | `` exécutez à nouveau {command} ; vos réponses sont enregistrées. `` |
+| draft | `wizard.lost.broken` | `` This page stopped working. ``<br>a fault in the page itself; {error} is the browser's own message | `` Cette page a cessé de fonctionner. `` |
+| draft | `wizard.lost.broken.why` | `` {error} `` | `` {error} `` |
+| draft | `wizard.lost.broken.next` | `` run {command} again; your answers are saved. `` | `` exécutez à nouveau {command} ; vos réponses sont enregistrées. `` |
+| draft | `wizard.data.title` | `` Add your data `` | `` Ajoutez vos données `` |
+| draft | `wizard.data.drop` | `` Drop your CSV file here `` | `` Déposez votre fichier CSV ici `` |
+| draft | `wizard.data.choose` | `` Choose a file `` | `` Choisir un fichier `` |
+| draft | `wizard.data.what_file` | `` CSV, one row per week, or per week and region. It stays on this computer. `` | `` CSV, une ligne par semaine, ou par semaine et par région. Il reste sur cet ordinateur. `` |
+| draft | `wizard.data.needs` | `` What the file needs to hold ``<br>A link; the French says that the page is in English. | `` Ce que le fichier doit contenir (page en anglais) `` |
+| draft | `wizard.data.several` | `` Choose one file. It must hold all the columns. `` | `` Choisissez un seul fichier. Il doit contenir toutes les colonnes. `` |
+| draft | `wizard.data.copying` | `` Copying {file}… `` | `` Copie de {file}… `` |
+| draft | `wizard.data.file` | `` {file}: {n} columns `` | `` {file} : {n} colonnes `` |
+| draft | `wizard.data.another` | `` Choose another file `` | `` Choisir un autre fichier `` |
+| draft | `wizard.data.copied` | `` A copy is kept in {folder}. Your own file isn't changed. When yours changes, choose it again. `` | `` Une copie est conservée dans {folder}. Votre fichier n'est pas modifié. S'il change, choisissez-le à nouveau. `` |
+| draft | `wizard.data.read_there` | `` Read where it is, in {folder}. Nothing is copied. ``<br>For a file named in the terminal. | `` Lu à son emplacement, dans {folder}. Rien n'est copié. `` |
+| draft | `wizard.data.converted` | `` The engines read plain CSV, so they get a second copy with these changes: ``<br>Above a list of the changes. | `` Les moteurs ne lisent que du CSV simple. Ils reçoivent donc une seconde copie, avec ces modifications : `` |
+| draft | `wizard.data.change.encoding` | `` text saved as {encoding}, now UTF-8 `` | `` texte enregistré en {encoding}, maintenant en UTF-8 `` |
+| draft | `wizard.data.change.semicolons` | `` semicolons between columns, now commas `` | `` points-virgules entre les colonnes, remplacés par des virgules `` |
+| draft | `wizard.data.change.tabs` | `` tabs between columns, now commas `` | `` tabulations entre les colonnes, remplacées par des virgules `` |
+| draft | `wizard.data.change.names` | `` spaces around column names, removed `` | `` espaces autour des noms de colonnes, supprimés `` |
+| draft | `wizard.data.change.commas` | `` decimal commas, now points `` | `` virgules décimales, remplacées par des points `` |
+| draft | `wizard.data.comma` | `` Is the comma in {number} a decimal comma? ``<br>A question; the two buttons under it answer it. | `` La virgule dans {number} est-elle une virgule décimale ? `` |
+| draft | `wizard.data.comma.what` | `` Your file isn't changed: the answer is applied to the copy. `` | `` Votre fichier n'est pas modifié : la réponse s'applique à la copie. `` |
+| draft | `wizard.data.comma.yes` | `` Yes, it means {number} `` | `` Oui, cela veut dire {number} `` |
+| draft | `wizard.data.comma.no` | `` No `` | `` Non `` |
+| draft | `wizard.data.comma.then` | `` Then take the commas out of the numbers in the file, and choose it again. ``<br>After "No". | `` Supprimez alors les virgules des nombres dans le fichier, puis choisissez-le à nouveau. `` |
+| draft | `wizard.data.two_things` | `` Two things about this file `` | `` Deux remarques sur ce fichier `` |
+| draft | `wizard.data.comma.later` | `` The numbers have commas, as in {number}. You can leave them: this page will ask how to read them. `` | `` Les nombres contiennent des virgules, comme {number}. Vous pouvez les laisser : cette page vous demandera comment les lire. `` |
+| draft | `wizard.data.columns` | `` What is in each column? `` | `` Que contient chaque colonne ? `` |
+| draft | `wizard.data.columns.what` | `` Every column needs a role. Change any suggestion that is wrong. `` | `` Chaque colonne doit avoir un rôle. Modifiez toute suggestion erronée. `` |
+| draft | `wizard.data.col.column` | `` Column `` | `` Colonne `` |
+| draft | `wizard.data.col.examples` | `` Examples `` | `` Exemples `` |
+| draft | `wizard.data.col.role` | `` Role `` | `` Rôle `` |
+| draft | `wizard.data.col.channel` | `` Channel name `` | `` Nom du canal `` |
+| draft | `wizard.data.role.choose` | `` Choose a role `` | `` Choisir un rôle `` |
+| draft | `wizard.data.role.date` | `` Date `` | `` Date `` |
+| draft | `wizard.data.role.outcome` | `` Outcome `` | `` Résultat `` |
+| draft | `wizard.data.role.geo` | `` Region `` | `` Région `` |
+| draft | `wizard.data.role.population` | `` Population `` | `` Population `` |
+| draft | `wizard.data.role.channel` | `` Media spend `` | `` Dépenses média `` |
+| draft | `wizard.data.role.control` | `` Control `` | `` Variable de contrôle `` |
+| draft | `wizard.data.role.none` | `` Don't use `` | `` Ne pas utiliser `` |
+| draft | `wizard.data.suggested` | `` Suggested from its name `` | `` Suggéré d'après son nom `` |
+| draft | `wizard.data.means` | `` What each role means ``<br>Opens the list of what each role means. | `` Ce que signifie chaque rôle `` |
+| draft | `wizard.data.means.date` | `` The first day of each week. `` | `` Le premier jour de chaque semaine. `` |
+| draft | `wizard.data.means.outcome` | `` What the models explain, such as revenue or orders. `` | `` Ce que les modèles expliquent, comme le chiffre d'affaires ou les commandes. `` |
+| draft | `wizard.data.means.geo` | `` Which region the row is about. `` | `` La région que concerne la ligne. `` |
+| draft | `wizard.data.means.population` | `` How many people live in the region. `` | `` Le nombre d'habitants de la région. `` |
+| draft | `wizard.data.means.channel` | `` What one of your channels cost that week. `` | `` Ce qu'un de vos canaux a coûté cette semaine-là. `` |
+| draft | `wizard.data.means.control` | `` Something other than your media that moves sales, such as price, promotions or holidays. `` | `` Ce qui fait varier les ventes en dehors de vos médias, comme le prix, les promotions ou les jours fériés. `` |
+| draft | `wizard.data.means.none` | `` Left out of the models. `` | `` Exclue des modèles. `` |
+| draft | `wizard.data.hint.price` | `` Looks like a price. Usually a control. `` | `` Semble être un prix. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.promotion` | `` Looks like a promotion. Usually a control. `` | `` Semble être une promotion. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.distribution` | `` Looks like distribution. Usually a control. `` | `` Semble être la distribution. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.availability` | `` Looks like product availability. Usually a control. `` | `` Semble être la disponibilité des produits. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.weather` | `` Looks like the weather. Usually a control. `` | `` Semble être la météo. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.economy` | `` Looks like the economy. Usually a control. `` | `` Semble être l'économie. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.event` | `` Looks like an event or a holiday. Usually a control. `` | `` Semble être un événement ou un jour férié. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.competitor` | `` Looks like a competitor's. Usually a control. `` | `` Semble concerner un concurrent. En général, une variable de contrôle. `` |
+| draft | `wizard.data.hint.activity` | `` Looks like media activity, not spend. Usually "Don't use", since this setup reads spend. `` | `` Semble être une activité média, pas une dépense. En général « Ne pas utiliser », car cette configuration lit les dépenses. `` |
+| draft | `wizard.data.hint.spend` | `` Looks like money spent. Media spend if it paid for your own advertising, otherwise "Don't use". `` | `` Semble être une somme dépensée. « Dépenses média » si elle a payé votre propre publicité, sinon « Ne pas utiliser ». `` |
+| draft | `wizard.data.hint.brand` | `` Looks like a brand measure. Media may move it, so as a control it can take their credit. `` | `` Semble être un indicateur de marque. Les médias peuvent le faire varier : comme variable de contrôle, il peut prendre une partie de leur effet. `` |
+| draft | `wizard.data.hint.demand` | `` Looks like demand your media may bring in. Usually "Don't use", since it can take their credit. `` | `` Semble être une demande que vos médias peuvent générer. En général « Ne pas utiliser », car elle peut prendre une partie de leur effet. `` |
+| draft | `wizard.data.hint.result` | `` Looks like another result. Usually "Don't use", since it moves with the outcome. `` | `` Semble être un autre résultat. En général « Ne pas utiliser », car il évolue avec le résultat. `` |
+| draft | `wizard.data.hint.date` | `` Looks like part of the date. Usually "Don't use", since the engines read the season from the date. `` | `` Semble être une partie de la date. En général « Ne pas utiliser », car les moteurs lisent la saison dans la date. `` |
+| draft | `wizard.data.hint.region` | `` Looks like the region. Choose Region if the file has one row per week and region. `` | `` Semble être la région. Choisissez « Région » si le fichier compte une ligne par semaine et par région. `` |
+| draft | `wizard.data.hint.population` | `` Looks like a population. Choose Population if the data is by region. `` | `` Semble être une population. Choisissez « Population » si les données sont par région. `` |
+| draft | `wizard.data.hint.unnamed` | `` This column has no name. It's often a row number. Usually "Don't use". `` | `` Cette colonne n'a pas de nom. C'est souvent un numéro de ligne. En général « Ne pas utiliser ». `` |
+| draft | `wizard.data.hint.unknown` | `` The name doesn't say what it is. A control if it moves sales and your media don't cause it, otherwise "Don't use". `` | `` Le nom ne dit pas ce que c'est. Une variable de contrôle si elle fait varier les ventes sans être causée par vos médias, sinon « Ne pas utiliser ». `` |
+| draft | `wizard.data.hint.theirs` | `` {column} looks like a competitor's. As your own media, a model would credit your sales to spend that isn't yours. Make it a control, unless the name means something else. ``<br>Under a competitor's column that was set as media spend. | `` {column} semble concerner un concurrent. Si vous en faites un de vos médias, un modèle attribuera vos ventes à des dépenses qui ne sont pas les vôtres. Faites-en une variable de contrôle, sauf si le nom veut dire autre chose. `` |
+| draft | `wizard.data.no_population` | `` No column holds the regions' population, so Meridian uses 1 for every region, in a copy of the data that only it reads. `` | `` Aucune colonne ne contient la population des régions : Meridian utilise donc 1 pour chaque région, dans une copie des données qu'il est seul à lire. `` |
+| draft | `wizard.data.kind` | `` Is the outcome money or a count? `` | `` Le résultat est-il un montant ou une quantité ? `` |
+| draft | `wizard.data.kind.money` | `` Money, such as revenue `` | `` Un montant, comme le chiffre d'affaires `` |
+| draft | `wizard.data.kind.count` | `` A count, such as orders `` | `` Une quantité, comme les commandes `` |
+| draft | `wizard.data.kind.unsaid` | `` The name {column} doesn't say. A wrong answer makes every return wrong. `` | `` Le nom {column} ne le dit pas. Une mauvaise réponse fausse tous les rendements. `` |
+| draft | `wizard.data.kind.no_report` | `` The client report needs an outcome in money, so it isn't available for a count yet. The dashboard is. ``<br>Under "A count, such as orders", once it is chosen. | `` Le rapport client exige que le résultat soit un montant : il n'est donc pas encore disponible pour une quantité. Le tableau de bord, lui, l'est. `` |
+| draft | `wizard.data.currency` | `` Which currency are the amounts in? ``<br>A field's label. | `` Dans quelle devise sont les montants ? `` |
+| draft | `wizard.data.currency.what` | `` Reports show it beside each amount. Nothing is converted. `` | `` Les rapports l'affichent à côté de chaque montant. Rien n'est converti. `` |
+| draft | `wizard.data.currency.choose` | `` Choose a currency `` | `` Choisir une devise `` |
+| draft | `wizard.data.currency.other` | `` Another currency `` | `` Une autre devise `` |
+| draft | `wizard.data.currency.code` | `` Its three-letter code, such as {example} `` | `` Son code à trois lettres, comme {example} `` |
+| draft | `wizard.data.language` | `` Reports and dashboards will be in {language}. To change that, use the language menu at the top. ``<br>{language}: its own name, as the browser writes it. | `` Les rapports et les tableaux de bord seront en {language}. Pour changer, utilisez le menu de langue en haut de la page. `` |
+| draft | `wizard.data.folder` | `` Saves to {folder} `` | `` Dossier : {folder} `` |
+| draft | `wizard.data.save` | `` Save and check the data `` | `` Enregistrer et contrôler `` |
+| draft | `wizard.data.exists` | `` This folder already has a setup. `` | `` Ce dossier contient déjà une configuration. `` |
+| draft | `wizard.data.exists.files` | `` Saving replaces these files, with any setting changed in them by hand: ``<br>Above a list of files. | `` L'enregistrement remplace ces fichiers, y compris les réglages modifiés à la main : `` |
+| draft | `wizard.data.replace` | `` Replace them `` | `` Les remplacer `` |
+| draft | `wizard.data.go_back` | `` Go back `` | `` Revenir en arrière `` |
+| draft | `wizard.data.wrong.role` | `` Choose a role for {column}. "Don't use" is one. `` | `` Choisissez un rôle pour {column}. « Ne pas utiliser » en est un. `` |
+| draft | `wizard.data.wrong.date` | `` Choose which column is the date. `` | `` Choisissez la colonne de la date. `` |
+| draft | `wizard.data.wrong.outcome` | `` Choose which column is the outcome. `` | `` Choisissez la colonne du résultat. `` |
+| draft | `wizard.data.wrong.channel` | `` Choose Media spend for at least one column. `` | `` Choisissez « Dépenses média » pour au moins une colonne. `` |
+| draft | `wizard.data.wrong.two` | `` Only one column can be the {role, select, date {date} outcome {outcome} geo {region} other {population}}: {one} or {two}? `` | `` Une seule colonne peut être {role, select, date {la date} outcome {le résultat} geo {la région} other {la population}} : {one} ou {two} ? `` |
+| draft | `wizard.data.wrong.name` | `` Give this channel a name. `` | `` Donnez un nom à ce canal. `` |
+| draft | `wizard.data.wrong.same` | `` {one} and {two} are both called {name}. Give each channel its own name. `` | `` {one} et {two} s'appellent toutes les deux {name}. Donnez un nom différent à chaque canal. `` |
+| draft | `wizard.data.wrong.taken` | `` {name} is already a control. Give this channel another name, for example {new}. `` | `` {name} est déjà une variable de contrôle. Donnez un autre nom à ce canal, par exemple {new}. `` |
+| draft | `wizard.data.wrong.population` | `` Meridian needs the name {name} for itself. Choose Population for this column, or rename it in the file. `` | `` Meridian a besoin du nom {name}. Choisissez « Population » pour cette colonne, ou renommez-la dans le fichier. `` |
+| draft | `wizard.data.wrong.kind` | `` Choose money or a count. `` | `` Choisissez un montant ou une quantité. `` |
+| draft | `wizard.data.wrong.currency` | `` Choose a currency. `` | `` Choisissez une devise. `` |
+| draft | `wizard.data.wrong.code` | `` Write its three-letter code, such as {example}. `` | `` Saisissez son code à trois lettres, comme {example}. `` |
+| draft | `wizard.refused.xlsx` | `` {file} is an Excel workbook, and this page reads CSV. In Excel, open the sheet with the weekly data, choose File > Save As > CSV UTF-8, and choose that file here. `` | `` {file} est un classeur Excel, et cette page lit du CSV. Dans Excel, ouvrez la feuille des données hebdomadaires, choisissez Fichier > Enregistrer sous > CSV UTF-8, puis choisissez ce fichier ici. `` |
+| draft | `wizard.refused.csv` | `` {file} isn't a CSV file. Save the data as CSV and choose that file. `` | `` {file} n'est pas un fichier CSV. Enregistrez les données en CSV et choisissez ce fichier. `` |
+| draft | `wizard.refused.name` | `` A file can't be kept under the name {file}. Rename it, for example to weekly.csv, and choose it again. `` | `` Un fichier ne peut pas être conservé sous le nom {file}. Renommez-le, par exemple en weekly.csv, puis choisissez-le à nouveau. `` |
+| draft | `wizard.refused.big` | `` {file} is {size} MB, and this page takes files up to {limit} MB. A file with one row per week, or per week and region, is far smaller: add it up by week first. `` | `` {file} pèse {size} Mo, et cette page accepte des fichiers jusqu'à {limit} Mo. Un fichier avec une ligne par semaine, ou par semaine et par région, est bien plus petit : agrégez d'abord les données par semaine. `` |
+| draft | `wizard.refused.empty` | `` {file} is empty. Check the export that made it, then choose it again. `` | `` {file} est vide. Vérifiez l'export qui l'a créé, puis choisissez-le à nouveau. `` |
+| draft | `wizard.refused.cut` | `` Only part of {file} arrived, so nothing was kept. Choose it again. `` | `` Seule une partie de {file} est arrivée : rien n'a été conservé. Choisissez-le à nouveau. `` |
+| draft | `wizard.refused.copy` | `` The copy of {file} came out different from the file, so it wasn't kept. Check this disk's free space, then choose the file again. `` | `` La copie de {file} est différente du fichier : elle n'a pas été conservée. Vérifiez l'espace libre du disque, puis choisissez à nouveau le fichier. `` |
+| draft | `wizard.refused.text` | `` The text in {file} couldn't be read. In Excel, save it as CSV UTF-8, then choose it again. `` | `` Le texte de {file} n'a pas pu être lu. Dans Excel, enregistrez-le en CSV UTF-8, puis choisissez-le à nouveau. `` |
+| draft | `wizard.refused.title` | `` This file reads as a single column. Its first line must hold the column names: delete any title above them, then choose the file again. `` | `` Ce fichier se lit comme une seule colonne. Sa première ligne doit contenir les noms des colonnes : supprimez tout titre placé au-dessus, puis choisissez à nouveau le fichier. `` |
+| draft | `wizard.refused.rows` | `` {file} has column names and no rows under them. Choose the file with the weekly figures. `` | `` {file} contient des noms de colonnes, mais aucune ligne en dessous. Choisissez le fichier des chiffres hebdomadaires. `` |
+| draft | `wizard.refused.quote` | `` A quotation mark in {file} is never closed, so the rows after it can't be read. Close it or remove it, or save the file as CSV again. `` | `` Un guillemet n'est jamais fermé dans {file} : les lignes suivantes ne peuvent pas être lues. Fermez-le ou supprimez-le, ou enregistrez à nouveau le fichier en CSV. `` |
+| draft | `wizard.refused.twice` | `` {n} columns are called {column}. Rename one or remove it. `` | `` {n} colonnes s'appellent {column}. Renommez-en une ou supprimez-la. `` |
+| draft | `wizard.refused.gap` | `` Row {row} is empty, with more data below it, so a week may be missing. Fill it in, or delete it if nothing is missing. `` | `` La ligne {row} est vide, avec d'autres données en dessous : une semaine manque peut-être. Remplissez-la, ou supprimez-la si rien ne manque. `` |
+| draft | `wizard.refused.cells` | `` Row {row} has more cells than there are columns.{separator, select, comma { A comma inside a number does this: 5,564.17 is read as 5 and 564.17. Write the numbers without thousands separators.} other {}} ``<br>{separator}: what stands between the columns. | `` La ligne {row} a plus de cellules qu'il n'y a de colonnes.{separator, select, comma { Une virgule dans un nombre en est souvent la cause : 5,564.17 est lu comme 5 et 564.17. Écrivez les nombres sans séparateur de milliers.} other {}} `` |
+| draft | `wizard.refused.number` | `` {column} has {value} on row {row}, which isn't a plain number. Write the numbers like 1234.50, with no thousands separator, currency or percent sign, and a yes or no as 1 or 0. `` | `` {column} contient {value} à la ligne {row}, ce qui n'est pas un nombre simple. Écrivez les nombres comme 1234.50, sans séparateur de milliers, ni symbole de devise ou de pourcentage, et un oui ou un non par 1 ou 0. `` |
+| draft | `wizard.refused.na` | `` {column} has {value} on row {row}, which can mean none or not known. Write 0 if there was none, or the real figure. `` | `` {column} contient {value} à la ligne {row}, ce qui peut vouloir dire « aucun » ou « inconnu ». Écrivez 0 s'il n'y en a pas eu, ou le vrai chiffre. `` |
+| draft | `wizard.refused.nodate` | `` {column} is empty on row {row}. Write the week's first day there, or delete the row. `` | `` {column} est vide à la ligne {row}. Indiquez-y le premier jour de la semaine, ou supprimez la ligne. `` |
+| draft | `wizard.refused.region` | `` {column} is empty on row {row}. Write the region there, or delete the row if it is a total. `` | `` {column} est vide à la ligne {row}. Indiquez-y la région, ou supprimez la ligne s'il s'agit d'un total. `` |
+| draft | `wizard.refused.dates` | `` Write the dates as {right}, not {given}. In Excel, select the date column, choose Format Cells > Custom and enter yyyy-mm-dd, then save the file again. `` | `` Écrivez les dates sous la forme {right}, et non {given}. Dans Excel, sélectionnez la colonne des dates, choisissez Format de cellule > Personnalisée et saisissez aaaa-mm-jj, puis enregistrez à nouveau le fichier. `` |
+| draft | `wizard.refused.gone` | `` {file} is no longer in {folder}. Put it back, or choose it again. `` | `` {file} n'est plus dans {folder}. Remettez-le en place, ou choisissez-le à nouveau. `` |
+| draft | `wizard.refused.locked` | `` {file} can't be opened. Close it in Excel or any other program, then try again. `` | `` {file} ne peut pas être ouvert. Fermez-le dans Excel ou dans tout autre programme, puis réessayez. `` |
+| draft | `wizard.refused.folder` | `` Nothing could be saved in {folder}: this account can't write there, or the disk is full. To use another folder, stop the wizard and run {command}. `` | `` Rien n'a pu être enregistré dans {folder} : ce compte ne peut pas y écrire, ou le disque est plein. Pour utiliser un autre dossier, arrêtez l'assistant de configuration et exécutez {command}. `` |
+| draft | `wizard.refused.folder.command` | `` rapid-mmm wizard --out FOLDER ``<br>A command; only the word in capitals is translated. | `` rapid-mmm wizard --out DOSSIER `` |
+| draft | `wizard.refused.json` | `` {file} in this folder can't be read, so nothing was changed. Correct it or move it, then save again. `` | `` {file}, dans ce dossier, ne peut pas être lu : rien n'a été modifié. Corrigez-le ou déplacez-le, puis enregistrez à nouveau. `` |
+| draft | `wizard.refused.own` | `` {file} is a file this setup writes, and saving would replace it. Choose your original data file. `` | `` {file} est un fichier écrit par cette configuration, et l'enregistrement le remplacerait. Choisissez votre fichier de données d'origine. `` |
+| draft | `wizard.check.title` | `` Your data, checked ``<br>Until there is a verdict, the heading is the step's name. | `` Vos données, contrôlées `` |
+| draft | `wizard.check.running` | `` Checking your data. With many channels this can take a few minutes. `` | `` Contrôle de vos données en cours. Avec beaucoup de canaux, cela peut prendre quelques minutes. `` |
+| draft | `wizard.check.ready` | `` Ready ``<br>The data are. | `` Prêtes `` |
+| draft | `wizard.check.caution` | `` Ready with caution `` | `` Prêtes, avec prudence `` |
+| draft | `wizard.check.not_ready` | `` Not ready `` | `` Pas prêtes `` |
+| draft | `wizard.check.failed` | `` This file couldn't be checked `` | `` Ce fichier n'a pas pu être contrôlé `` |
+| draft | `wizard.check.ready.told` | `` The data are ready to model: no check found a problem. `` | `` Les données sont prêtes à être modélisées : aucun contrôle n'a trouvé de problème. `` |
+| draft | `wizard.check.caution.told` | `` The data can be modelled with caution: {n, plural, one {1 finding} other {# findings}} to weigh, none blocking. `` | `` Les données peuvent être modélisées avec prudence : {n, plural, one {1 point à examiner, non bloquant} other {# points à examiner, aucun bloquant}}. `` |
+| draft | `wizard.check.caution.clean` | `` Nothing in the file needs correcting. The caution is about what a file can't show: which brand measures your marketing aims to move. ``<br>When only the readiness questionnaire is missing. | `` Rien à corriger dans le fichier. La prudence porte sur ce qu'un fichier ne peut pas montrer : les indicateurs de marque que votre marketing cherche à faire évoluer. `` |
+| draft | `wizard.check.not_ready.told` | `` The data are not ready to model: {n, plural, one {1 blocking finding} other {# blocking findings}} to fix first{weigh, plural, =0 {} other {, and # to weigh}}. `` | `` Les données ne sont pas prêtes à être modélisées : {n, plural, one {1 point bloquant} other {# points bloquants}} à corriger d'abord{weigh, plural, =0 {} other {, et # à examiner}}. `` |
+| draft | `wizard.check.wont` | `` The engines won't fit this file as it is. Correct it, then check it again. `` | `` En l'état, aucun moteur n'ajustera de modèle sur ce fichier. Corrigez-le, puis relancez le contrôle. `` |
+| draft | `wizard.check.choose_corrected` | `` Choose the corrected file `` | `` Choisir le fichier corrigé `` |
+| draft | `wizard.check.correct_it` | `` Correct {file} and save it. ``<br>For a file named in the terminal. | `` Corrigez {file} et enregistrez-le. `` |
+| draft | `wizard.check.anyway` | `` Continue anyway `` | `` Continuer quand même `` |
+| draft | `wizard.check.weeks` | `` Weeks `` | `` Semaines `` |
+| draft | `wizard.check.regions` | `` Regions `` | `` Régions `` |
+| draft | `wizard.check.channels` | `` Channels `` | `` Canaux `` |
+| draft | `wizard.check.findings` | `` Findings `` | `` Points relevés `` |
+| draft | `wizard.check.national` | `` National: no region column ``<br>In place of the number of regions. | `` National : aucune colonne de région `` |
+| draft | `wizard.check.fix_first` | `` Fix first `` | `` À corriger d'abord `` |
+| draft | `wizard.check.weigh` | `` Weigh `` | `` À examiner `` |
+| draft | `wizard.check.passed` | `` Passed ``<br>The checks that found nothing. | `` Réussis `` |
+| draft | `wizard.check.not_checked` | `` Not checked `` | `` Non effectués `` |
+| draft | `wizard.check.looks_for` | `` What each check looks for ``<br>A link; the French says that the page is in English. | `` Ce que vérifie chaque contrôle (page en anglais) `` |
+| draft | `wizard.check.not_installed` | `` The data check isn't installed: it needs numpy and pandas. Run this in a terminal, then check again: ``<br>Above a command. | `` Le contrôle des données n'est pas installé : il a besoin de numpy et de pandas. Exécutez ceci dans un terminal, puis relancez le contrôle : `` |
+| draft | `wizard.check.after_fix` | `` The other checks run once the file is corrected. `` | `` Les autres contrôles se feront une fois le fichier corrigé. `` |
+| draft | `wizard.check.questionnaire` | `` What only you know about the business, such as the brand measures your marketing aims to move. This page doesn't ask yet. `` | `` Ce que vous seul savez de l'entreprise, comme les indicateurs de marque que votre marketing cherche à faire évoluer. Cette page ne le demande pas encore. `` |
+| draft | `wizard.check.questionnaire.how` | `` How to add it by hand ``<br>A link; the French says that the page is in English. | `` Comment l'ajouter à la main (page en anglais) `` |
+| draft | `wizard.finding.list` | `` {a}, {b} ``<br>Two entries of a list whose entries can hold a comma in French. | `` {a} ; {b} `` |
+| draft | `wizard.finding.more` | `` and {n} more ``<br>At the end of a list that is cut short. | `` et {n, plural, one {1 autre} other {{n} autres}} `` |
+| draft | `wizard.finding.dates` | `` Every date is a week apart. `` | `` Toutes les dates sont espacées d'une semaine. `` |
+| draft | `wizard.finding.dates.gap` | `` {n, plural, one {1 week is} other {# weeks are}} missing{by_region, select, yes { from every region} other {}}. The {n, plural, one {gap} other {first gap}} is between {from} and {to}. Add {n, plural, one {that week with its} other {those weeks with their}} real sales and spend. `` | `` Il manque {n, plural, one {1 semaine} other {# semaines}}{by_region, select, yes { dans toutes les régions} other {}}. {n, plural, one {L'interruption} other {La première interruption}} se situe entre le {from} et le {to}. Ajoutez {n, plural, one {cette semaine avec ses ventes et ses dépenses réelles} other {ces semaines avec leurs ventes et leurs dépenses réelles}}. `` |
+| draft | `wizard.finding.dates.day` | `` {date} (row {row}) is a {day}, and the file's other weeks start on a {usual}. Write {write} if that is the week it holds. ``<br>{day} and {usual} are days of the week. | `` Le {date} (ligne {row}) est un {day}, et les autres semaines du fichier commencent un {usual}. Écrivez {write} si c'est bien cette semaine-là. `` |
+| draft | `wizard.finding.dates.steps` | `` The dates are {steps} {n, plural, one {day} other {days}} apart, and the engines need one row for every week. If the file is daily, add it up by week first. ``<br>{steps} is one number or several, such as 1 or 3. | `` Les dates sont espacées de {steps} {n, plural, one {jour} other {jours}}, et les moteurs ont besoin d'une ligne par semaine. Si le fichier est quotidien, agrégez d'abord les données par semaine. `` |
+| draft | `wizard.finding.rows.one` | `` {n, plural, one {1 week is} other {# weeks are}} missing in {region}: {weeks}. Every region needs a row for every week. `` | `` Il manque {n, plural, one {1 semaine} other {# semaines}} pour {region} : {weeks}. Chaque région doit avoir une ligne par semaine. `` |
+| draft | `wizard.finding.rows.several` | `` {n} weeks are missing in {regions} regions: {where}. Every region needs a row for every week. `` | `` Il manque {n} semaines dans {regions} régions : {where}. Chaque région doit avoir une ligne par semaine. `` |
+| draft | `wizard.finding.rows.region` | `` {region} ({week}{n, plural, =0 {} other { and # more}}) ``<br>The first week that a region has no row for, and how many more there are. | `` {region} ({week}{n, plural, =0 {} one { et 1 autre} other { et # autres}}) `` |
+| draft | `wizard.finding.rows.misdated` | `` Correct the date above first: these may go with it. ``<br>After the missing weeks, when a week is dated on another day. | `` Corrigez d'abord la date ci-dessus : le reste peut se régler du même coup. `` |
+| draft | `wizard.finding.rows.late` | `` If {region} opened on {week}, leave it out, or start the file that week for every region. Don't add earlier weeks with zero sales: a model would credit the launch to the spend that started with it. `` | `` Si {region} a ouvert le {week}, excluez-la, ou faites commencer le fichier cette semaine-là pour toutes les régions. N'ajoutez pas de semaines antérieures avec des ventes nulles : un modèle attribuerait le lancement aux dépenses commencées en même temps. `` |
+| draft | `wizard.finding.rows.late.several` | `` If these regions opened partway through ({regions}), leave them out, or start the file on {week} for every region. Don't add earlier weeks with zero sales: a model would credit the launch to the spend that started with it. `` | `` Si ces régions ont ouvert en cours de période ({regions}), excluez-les, ou faites commencer le fichier le {week} pour toutes les régions. N'ajoutez pas de semaines antérieures avec des ventes nulles : un modèle attribuerait le lancement aux dépenses commencées en même temps. `` |
+| draft | `wizard.finding.rows.by_region` | `` Every region has the same weeks. `` | `` Toutes les régions ont les mêmes semaines. `` |
+| draft | `wizard.finding.rows.all` | `` Every week is there. `` | `` Toutes les semaines sont là. `` |
+| draft | `wizard.finding.repeats` | `` {n, plural, one {1 row repeats a week its} other {{rows} rows repeat a week their}} region already has, for example {week}. Keep one row, and add the spend up if it was split. `` | `` {n, plural, one {1 ligne répète une semaine que sa} other {{rows} lignes répètent une semaine que leur}} région a déjà, par exemple {week}. Gardez une seule ligne, en additionnant les dépenses si elles étaient réparties. `` |
+| draft | `wizard.finding.repeats.no_region` | `` {n, plural, one {1 row repeats} other {{rows} rows repeat}} a week already in the file, for example {week}. If the file has one row per week and region, go back and set the region column. `` | `` {n, plural, one {1 ligne répète} other {{rows} lignes répètent}} une semaine déjà présente dans le fichier, par exemple {week}. Si le fichier compte une ligne par semaine et par région, revenez en arrière et indiquez la colonne de la région. `` |
+| draft | `wizard.finding.repeats.none` | `` No region has the same week twice. `` | `` Aucune région n'a deux fois la même semaine. `` |
+| draft | `wizard.finding.repeats.none.national` | `` No repeated weeks. `` | `` Aucune semaine répétée. `` |
+| draft | `wizard.finding.cell.negative` | `` {column} has a negative amount, {value}, on row {row}. Put the week's real spend there, or 0 if there was none. `` | `` {column} contient un montant négatif, {value}, à la ligne {row}. Indiquez les dépenses réelles de la semaine, ou 0 s'il n'y en a pas eu. `` |
+| draft | `wizard.finding.cell.negative_outcome` | `` {column} is below zero on row {row}: {value}. Take returns off the week they were sold in. `` | `` {column} est inférieur à zéro à la ligne {row} : {value}. Déduisez les retours de la semaine où les produits ont été vendus. `` |
+| draft | `wizard.finding.cell.zero` | `` {column} is zero on row {row}. The models need it above zero every week. If the region wasn't trading yet, leave it out, or start the file when every region was. `` | `` {column} est nul à la ligne {row}. Les modèles ont besoin d'une valeur supérieure à zéro chaque semaine. Si la région n'était pas encore active, excluez-la, ou faites commencer le fichier quand toutes l'étaient. `` |
+| draft | `wizard.finding.cell.empty_spend` | `` {column} has an empty cell on row {row}. Fill it in, with 0 if nothing was spent. `` | `` {column} contient une cellule vide à la ligne {row}. Remplissez-la, avec 0 si rien n'a été dépensé. `` |
+| draft | `wizard.finding.cell.empty` | `` {column} has an empty cell on row {row}. Fill in the week's figure. `` | `` {column} contient une cellule vide à la ligne {row}. Indiquez le chiffre de la semaine. `` |
+| draft | `wizard.finding.cell.na` | `` {column} has {value} on row {row}, which can mean none or not known. Write 0 if there was none, or the real figure. ``<br>{value} is NA, #N/A or null, as the file has it. | `` {column} contient {value} à la ligne {row}, ce qui peut vouloir dire « aucun » ou « inconnu ». Écrivez 0 s'il n'y en a pas eu, ou le vrai chiffre. `` |
+| draft | `wizard.finding.cell.more` | `` {n, plural, one {1 more row has} other {{rows} more rows have}} the same problem. `` | `` {n, plural, one {1 autre ligne a} other {{rows} autres lignes ont}} le même problème. `` |
+| draft | `wizard.finding.cells` | `` No cell is empty, no spend is negative, and {outcome} is above zero every week. `` | `` Aucune cellule n'est vide, aucune dépense n'est négative, et {outcome} est supérieur à zéro chaque semaine. `` |
+| draft | `wizard.finding.competitor` | `` Named as a competitor's, but set as your own media: {columns}. A model would credit your sales to spend that isn't yours, and a budget plan could move money into it. Make {n, plural, one {it a control} other {them controls}} instead, unless the name means something else. `` | `` {n, plural, one {Nommée comme celle d'un concurrent, mais déclarée comme un de vos médias} other {Nommées comme celles d'un concurrent, mais déclarées comme vos médias}} : {columns}. Un modèle attribuerait vos ventes à des dépenses qui ne sont pas les vôtres, et un plan de budget pourrait y placer de l'argent. Faites-en plutôt {n, plural, one {une variable de contrôle} other {des variables de contrôle}}, sauf si le nom veut dire autre chose. `` |
+| draft | `wizard.finding.monthly` | `` {columns} only {n, plural, one {changes} other {change}} once a month: monthly data spread over weeks. If that is how {n, plural, one {it is} other {they are}} measured, nothing needs changing. `` | `` {columns} ne {n, plural, one {change} other {changent}} qu'une fois par mois : des données mensuelles réparties sur des semaines. Si elles sont mesurées ainsi, rien n'est à modifier. `` |
+| draft | `wizard.finding.monthly.none` | `` No column looks monthly. `` | `` Aucune colonne ne semble mensuelle. `` |
+| draft | `wizard.finding.history.too_short` | `` {n, plural, one {1 week} other {# weeks}} of history: too short (under a year): seasonality can't be told from media. `` | `` {n, plural, one {1 semaine} other {# semaines}} d'historique : trop court (moins d'un an), la saisonnalité ne peut pas être distinguée de l'effet des médias. `` |
+| draft | `wizard.finding.history.short` | `` {n} weeks of history: usable but short (under two years): one year of seasonality to learn from. `` | `` {n} semaines d'historique : utilisable mais court (moins de deux ans), avec une seule année de saisonnalité à apprendre. `` |
+| draft | `wizard.finding.history.good` | `` {n} weeks of history: recommended (two years or more). `` | `` {n} semaines d'historique : recommandé (deux ans ou plus). `` |
+| draft | `wizard.finding.history.ideal` | `` {n} weeks of history: ideal (three years or more). `` | `` {n} semaines d'historique : idéal (trois ans ou plus). `` |
+| draft | `wizard.finding.currency` | `` Money is in {currency}. `` | `` Les montants sont en {currency}. `` |
+| draft | `wizard.finding.currency.none` | `` No currency is set, so reports would show dollars. Go back and choose one. `` | `` Aucune devise n'est indiquée : les rapports afficheraient des dollars. Revenez en arrière et choisissez-en une. `` |
+| draft | `wizard.finding.no_spend` | `` {channels} never {n, plural, one {spends} other {spend}}. Go back and set {n, plural, one {its column} other {their columns}} to "Don't use". `` | `` {channels} {n, plural, one {n'a} other {n'ont}} aucune dépense. Revenez en arrière et choisissez « Ne pas utiliser » pour {n, plural, one {sa colonne} other {leurs colonnes}}. `` |
+| draft | `wizard.finding.dark` | `` Long dark runs: {channels} (26+ weeks). A channel that starts, stops or pauses for half a year is measured on part of the history only. `` | `` Longues périodes sans dépenses : {channels} (26 semaines ou plus). Un canal qui démarre, s'arrête ou s'interrompt pendant six mois n'est mesuré que sur une partie de l'historique. `` |
+| draft | `wizard.finding.dark.channel` | `` {channel} spends nothing for {n} weeks in a row `` | `` {channel}, {n} semaines d'affilée `` |
+| draft | `wizard.finding.dark.none` | `` No channel is dark for 26 weeks in a row. `` | `` Aucun canal ne reste 26 semaines d'affilée sans dépenses. `` |
+| draft | `wizard.finding.spike` | `` {column} has {value}{by_region, select, yes { in {region}} other {}} on {date} (row {row}), more than all its other weeks{by_region, select, yes { there} other {}} put together `` | `` {column} contient {value}{by_region, select, yes { pour {region}} other {}} le {date} (ligne {row}), plus que toutes ses autres semaines{by_region, select, yes { dans cette région} other {}} `` |
+| draft | `wizard.finding.spike.spend` | `` {weeks}. {n, plural, one {That is usually a typing or units mistake: correct it.} other {These are usually typing or units mistakes: correct them.}} `` | `` {weeks}. {n, plural, one {C'est en général une erreur de saisie ou d'unité : corrigez-la.} other {Ce sont en général des erreurs de saisie ou d'unité : corrigez-les.}} `` |
+| draft | `wizard.finding.spike.spend.none` | `` No week of a channel's spend is more than all its other weeks put together. `` | `` Aucune semaine de dépenses d'un canal ne dépasse le total de ses autres semaines. `` |
+| draft | `wizard.finding.spike.outcome` | `` {weeks}. {n, plural, one {Correct it. If it is real, start the data after that week, or end it before.} other {Correct them. If they are real, start the data after those weeks, or end it before.}} `` | `` {weeks}. {n, plural, one {Corrigez ce chiffre. S'il est réel, faites commencer les données après cette semaine, ou terminez-les avant.} other {Corrigez ces chiffres. S'ils sont réels, faites commencer les données après ces semaines, ou terminez-les avant.}} `` |
+| draft | `wizard.finding.spike.outcome.none` | `` No week of {outcome} is more than all the others put together. `` | `` Aucune semaine de {outcome} ne dépasse le total de toutes les autres. `` |
+| draft | `wizard.finding.high` | `` Spend far above its own history: {weeks}. Check for a typing mistake; if it's real, nothing needs changing. `` | `` Dépenses très au-dessus de leur historique : {weeks}. Vérifiez s'il s'agit d'une erreur de saisie ; si le chiffre est réel, rien n'est à modifier. `` |
+| draft | `wizard.finding.high.week` | `` {column} {value}{by_region, select, yes { in {region}} other {}} on {date} (row {row}), {times} times its usual high `` | `` {column}, {value}{by_region, select, yes { pour {region}} other {}} le {date} (ligne {row}), {times} fois son niveau haut habituel `` |
+| draft | `wizard.finding.high.none` | `` No week of spend is far above its own history. `` | `` Aucune semaine de dépenses n'est très au-dessus de son historique. `` |
+| draft | `wizard.finding.far` | `` Weeks far from the ones around them: {weeks}. Check them against the business's records. `` | `` Semaines très éloignées de leurs voisines : {weeks}. Comparez-les aux données de l'entreprise. `` |
+| draft | `wizard.finding.far.week` | `` {column} {value} on {date} (row {row}), {times} times the weeks around it `` | `` {column}, {value} le {date} (ligne {row}), {times} fois les semaines voisines `` |
+| draft | `wizard.finding.far.short` | `` With under two years of data, a yearly peak can't be told from a mistake. `` | `` Avec moins de deux ans de données, un pic annuel ne peut pas être distingué d'une erreur. `` |
+| draft | `wizard.finding.far.none` | `` No week of {outcome} is far from the ones around it. `` | `` Aucune semaine de {outcome} n'est très éloignée de ses voisines. `` |
+| draft | `wizard.finding.pause` | `` Zero spend inside a channel that is otherwise nearly always on: {pauses}. If the figures are missing, fill them in; if it was a pause or a test, nothing needs changing. `` | `` Dépenses nulles dans un canal presque toujours actif : {pauses}. Si les chiffres manquent, indiquez-les ; s'il s'agissait d'une pause ou d'un test, rien n'est à modifier. `` |
+| draft | `wizard.finding.pause.channel` | `` {channel}{by_region, select, yes { in {region}} other {}}, {n} weeks from {date} `` | `` {channel}{by_region, select, yes { pour {region}} other {}}, {n} semaines à partir du {date} `` |
+| draft | `wizard.finding.pause.none` | `` No channel that is nearly always on has a pause of 4 weeks or more that is over twice as long as its others. `` | `` Aucun canal presque toujours actif n'a de pause de 4 semaines ou plus qui dépasse le double de ses autres pauses. `` |
+| draft | `wizard.finding.starts` | `` {channel} starts abruptly on {date}, after {n} weeks with no spend. If it ran before then, add the missing spend; if it was new, its return rests on the weeks since. `` | `` {channel} démarre brusquement le {date}, après {n} semaines sans dépenses. S'il était déjà actif, ajoutez les dépenses manquantes ; s'il était nouveau, son rendement repose sur les semaines écoulées depuis. `` |
+| draft | `wizard.finding.stops` | `` {channel} stops abruptly after {date}, with {n} weeks of no spend to the end of the file. If it kept running, add the missing spend; if it stopped, nothing needs changing. `` | `` {channel} s'arrête brusquement après le {date}, avec {n} semaines sans dépenses jusqu'à la fin du fichier. S'il a continué, ajoutez les dépenses manquantes ; s'il s'est arrêté, rien n'est à modifier. `` |
+| draft | `wizard.finding.starts.none` | `` No channel starts or stops abruptly. `` | `` Aucun canal ne démarre ou ne s'arrête brusquement. `` |
+| draft | `wizard.finding.units.count` | `` Units: {outcome} adds up to {times} for every 1 of media spend. Check whether {outcome} is money rather than a count. `` | `` Unités : {outcome} atteint au total {times} pour 1 de dépenses média. Vérifiez si {outcome} est un montant plutôt qu'une quantité. `` |
+| draft | `wizard.finding.units.less` | `` Units: {outcome} adds up to {total} and media spend to {media}, so the outcome is less than the spend. {money, select, yes {Check that both are in the same units, and that {outcome} is money rather than a count.} other {If {outcome} is money, check that both are in the same units. If it is a count, nothing needs changing.}} `` | `` Unités : {outcome} atteint au total {total} et les dépenses média {media} : le résultat est donc inférieur aux dépenses. {money, select, yes {Vérifiez que les deux sont dans la même unité, et que {outcome} est un montant plutôt qu'une quantité.} other {Si {outcome} est un montant, vérifiez que les deux sont dans la même unité. Si c'est une quantité, rien n'est à modifier.}} `` |
+| draft | `wizard.finding.units.more` | `` Units: {outcome} is {times} times the media spend. Check whether spend is in thousands, or holds clicks or impressions. `` | `` Unités : {outcome} représente {times} fois les dépenses média. Vérifiez si les dépenses sont en milliers, ou s'il s'agit de clics ou d'impressions. `` |
+| draft | `wizard.finding.units.fit` | `` {outcome} and media spend are of sizes that fit together. `` | `` Les montants de {outcome} et des dépenses média sont cohérents entre eux. `` |
+| draft | `wizard.finding.unusual` | `` {n, plural, one {1 unusual event} other {# unusual events}} that the known drivers don't explain: {events}. Check {n, plural, one {it} other {each}} against the business's records, and correct it if it is a mistake. If it was a one-off, hb, PyMC-Marketing and Meridian can leave those weeks out of the fit: list them under {setting} in their configs. `` | `` {n, plural, one {1 événement inhabituel} other {# événements inhabituels}} que les facteurs connus n'expliquent pas : {events}. {n, plural, one {Comparez-le} other {Comparez chacun}} aux données de l'entreprise, et corrigez-le s'il s'agit d'une erreur. S'il était ponctuel, hb, PyMC-Marketing et Meridian peuvent exclure ces semaines de l'ajustement : indiquez-les sous {setting} dans leurs fichiers de configuration. `` |
+| draft | `wizard.finding.unusual.event` | `` {region} {from}{n, plural, one {} other { to {to}}} ({direction, select, high {high, } other {low, }}{size}%) `` | `` {region}, {n, plural, one {le {from}} other {du {from} au {to}}} ({direction, select, high {haut} other {bas}}, {size} %) `` |
+| draft | `wizard.finding.unusual.none` | `` No region has an unusual week that the known drivers don't explain. `` | `` Aucune région n'a de semaine inhabituelle que les facteurs connus n'expliquent pas. `` |
+| draft | `wizard.finding.unusual.one_series` | `` There is no other region to compare a week with, so each week is compared with the ones around it. `` | `` Il n'y a pas d'autre région à laquelle comparer une semaine : chaque semaine est donc comparée à ses voisines. `` |
+| draft | `wizard.finding.levels` | `` Too few spend levels to learn a response curve: {channels} (needs 4 levels spanning 2x). Its curve shape will come from the prior; set a prior on it or vary its spend. `` | `` Trop peu de niveaux de dépenses pour apprendre une courbe de réponse : {channels}. Il en faut 4, dans un rapport de 1 à 2. La forme de la courbe viendra de l'a priori ; définissez-en un, ou faites varier les dépenses. `` |
+| draft | `wizard.finding.levels.channel` | `` {channel} ({n, plural, one {1 level} other {# levels}} spanning {range}x) `` | `` {channel} ({n, plural, one {1 niveau} other {# niveaux}}, dans un rapport de 1 à {range}) `` |
+| draft | `wizard.finding.levels.enough` | `` Every channel runs at 4 or more spend levels spanning 2x or more. `` | `` Chaque canal a au moins 4 niveaux de dépenses, dans un rapport de 1 à 2 ou plus. `` |
+| draft | `wizard.finding.rare` | `` Rarely on air: {channels} (under 10%). Its effect rests on a handful of weeks. `` | `` Rarement diffusé : {channels} (moins de 10 %). Son effet ne repose que sur quelques semaines. `` |
+| draft | `wizard.finding.rare.channel` | `` {channel} in {share}% of weeks `` | `` {channel}, {share} % des semaines `` |
+| draft | `wizard.finding.rare.none` | `` Every channel is on air in 10% of weeks or more. `` | `` Chaque canal est diffusé au moins 10 % des semaines. `` |
+| draft | `wizard.finding.flat` | `` Little week-to-week variation{by_region, select, yes { within regions} other {}} when on air: {channels} (under 0.10). Its effect is learnt from on/off switches only. `` | `` Peu de variation d'une semaine à l'autre{by_region, select, yes { au sein des régions} other {}} pendant la diffusion : {channels} (moins de 0,10). L'effet n'est appris que par les arrêts et les reprises. `` |
+| draft | `wizard.finding.flat.channel` | `` {channel} (cv {value}) `` | `` {channel} (cv {value}) `` |
+| draft | `wizard.finding.flat.none` | `` Every channel varies within regions while on air. `` | `` Chaque canal varie au sein des régions pendant sa diffusion. `` |
+| draft | `wizard.finding.flat.none.national` | `` Every channel varies from week to week while on air. `` | `` Chaque canal varie d'une semaine à l'autre pendant sa diffusion. `` |
+| draft | `wizard.finding.flights` | `` Flights run in high-sales weeks: {channels}. A model may credit the flight with sales the season brought. `` | `` Des vagues tombent pendant les semaines de fortes ventes : {channels}. Un modèle peut attribuer à la vague des ventes dues à la saison. `` |
+| draft | `wizard.finding.flights.channel` | `` {channel}'s on-air weeks sell {share}% more `` | `` {first, select, yes {{channel}, {share} % de ventes en plus pendant sa diffusion} other {{channel}, {share} % de plus}} `` |
+| draft | `wizard.finding.flights.none` | `` No flighted channel runs mainly in high-sales weeks. `` | `` Aucun canal diffusé par vagues ne l'est surtout pendant les semaines de fortes ventes. `` |
+| draft | `wizard.finding.vif` | `` Variance inflation over 10{by_region, select, yes { within regions} other {}}: {channels}. The other inputs predict these channels almost exactly. `` | `` Inflation de la variance supérieure à 10{by_region, select, yes { au sein des régions} other {}} : {channels}. Les autres variables prédisent ces canaux presque exactement. `` |
+| draft | `wizard.finding.vif.channel` | `` {channel}{value, select, none {} other { ({value})}} `` | `` {channel}{value, select, none {} other { ({value})}} `` |
+| draft | `wizard.finding.vif.none` | `` No channel's variance inflation is over 10. `` | `` Aucun canal n'a une inflation de la variance supérieure à 10. `` |
+| draft | `wizard.finding.pairs` | `` Pairs the data may not separate: {pairs}. {by_region, select, yes {} other {With one series there are no regions to help tell them apart. }}Options: group them into one channel; set priors on their ratio; or test one of them (a geo test or a go-dark breaks the tie). `` | `` Paires que les données risquent de ne pas séparer : {pairs}. {by_region, select, yes {} other {Avec une seule série, aucune région n'aide à les distinguer. }}Options : les regrouper en un seul canal ; définir des a priori sur leur rapport ; ou tester l'un des deux (un test géographique ou un test d'arrêt permet de trancher). `` |
+| draft | `wizard.finding.pairs.pair` | `` {one} and {two} move together (r {within} within regions, {national} nationally{late, select, yes {, after carryover only} other {}}){alike, select, yes {, and the regions add little to tell them apart} other {}} `` | `` {one} et {two} évoluent ensemble (r {within} au sein des régions, {national} au niveau national{late, select, yes {, seulement après rémanence} other {}}){alike, select, yes {, et les régions aident peu à les distinguer} other {}} `` |
+| draft | `wizard.finding.pairs.one_series` | `` {one} and {two} move together (r {national}{late, select, yes {, after carryover only} other {}}) `` | `` {one} et {two} évoluent ensemble (r {national}{late, select, yes {, seulement après rémanence} other {}}) `` |
+| draft | `wizard.finding.pairs.more` | `` and {n, plural, one {1 more pair} other {# more pairs}} `` | `` et {n, plural, one {1 autre paire} other {# autres paires}} `` |
+| draft | `wizard.finding.pairs.none` | `` No pair of channels moves together, raw or after carryover. `` | `` Aucune paire de canaux n'évolue ensemble, avec ou sans rémanence. `` |
+| draft | `wizard.finding.redundant` | `` The channels together are close to redundant{by_region, select, yes { within regions} other {}} (condition number {value}, over 30): some mix of channels barely varies, so their split is fragile. `` | `` Pris ensemble, les canaux sont presque redondants{by_region, select, yes { au sein des régions} other {}} (conditionnement de {value}, au-dessus de 30) : une combinaison de canaux varie à peine, et leur répartition est donc fragile. `` |
+| draft | `wizard.finding.redundant.none` | `` Condition number {value}: the channels vary independently enough. `` | `` Conditionnement de {value} : les canaux varient assez indépendamment. `` |
+| draft | `wizard.finding.demand` | `` Spend that follows demand: {channels}. A model will tend to credit these channels with sales the season brought; check them against an experiment. `` | `` Dépenses qui suivent la demande : {channels}. Un modèle aura tendance à attribuer à ces canaux des ventes dues à la saison ; vérifiez-les par une expérience. `` |
+| draft | `wizard.finding.demand.season` | `` {channel} ({share}% of its spend follows the season) `` | `` {channel} ({share} % de ses dépenses suivent la saison) `` |
+| draft | `wizard.finding.demand.temperature` | `` {channel} (r {r} with temperature{by_region, select, yes { within regions} other {}}) `` | `` {channel} (r {r} avec la température{by_region, select, yes { au sein des régions} other {}}) `` |
+| draft | `wizard.finding.demand.none` | `` No channel's spend mainly follows the season or temperature. `` | `` Aucun canal n'a de dépenses qui suivent surtout la saison ou la température. `` |
+| draft | `wizard.finding.mediators` | `` {controls}: media explain this share of {n, plural, one {its} other {their}} {by_region, select, yes {variation within regions} other {week-to-week variation, after allowing for the number of inputs}}. {n, plural, one {It} other {Each}} may sit between media and sales, or may be planned alongside media.{by_region, select, yes {} other { On a single series, a control that moves slowly, such as a price or the economy, can also look this way by chance.}} With it as a control, media's effect through it (brand building, searches media prompted) is credited to the control and media are under-credited; left out, its other causes can bias media up. Options: leave it out and report total effects, keep it and report direct effects only, or model the pathway. `` | `` {controls} : les médias expliquent cette part de {n, plural, one {sa} other {leur}} variation {by_region, select, yes {au sein des régions} other {d'une semaine à l'autre, compte tenu du nombre de variables}}. {n, plural, one {Cette variable} other {Chacune}} se situe peut-être entre les médias et les ventes, ou a été planifiée en même temps que les médias.{by_region, select, yes {} other { Sur une seule série, une variable de contrôle qui évolue lentement, comme un prix ou l'économie, peut aussi donner cette impression par hasard.}} Comme variable de contrôle, elle reçoit l'effet des médias qui passe par elle (construction de la marque, recherches suscitées par les médias), et celui des médias est sous-estimé ; exclue, ses autres causes peuvent le faire surestimer. Options : l'exclure et présenter les effets totaux, la garder et ne présenter que les effets directs, ou modéliser ce lien. `` |
+| draft | `wizard.finding.mediators.control` | `` {control} ({share}%) `` | `` {control} ({share} %) `` |
+| draft | `wizard.finding.mediators.too_short` | `` Too few weeks for this many channels to tell whether media drive {controls}: decide from what you know of the business. `` | `` Trop peu de semaines pour ce nombre de canaux : impossible de dire si les médias influencent {controls}. Décidez d'après ce que vous savez de l'entreprise. `` |
+| draft | `wizard.finding.mediators.none` | `` No control looks like a step between media and sales. `` | `` Aucune variable de contrôle ne semble se situer entre les médias et les ventes. `` |
+| draft | `wizard.finding.no_experiments` | `` No experiments are registered. `` | `` Aucune expérience n'est enregistrée. `` |
+| draft | `wizard.dashboard.title` | `` Your setup is saved `` | `` Votre configuration est enregistrée `` |
+| draft | `wizard.dashboard.own.open` | `` Open your dashboard `` | `` Ouvrir votre tableau de bord `` |
+| draft | `wizard.dashboard.own.what` | `` Models fitted so far: {models}. The dashboard says how far to trust each one. ``<br>the engines' names, separated by commas | `` Modèles ajustés jusqu'ici : {models}. Le tableau de bord indique quelle confiance accorder à chacun. `` |
+| draft | `wizard.dashboard.example` | `` See what a dashboard looks like `` | `` Voir à quoi ressemble un tableau de bord `` |
+| draft | `wizard.dashboard.example.open` | `` Open the example dashboard `` | `` Ouvrir le tableau de bord d'exemple `` |
+| draft | `wizard.dashboard.example.what` | `` Business F, a made-up business. These are not your results. `` | `` Business F, une entreprise fictive. Ce ne sont pas vos résultats. `` |
+| draft | `wizard.dashboard.preparing` | `` Preparing the dashboard… ``<br>while it is built, on this screen and in its own tab | `` Préparation du tableau de bord… `` |
+| draft | `wizard.dashboard.failed` | `` The dashboard couldn't be built. ``<br>the reason follows | `` Le tableau de bord n'a pas pu être créé. `` |
+| draft | `wizard.dashboard.fit` | `` To get your own results `` | `` Pour obtenir vos propres résultats `` |
+| draft | `wizard.dashboard.fit.one` | `` Run this in a terminal. It fits a model on your data. ``<br>one engine is ready; its command follows | `` Exécutez cette commande dans un terminal. Elle ajuste un modèle sur vos données. `` |
+| draft | `wizard.dashboard.fit.several` | `` Run these in a terminal, one at a time. Each fits a model on your data. ``<br>several are ready; their commands follow | `` Exécutez ces commandes dans un terminal, une à la fois. Chacune ajuste un modèle sur vos données. `` |
+| draft | `wizard.dashboard.fit.robyn` | `` {n, plural, one {Robyn can't use the column name {names}. Rename it in your file with only letters, digits and underscores, for example {example}, then choose the file again in step 3.} other {Robyn can't use these column names: {names}. Rename them in your file with only letters, digits and underscores, for example {example}, then choose the file again in step 3.}} ``<br>under Robyn's command | `` {n, plural, one {Robyn ne peut pas utiliser le nom de colonne {names}. Renommez cette colonne dans votre fichier avec uniquement des lettres, des chiffres et des tirets bas, par exemple {example}, puis choisissez à nouveau le fichier à l'étape 3.} other {Robyn ne peut pas utiliser ces noms de colonnes : {names}. Renommez ces colonnes dans votre fichier avec uniquement des lettres, des chiffres et des tirets bas, par exemple {example}, puis choisissez à nouveau le fichier à l'étape 3.}} `` |
+| draft | `wizard.dashboard.fit.time` | `` A fit takes roughly 5 to 20 minutes on a file the size of Business F's: 12 regions, 156 weeks and 4 channels. A larger one can take an hour. Keep the terminal open until it ends. `` | `` Un ajustement prend environ 5 à 20 minutes sur un fichier de la taille de celui de Business F : 12 régions, 156 semaines et 4 canaux. Un fichier plus grand peut demander une heure. Laissez le terminal ouvert jusqu'à la fin. `` |
+| draft | `wizard.dashboard.fit.then` | `` When a fit is done, run {command} to come back here and open your dashboard. `` | `` Une fois l'ajustement terminé, exécutez {command} pour revenir ici et ouvrir votre tableau de bord. `` |
+| draft | `wizard.dashboard.fit.no_holdout` | `` This setup holds back no weeks to test the models on, so no channel can grade above Unclear yet. `` | `` Cette configuration ne réserve aucune semaine pour tester les modèles : aucun canal ne peut donc dépasser « Incertain » pour l'instant. `` |
+| draft | `wizard.dashboard.fit.holdout` | `` How to hold weeks back `` | `` Comment réserver des semaines (page en anglais) `` |
+| draft | `wizard.dashboard.fit.configs` | `` The configs are in {folder}. `` | `` Les fichiers de configuration sont dans {folder}. `` |
+| draft | `wizard.dashboard.fit.no_engine` | `` No engine is ready on this computer yet. The system check has the commands that add one. `` | `` Aucun moteur n'est encore prêt sur cet ordinateur. Le contrôle du système donne les commandes pour en ajouter un. `` |
+| draft | `wizard.dashboard.fit.to_system` | `` Back to the system check `` | `` Revenir au contrôle du système `` |
+| draft | `wizard.dashboard.fit.not_ready` | `` The engines won't fit this file as it is, so the fit commands aren't shown yet. Correct it first. ``<br>the data check says the file isn't ready | `` En l'état, aucun moteur n'ajustera de modèle sur ce fichier : les commandes d'ajustement ne sont donc pas encore affichées. Corrigez-le d'abord. `` |
+| draft | `wizard.dashboard.fit.to_check` | `` Back to the data check `` | `` Revenir au contrôle des données `` |
+| draft | `wizard.dashboard.apps` | `` Ask about results in your AI app `` | `` Interroger les résultats dans votre application d'IA `` |
+| draft | `wizard.dashboard.apps.connect` | `` To connect {app}, run this in a terminal: `` | `` Pour connecter {app}, exécutez ceci dans un terminal : `` |
+| draft | `wizard.dashboard.apps.example` | `` Until a model is fitted, the answers are about the example business. This screen then gives the command for your own results. `` | `` Tant qu'aucun modèle n'est ajusté, les réponses portent sur l'entreprise d'exemple. Cet écran donnera ensuite la commande pour vos propres résultats. `` |
+| draft | `wizard.dashboard.apps.chatgpt` | `` ChatGPT's desktop app is connected by hand: the guide has the steps. `` | `` L'application de bureau ChatGPT se connecte à la main : le guide donne les étapes. `` |
+| draft | `wizard.dashboard.apps.none` | `` There is no connection for {app} yet. `` | `` Il n'existe pas encore de connexion pour {app}. `` |
+| draft | `wizard.dashboard.apps.all` | `` Rapid MMM connects to Claude Desktop, Claude Code, Cursor and Antigravity. ``<br>when no command is shown | `` Rapid MMM se connecte à Claude Desktop, Claude Code, Cursor et Antigravity. `` |
+| draft | `wizard.dashboard.apps.how` | `` How to connect an app `` | `` Comment connecter une application (page en anglais) `` |
+| draft | `wizard.dashboard.ask` | `` Ask a question `` | `` Poser une question `` |
+| draft | `wizard.dashboard.releases` | `` See new releases `` | `` Voir les nouvelles versions `` |
+| draft | `wizard.dashboard.linkedin` | `` Connect on LinkedIn `` | `` Me retrouver sur LinkedIn `` |
+| draft | `wizard.dashboard.finish` | `` Finish `` | `` Terminer `` |
+| draft | `wizard.dashboard.finish.what` | `` This stops the wizard. Your files stay in {folder}. `` | `` Cela arrête l'assistant de configuration. Vos fichiers restent dans {folder}. `` |
+| draft | `wizard.ask.title` | `` Ask the community `` | `` Demander à la communauté `` |
+| draft | `wizard.ask.public` | `` Anyone can read this post. Don't name a client or paste your data. `` | `` Tout le monde peut lire ce message. Ne nommez aucun client et ne collez pas vos données. `` |
+| draft | `wizard.ask.question` | `` Your question, in one line `` | `` Votre question, en une ligne `` |
+| draft | `wizard.ask.empty` | `` Write your question first. `` | `` Écrivez d'abord votre question. `` |
+| draft | `wizard.ask.details` | `` Details `` | `` Détails `` |
+| draft | `wizard.ask.details_help` | `` What you did, and what you expected. `` | `` Ce que vous avez fait, et ce que vous attendiez. `` |
+| draft | `wizard.ask.added` | `` Added for you. Remove any line you don't want to share. ``<br>above the step, the versions and the system, which stay in English: the post is public | `` Ajouté pour vous. Supprimez les lignes que vous ne voulez pas partager. `` |
+| draft | `wizard.ask.remove` | `` Remove `` | `` Supprimer `` |
+| draft | `wizard.ask.note` | `` Nothing is public until you press GitHub's own button. You sign in there with your own account. `` | `` Rien n'est public tant que vous n'avez pas cliqué sur le bouton de GitHub. Vous vous y connectez avec votre propre compte. `` |
+| draft | `wizard.ask.cancel` | `` Cancel `` | `` Annuler `` |
+| draft | `wizard.ask.go` | `` Continue on GitHub `` | `` Continuer sur GitHub `` |
+| draft | `wizard.ask.copied` | `` Your text is copied. Paste it into GitHub's form. ``<br>when the text is too long for a link | `` Votre texte est copié. Collez-le dans le formulaire de GitHub. `` |
+| draft | `wizard.closed` | `` You can close this page ``<br>after Finish, a page of its own; the next two go under it | `` Vous pouvez fermer cette page `` |
+| draft | `wizard.closed.stopped` | `` The wizard has stopped. `` | `` L'assistant de configuration est arrêté. `` |
+| draft | `wizard.closed.again` | `` To open it again, run {command}. `` | `` Pour le rouvrir, exécutez {command}. `` |
 
 ## The tools' sentences, as the dashboard shows them
 
@@ -1903,7 +2337,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `tool.kb.placebo` | `` placebo error that depends on which windows were drawn `` | `` erreur placebo qui dépend des fenêtres tirées `` |
 | draft | `tool.kb.wider` | `` a posterior wider than its prior `` | `` une loi a posteriori plus large que son a priori `` |
 | draft | `tool.kb.override` | `` a prior can't override strong confounded evidence; add the experiment as a likelihood `` | `` un a priori ne peut pas l'emporter sur des données fortes mais confondues ; ajoutez le test comme vraisemblance `` |
-| draft | `tool.kb.share` | `` effect priors that imply media is most of revenue `` | `` des a priori d'effet qui attribuent aux médias l'essentiel du chiffre d'affaires `` |
+| draft | `tool.kb.share` | `` effect priors that allow media an implausible share of the outcome `` | `` des a priori d'effet qui laissent aux médias une part peu plausible du résultat `` |
+| draft | `tool.kb.share_before` | `` effect priors that imply media is most of revenue ``<br>the same finding in a grades file from before 0.12.4 | `` des a priori d'effet qui attribuent aux médias l'essentiel du chiffre d'affaires `` |
 | draft | `tool.kb.raw` | `` controls in raw units act as a second intercept `` | `` des variables de contrôle en unités brutes agissent comme une seconde constante `` |
 | draft | `tool.kb.chains` | `` high R-hat: a stuck chain or competing modes `` | `` R-hat élevé : une chaîne bloquée ou des modes concurrents `` |
 | draft | `tool.kb.pair` | `` VIF passes while a pair of channels can't be separated `` | `` le VIF est accepté alors que deux canaux ne peuvent pas être séparés `` |
@@ -1964,6 +2399,11 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `tool.plan.p10` | `` pairwise moves maximising the 10th percentile of total outcome; scored on {n} {noun, select, draws {posterior draws} other {models}}; step from 1/{lo} to 1/{hi} of the budget ``<br>how the optimiser searched, after: Method: | `` mouvements par paires maximisant le 10e centile du résultat total ; évalués sur {n} {noun, select, draws {tirages a posteriori} other {modèles}} ; pas de 1/{lo} à 1/{hi} du budget `` |
 | draft | `tool.fix.off_peak` | `` Run flights in off-peak weeks, or run a test. `` | `` Diffuser des vagues hors des semaines de pointe, ou lancer un test. `` |
 | draft | `tool.fix.setup` | `` Review the model's setup and refit it. `` | `` Revoir la configuration du modèle et le réajuster. `` |
+| draft | `tool.fix.start` | `` Refit the model with starting assumptions based on each channel's return. `` | `` Réajuster le modèle avec des hypothèses de départ fondées sur le rendement de chaque canal. `` |
+| draft | `tool.fix.none_yet` | `` None yet. ``<br>in place of a fix or a step: nothing raises the grade yet; the next sentence says why | `` Aucune pour l'instant. `` |
+| draft | `tool.fix.start_kept` | `` The model already has the recommended starting assumptions, and at this level of media spend they don't pass this check. `` | `` Le modèle a déjà les hypothèses de départ recommandées et, à ce niveau de dépenses médias, elles ne passent pas cette vérification. `` |
+| draft | `tool.fix.start_either` | `` At this level of media spend, the recommended starting assumptions don't pass this check either. `` | `` À ce niveau de dépenses médias, les hypothèses de départ recommandées ne passent pas non plus cette vérification. `` |
+| draft | `tool.fix.start_count` | `` There are no recommended starting assumptions for a count, such as orders. `` | `` Il n'y a pas encore d'hypothèses de départ recommandées pour une quantité, comme des commandes. `` |
 | draft | `tool.fix.design` | `` Check the test's design, then rerun it. `` | `` Vérifier la conception du test, puis le relancer. `` |
 | draft | `tool.fix.recalibrate` | `` Recalibrate on the test, or refit, before using this figure. `` | `` Recalibrer sur le test, ou réajuster, avant d'utiliser ce chiffre. `` |
 | draft | `tool.fix.refit_first` | `` Fix or refit the model before comparing it. `` | `` Corriger ou réajuster le modèle avant de le comparer. `` |

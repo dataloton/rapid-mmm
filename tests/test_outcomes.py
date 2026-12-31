@@ -7,6 +7,7 @@ import json
 import os
 import re
 import unicodedata
+from dataclasses import replace
 
 import pytest
 
@@ -379,6 +380,121 @@ def test_only_the_models_of_a_count_are_named():
     (said_by("Sign-ups", "y", "option"), None, "Sign-ups"), (said_by("revenue"), HB, "orders")])
 def test_a_count_is_called_by_its_own_name(model, config, name):
     assert outcomes.name_of(model, config) == name
+
+
+BY_MERIDIAN = "Google Meridian 2.2.2"
+SALES = said_by("revenue", "sales", "default")
+OLDER = said_by("revenue", "sales")                                                 # before 0.12.4, nobody had to say
+
+
+def unsaid(column: str) -> Recorded:
+    return said_by("revenue", column, "default")
+
+
+TWO_MODELS = [
+    (said_by("revenue", "revenue", "name"), said_by("kpi", "orders", "name"), "different"),
+    (said_by("revenue"), said_by("kpi"), "different"),                              # a count, though not of what
+    (said_by("kpi"), said_by("kpi", "orders", "name"), "unknown"),
+    (said_by("kpi"), said_by("kpi"), "unknown"),
+    (said_by("kpi", "orders", "name"), said_by("kpi", "sign_ups", "name"), "different"),
+    (said_by("kpi", "orders", "name"), said_by("kpi", "Commandes", "name"), "unknown"),
+    (said_by("revenue", "revenue", "default"), said_by("gmv", "gmv", "option"), "same"),
+    (SALES, said_by("revenue", "sales", "config", BY_MERIDIAN), "same"),               # one column
+    (SALES, said_by("kpi", "sales", "option"), "same"),                             # nobody said it was money
+    (SALES, said_by("revenue", "revenue", "name"), "unknown"),
+    (SALES, said_by("kpi", "orders", "name"), "unknown"),
+    (said_by("revenue", "kpi", "config", BY_MERIDIAN), said_by("kpi", "kpi", "config", BY_MERIDIAN), "different"),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), said_by("kpi", "orders", "name"), "different"),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), SALES, "different"),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), said_by("revenue", "Orders", "default", BY_MERIDIAN), "same"),
+    # A name's capitals and what stands between its words don't matter. Its symbols and its alphabet do.
+    (SALES, unsaid("Sales"), "same"), (unsaid("Prix d'or"), unsaid("prix_d\u2019or"), "same"),
+    (unsaid("Sales ($)"), unsaid("Sales (#)"), "unknown"),
+    (unsaid("KPI_\u58f2\u4e0a"), unsaid("KPI_\u6ce8\u6587\u6570"), "unknown"),                   # sales and orders, in Japanese
+    (said_by("sales", "", "option"), said_by("orders", "", "option"), "unknown"),
+    # An export made before 0.12.4 reads as today's does. Meridian's label came from the model then too.
+    (OLDER, said_by("kpi", "sales", "option"), "same"), (OLDER, said_by("kpi", "orders", "name"), "unknown"),
+    (OLDER, said_by("revenue", "revenue", "name"), "unknown"), (said_by("revenue"), said_by("revenue"), "same"),
+    (said_by("revenue", "sales", "", BY_MERIDIAN), said_by("kpi", "orders", "name"), "different"),
+    # Two names given to one column: two counts, or one of them only says that it is a count.
+    (said_by("orders", "y", "option"), said_by("sign_ups", "y", "option"), "different"),
+    (said_by("orders", "y", "option"), said_by("kpi", "y", "option"), "same"),
+    (said_by("orders", "revenue", "option"), said_by("kpi", "revenue", "option"), "same"),
+    # Older exports of one column: Meridian's config says that bookings is money, and nobody asked PyMC-Marketing.
+    (said_by("revenue", "bookings", "config", BY_MERIDIAN), said_by("revenue", "bookings"), "unknown"),
+    (said_by("revenue", "bookings", "option"), said_by("kpi", "bookings", "option"), "different"),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), said_by("revenue", "revenue", "name"), "different"),
+]
+MODEL_AND_DATA = [
+    (said_by("kpi", "orders", "name"), "revenue", "different"), (said_by("revenue", "revenue", "name"), "orders", "different"),
+    (said_by("kpi", "orders", "name"), "sign_ups", "different"), (said_by("kpi", "orders", "name"), "Commandes", "unknown"),
+    (said_by("revenue", "revenue", "name"), "gross_revenue", None), (said_by("revenue", "revenue", "name"), "sales", "unknown"),
+    (SALES, "revenue", "unknown"), (SALES, "Sales", None), (unsaid("Sales ($)"), "Sales (#)", "unknown"),
+    # One column is in one unit, whatever its label, unless Meridian multiplied it by the revenue of one.
+    (said_by("revenue", "kpi", "option"), "kpi", None), (said_by("revenue", "purchases", "option"), "purchases", None),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), "orders", None),
+    (said_by("revenue", "orders", "config", BY_MERIDIAN), "orders", "unknown"),
+    (said_by("revenue", "sales", "config", BY_MERIDIAN), "sales", None),
+    # Made before 0.12.4. One that names no column goes by its label.
+    (OLDER, "revenue", "unknown"), (OLDER, "orders", "unknown"), (OLDER, "sales", None),
+    (said_by("revenue"), "orders", "different"), (said_by("revenue"), "sales", None), (said_by("revenue"), "revenue", None),
+    (said_by("kpi"), "orders", None), (said_by("kpi"), "revenue", "different"), (said_by("sales"), "sales", None),
+]
+
+
+@pytest.mark.parametrize("a, b, want", TWO_MODELS)
+def test_whether_two_models_count_the_same(a, b, want):
+    assert outcomes.between(a, b) == outcomes.between(b, a) == want
+
+
+@pytest.mark.parametrize("model, column, want", MODEL_AND_DATA)
+def test_whether_a_model_counts_what_the_regional_data_holds(model, column, want):
+    assert outcomes.beside_data(model, column) == want
+
+
+def relabelled(model: Recorded, label: str) -> Recorded:
+    return replace(model, outcome=label, outcome_from="option")
+
+
+OF_ORDERS, COMMANDES = said_by("kpi", "orders", "name"), said_by("kpi", "Commandes", "config", BY_MERIDIAN)
+
+
+@pytest.mark.parametrize("models, column, want", [
+    ({"hb": OLDER, "pymc": said_by("revenue", "revenue", "name")}, "", ("revenue", ["hb"])),
+    ({"hb": said_by("gmv", "gmv", "option"), "pymc": SALES, "robyn": OLDER}, "", ("revenue", ["pymc", "robyn"])),
+    ({"hb": OF_ORDERS, "meridian": COMMANDES}, "", ("Commandes", ["hb"])),            # Meridian's export takes no --outcome
+    ({"hb": OF_ORDERS, "meridian": said_by("kpi", "kpi", "config", BY_MERIDIAN)}, "", None),
+    ({"hb": said_by("revenue", "bookings"), "pymc": said_by("revenue", "bookings", "option")}, "", ("revenue", ["hb"])),
+    ({"hb": SALES, "pymc": unsaid("net")}, "", None), ({"hb": said_by("kpi", "y", "option"), "pymc": SALES}, "", None),
+    ({"hb": said_by("kpi", "revenue", "option"), "pymc": OF_ORDERS, "robyn": SALES}, "", ("orders", ["hb", "robyn"])),
+    ({"hb": OF_ORDERS}, "Commandes", ("Commandes", ["hb"])), ({"hb": SALES}, "revenue", ("revenue", ["hb"])),
+    ({"hb": OF_ORDERS}, "sales", None), ({"meridian": said_by("revenue", "orders", "config", BY_MERIDIAN)}, "orders", None)])
+def test_the_label_that_ends_a_doubt(models, column, want):
+    assert outcomes.one_label(models, column) == want
+
+
+def test_a_doubt_ends_once_the_models_named_have_the_label_named():
+    """Whatever the names. ``kpi`` for both, say, leaves orders and Commandes as they were."""
+    settled = 0
+    for a, b, _ in (pair for pair in TWO_MODELS if pair[2] == "unknown"):
+        if found := outcomes.one_label({"a": a, "b": b}):
+            a, b = (relabelled(r, found[0]) if name in found[1] else r for name, r in (("a", a), ("b", b)))
+            assert outcomes.between(a, b) == "same", found
+            settled += 1
+    for model, column, _ in (pair for pair in MODEL_AND_DATA if pair[2] == "unknown"):
+        if found := outcomes.one_label({"a": model}, column):
+            assert outcomes.beside_data(relabelled(model, found[0]), column) is None, found
+            settled += 1
+    assert settled > 10
+
+
+@pytest.mark.parametrize("model, what", [
+    (said_by("kpi", "orders", "name"), "orders"), (said_by("kpi"), "kpi"), (said_by("revenue", "y", "option"), "revenue"),
+    (SALES, "sales"), (OLDER, "sales"), (said_by("revenue", "Revenue CAD", "name"), "revenue"), (said_by(""), "not named"),
+    (said_by("net", "sales"), "net"), (said_by("kpi", "revenue", "option"), "revenue as a count"),
+    (said_by("revenue", "orders", "default", BY_MERIDIAN), "orders fitted as revenue")])
+def test_what_a_model_counts_in_a_list(model, what):
+    assert outcomes.counts_what(model) == what
 
 
 def read_json(path):

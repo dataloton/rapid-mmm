@@ -1317,6 +1317,14 @@ What I learned writing it:
   the page and `design` was "always present". It is now also called on
   business E's registry.
 
+*Added 2026-12-30, v0.12.4:*
+
+- **No sample explains a count,** so the schemas required fields that a model of
+  orders doesn't have: `net_change` in the budget tools, `cost.net` in
+  `design_experiment`, a number for `rank`. The script now also calls these tools
+  on business F's exports with their outcome named orders. The figures aren't
+  orders, but only names and types are read.
+
 ## An installed package can still fail to import
 
 ArviZ 1.4 (released 2026-12-21) moved `compute_ecdf` out of
@@ -1785,3 +1793,134 @@ With a long Python path, pip can wrap its usage line between `pip` and
 `install` ([#97](https://github.com/dataloton/rapid-mmm/issues/97)).
 Keep the PowerShell exit-code check and compare the words in stdout
 after joining whitespace. This still rejects help for `pip uninstall`.
+
+## A default I chose that init never got
+
+*2026-12-30 · v0.12.4.* On 9 December I chose a return of about 1.2 per 1 spent as
+the starting assumption for every engine. The configs of business D's plan, E and F
+have it. `rapid-mmm init` came five days later, with the rule that its configs carry
+no model settings, so every new user's fits started from the engines' own defaults,
+which don't look at spend. From 0.12.1 the check on starting assumptions
+gave hb's models D on every channel
+([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)). PyMC-Marketing's
+would have followed in 0.12.4, once the check could read them.
+
+Every test of the check used the samples' configs, and every test of `init` read
+its configs without judging them. `test_inits_configs_pass_the_check_on_starting_assumptions`
+now runs the one on the other. When a decision says "every engine", look at what
+`init` writes as well as at the samples.
+
+## Follow a next step to its end
+
+*2026-12-30 · v0.12.4.* After a D for its starting assumptions, a channel's next
+step was "Review the model's setup and refit it." Business C's models fail that
+check with the recommended settings too, and so does every model of orders, so
+whoever followed the step came back to the same D
+([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)). The tests read the
+sentence, and none asked what the grade was after following it.
+
+Before a next step goes in, follow it on a sample. If the grade stays where it is,
+say that no step raises it yet, and why.
+
+"They don't pass this check either" says what the check would give, so the check has
+to say it. My first version worked it out from an export's totals. That came within a
+few points on every sample, but a model with four weeks of heavy spend in thirteen
+passes where the estimate said it fails. The exporter has the data, so it now runs the
+check itself and records the result.
+
+Follow a step that names settings too, word for word, and on a model with a setting of
+its own. PyMC-Marketing's step left out how far the regions pool, so a model that pools
+less kept its D. `test_a_named_step_is_enough_to_pass_the_check` does what each step
+says and runs the check again.
+
+## A verdict can rise because a check went missing
+
+*2026-12-30 · v0.12.4.* `rapid-mmm schedule` fits the models again when the data
+changes, but not the no-media forecast that they are compared with. The two then
+stand on different data, so the comparison is refused, which is right. But a model
+that doesn't beat the forecast is "Usable with caution", and with no comparison it
+read "Healthy". Nothing about the model was better
+([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)).
+
+A check that lowers a verdict has three answers: passed, failed, and not made. The
+third has to be said where the verdict is read, not only where the check lives: here
+in the refresh's summary and on the Model health tab. The Other evidence tab had said
+it all along, to nobody who read only the verdict.
+
+## An average needs one unit
+
+*2026-12-30 · v0.12.4.* `design_experiment` and `recommend_next_measurement` average
+what each model expects a test to change. Nothing looked at what the models count,
+so a model of revenue and one of orders gave an average of dollars and orders, and
+a chance of a clear answer worked out from it
+([issue 185](https://github.com/dataloton/rapid-mmm/issues/185)). The budget tools
+keep such models apart and `compare_models` warns about them, each with a check of
+its own.
+
+I found it by giving the planner one model of each. When a rule enters one tool,
+look for every other place that adds up, averages or ranks the same models, and
+try it there on a mix.
+
+Revenue has a second unit, its currency. My first check looked at the outcome only, so
+a model in dollars and one in euros passed it, and the average was in neither
+([issue 186](https://github.com/dataloton/rapid-mmm/issues/186)). The report and the
+dashboard already had a rule for that. The planner now asks the same one, and only
+brings its own words.
+
+The data beside a model has a unit too. With regional data in orders and models of
+revenue, the planner gave the three tests I tried 100% assurance and no false
+positives: the smallest effect that matters came from the models, in money, and the
+noise from the data, in orders. When a result looks that good, look at the units first.
+That data can name its own currency as well, which was only read to save a planned test
+([issue 196](https://github.com/dataloton/rapid-mmm/issues/196)).
+
+My first warning about a doubt said "export them again with the same --outcome". With
+`kpi` for both it came straight back, and a Meridian export has no such option. A test
+now does what the warning says and looks whether it goes away. Do that for every
+message that tells people how to fix something.
+
+## On Windows another program can take a server's port
+
+*2026-12-29 · v0.12.4.* Python's `http.server` sets `allow_reuse_address`,
+so that a server can start again on a port it has just left. On Windows the
+same option lets another program bind the port of a server that is still
+running, if it asks for reuse too. On Windows 10 a second socket took a
+standard server's port, and was refused once the option was off.
+
+The setup wizard's page sends a data file to its port. So `wizard.door.Server`
+turns the option off and asks for exclusive use, and
+`test_no_other_program_can_take_its_port` tries to take it.
+
+## A page that runs from what it would replace
+
+*2026-12-31 · v0.12.4.* The setup wizard shows the command that adds an engine. For
+one that doesn't load, `doctor` gives the command that installs Rapid MMM again. Run
+beside an open wizard, it would replace the program the wizard is running from, and
+Windows refuses that halfway. So the page gives `rapid-mmm setup ENGINE`, which makes
+an environment of its own. Where there is no such command, it says to stop the wizard
+first.
+
+A page has to get three more things right that a command doesn't:
+
+- **A tab opens with the click or not at all.** A browser blocks a tab that a script
+  opens 20 seconds after the click. A link opens it at once, and the tab waits for
+  the page to be built. Then `location.replace(location.href)` shows it.
+  `location.reload()` keeps the reader's place, and the dashboard opened 124 px down.
+- **Being at a terminal doesn't mean that somebody reads it.** Windows' null device
+  counts as a terminal, but it has no size: `os.get_terminal_size` fails on it, as it
+  does on a pipe (`cli.common.at_terminal`).
+- **A name from a file can be any word.** Looked up in a plain JavaScript object,
+  `constructor` is there without anyone having put it in, so a channel of that name
+  would have counted as taken. A `Map` holds only what was put in.
+
+## Compare the built texts with the approved ones
+
+*2026-12-31 · v0.12.4.* The wizard's sentences were approved in a table, in English
+and French, and went into the two catalogues screen by screen. One French sentence in
+the catalogue was an older draft. It was good French, so nobody reading the page
+would have noticed. A script that fills in each sentence's examples and looks it up
+among the built ones found it.
+
+When a text is approved in one place and shown from another, compare the two by
+script and in both directions: what was approved and isn't built, and what is built
+and was never approved.

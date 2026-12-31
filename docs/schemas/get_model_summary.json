@@ -114,7 +114,7 @@
           },
           "probability_roi_above_1": {
             "type": "number",
-            "description": "The share of the model's draws in which ROI is above 1 (the channel pays back)."
+            "description": "The share of the model's draws in which ROI is above 1 (the channel pays back). Left out for a count."
           },
           "ci_level": {
             "type": "number",
@@ -141,6 +141,10 @@
               "calibrated",
               "note"
             ]
+          },
+          "roi_note": {
+            "type": "string",
+            "description": "For a count, such as orders: what the ROI counts, and that 1 isn't where the channel pays back."
           }
         },
         "required": [
@@ -155,7 +159,6 @@
           "incremental_outcome_ci",
           "roi_ci",
           "mroi_ci",
-          "probability_roi_above_1",
           "ci_level",
           "uncertainty",
           "calibration"

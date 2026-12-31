@@ -62,7 +62,7 @@ def value_problems(key: str, english: dict, text: str) -> list[str]:
     shown, used = values(english["text"])
     _, theirs = values(text)
     spare = set(english.get("optional", []))
-    money = set() if key.startswith(("page.", "tool.")) else set(i18n.MONEY)
+    money = set() if key.startswith(("page.", "tool.", "wizard.")) else set(i18n.MONEY)
     dropped = shown - theirs - spare - set(english.get("instead", [])) - (money if theirs & money else set())
     added = theirs - used - spare - money
     return [f"{key}: drops {n}" for n in sorted(dropped)] + [f"{key}: asks for {n}" for n in sorted(added)]
@@ -231,11 +231,12 @@ process.stdout.write(JSON.stringify({
 
 @pytest.mark.parametrize("lang", list(i18n.LANGUAGES))
 def test_the_page_writes_as_python_does(node, lang):  # noqa: F811
-    """i18n.js and i18n.py, on every page message with counts of 0, 1, 2 and
-    11 and both ways of every choice, and on money."""
+    """i18n.js and i18n.py, on every message of the dashboard's page and the
+    wizard's with counts of 0, 1, 2 and 11 and both ways of every choice, and
+    on money."""
     cat = i18n.catalogue(lang)
     cases = []
-    for key in (k for k in cat["messages"] if k.startswith("page.")):
+    for key in (k for k in cat["messages"] if k.startswith(("page.", "wizard."))):
         choices = {}
 
         def walk(nodes):

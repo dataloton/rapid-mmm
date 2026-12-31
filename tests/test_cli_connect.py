@@ -438,6 +438,13 @@ def test_the_printed_claude_command_quotes_a_path_with_a_space(tmp_path, monkeyp
                                      "--transport", "stdio", "rapid-mmm", "--", server]
 
 
+def test_the_wizards_command_names_the_models_only_when_there_are_some(tmp_path):
+    assert connect.command("cursor") == "rapid-mmm connect cursor"
+    models = tmp_path / "my models"
+    assert connect.command("cursor", models) == f"rapid-mmm connect cursor --models {connect.shell_word(str(models))}"
+    assert connect.shell_word(str(models)) != str(models)              # a space needs quotes
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell only")
 @pytest.mark.parametrize("folder", ["my results", "R$D results", "it's `here`", "plain"])
 def test_powershell_passes_the_printed_command_on_whole(tmp_path, monkeypatch, folder):

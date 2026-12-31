@@ -152,6 +152,50 @@ def no_report(run_file: Path, name: str) -> tuple[str, str] | None:
             f"the client report ({short}, and the report can't show one yet)")
 
 
+def forecasts(run_file: Path | None, models: Path) -> list[tuple[Path, dict, bool]]:
+    """The no-media forecasts beside these models: the folder, its
+    model_info.json, and whether the run file names it. The report and the
+    dashboard read the run file's, an AI app those in the models' own
+    `models.json`. A folder that can't be read is left to the build that
+    needs it."""
+    from ..report.data import is_truth_path
+    run = _json(run_file) if run_file else {}
+    places = [(run_file.parent, run["benchmark"], True)] if run.get("benchmark") else []
+    for root in ([run_file.parent] if run_file and "benchmark" not in run else []) + [models]:
+        if (root / "models.json").is_file():
+            places += [(root, name, False) for name in _json(root / "models.json").values()]
+    found: dict[str, tuple[Path, dict, bool]] = {}
+    for root, name, named in places:
+        folder = root / name
+        try:
+            info = {} if is_truth_path(folder, root) else _json(folder / "model_info.json")
+        except (OSError, ValueError):
+            continue
+        if info.get("kind") == "benchmark":
+            found.setdefault(os.path.realpath(folder), (folder, info, named))
+    return list(found.values())
+
+
+def forecast_again(info: dict, folder: Path, config_file: str) -> tuple[str, str]:
+    """(what to change in the configs first, or "", and the command that makes
+    a no-media forecast again), with the options it was made with."""
+    from .. import arima_benchmark, data_file
+    from .engine_setup import shown
+    config = _json(Path(config_file))
+    options = {"--outcome": info.get("outcome") if info.get("outcome_from") == "option" else None,
+               "--currency": None if config.get("currency") else info.get("currency"),
+               "--model-name": None if info.get("model_name") == "arima-benchmark" else info.get("model_name"),
+               SKIP_CHECK: (info.get("data_check") or {}).get("reason")}
+    command = shown(["rapid-mmm-benchmark-arima", "--config", config_file, "--out", str(folder.resolve()),
+                     *(x for option, value in options.items() if value for x in (option, value))])
+    try:                                   # the command's own rule: the held-out weeks end on the file's last week
+        dates = sorted({row[config["date_column"]] for row in data_file.for_fit(config).rows})
+        arima_benchmark.split_holdout(config.get("holdout"), dates)
+    except UserFacingError as e:
+        return e.next_step.rstrip("."), command
+    return "", command
+
+
 def build_report(run_file: Path, out: Path) -> list[str]:
     """Write the report into `out`; its notes."""
     from ..report import build_report as build, render
@@ -668,6 +712,35 @@ class Refresh:
                 self.undo.write(path, contents)
             self.say("Grades: worked out again for the new models.")
 
+    def old_forecasts(self, fits: list[dict]) -> None:
+        """Say which no-media forecast was made on other data than the models
+        now read, and how to make it again. No refresh does that. Until then no
+        model can be compared with it, so the verdict of one that it beats
+        goes up (issue 177)."""
+        read, names, held_out = set(), set(), False
+        for fit in fits:
+            info = _json(Path(fit["out"]) / "model_info.json")
+            of = info.get("data_fingerprint") or {}
+            read |= {fit["data"], of.get("sha256")}      # the user's own file, and the copy of it that was read
+            names |= {fit["source"].name, of.get("file")}
+            held_out = held_out or bool((info.get("health") or {}).get("holdout_window"))
+        config = next((f["config"] for f in fits if f["engine"] != "meridian"), None)
+        for folder, info, named in forecasts(self.run_file, Path(self.spec["models"])) if held_out else []:
+            of = info.get("data_fingerprint") or {}
+            if not of.get("sha256") or of["sha256"] in read or not (named or of.get("file") in names):
+                continue
+            made_on = ("another version of " if of["file"] in names else "") + of["file"]
+            then = f"rapid-mmm schedule run {self.spec['name']}"
+            if config is None:             # the forecast's command can't read Meridian's config
+                how = (f"run rapid-mmm-benchmark-arima with the config and the options it was made with, and then: "
+                       f"{then}")
+            else:
+                first, again = forecast_again(info, folder, config)
+                how = (f"first {first} in every config. Then run: {again} and: {then} --force" if first else
+                       f"run: {again} and then: {then}")
+            self.say(f"Forecast: out of date. The no-media forecast in {folder.name} was made on {made_on}, so the "
+                     f"models' health verdicts leave it out. To make it again, {how}")
+
     def reason_kept(self) -> None:
         """Before 0.12.4 `schedule add --skip-check` took no reason, and these
         fits would stop at their own data check or run with nothing said."""
@@ -691,6 +764,8 @@ class Refresh:
         due = [f for f in fits if f["due"]]
         if due:
             self.refit(due)
+        self.step = "looking for a no-media forecast"
+        self.old_forecasts(fits)
         built = []
         if self.run_file:
             self.step = "building the report"

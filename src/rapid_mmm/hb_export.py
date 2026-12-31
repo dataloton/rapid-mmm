@@ -273,7 +273,7 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "interactions": pairs,
         "model_spec": {"saturation": sat, "l_max": l_max, "yearly_seasonality": k,
                        "interaction_prior_sd": gsd,
-                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2)),
+                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", GEO_POOLING_SD)),
                        "saturation_prior": _saturation_prior(spec_in, sat),
                        "effect_prior": _effect_prior(spec_in, sat),
                        "adstock_prior": dict(spec_in.get("adstock_prior") or {}),
@@ -644,14 +644,17 @@ def creative_weights(xp, data: dict, delta):
     return e / norm[data["creative_chan"]]
 
 
-def column_weights(xp, data: dict, weights=None):
-    """(J,) weight per spend column: 1 for a channel column, w_k for a creative."""
-    if weights is None or not len(data["creatives"]):
+def column_weights(xp, data: dict, weights):
+    """(J,) weight per spend column: 1 for a channel column, w_k for a creative.
+    ``weights`` is None for a model without creatives only."""
+    if not len(data["creatives"]):
         return data["plain"]
+    if weights is None:                 # or their spend would count as zero (issue 194)
+        raise InternalError("the model has creatives: pass their weights")
     return data["plain"] + xp.dot(data["creative_sel"], weights)
 
 
-def channel_input(xp, data: dict, params: dict, weights=None, mults=None):
+def channel_input(xp, data: dict, params: dict, weights, mults=None):
     """(C,G,T) weighted, adstocked spend per channel over its geo scale.
     Adstock is linear, so weighting creatives first gives the same series as
     adstocking each. ``mults``: (C,) spend multipliers."""
@@ -664,7 +667,7 @@ def channel_input(xp, data: dict, params: dict, weights=None, mults=None):
     return eff / data["scale"][:, :, None]
 
 
-def media_terms(xp, data: dict, params: dict, weights=None, mults=None):
+def media_terms(xp, data: dict, params: dict, weights, mults=None):
     """Saturated series (C,G,T), channel effects (C,G,T) and declared synergy
     terms (list of G,T), in scaled outcome units."""
     sats = saturate(xp, channel_input(xp, data, params, weights, mults), params,
@@ -980,13 +983,13 @@ def build_model(data: dict):
             K = len(data["creatives"])
             delta = pt.zeros(K)
             if data["attr_columns"]:
-                theta = pm.Normal("theta", 0, 0.3, dims="attribute")
+                theta = pm.Normal("theta", 0, ATTRIBUTE_SD, dims="attribute")
                 delta = delta + pt.dot(data["attr_rows"], theta)
             if data["free_creatives"]:
                 sel = np.zeros((K, len(data["free_creatives"])))
                 for j, n in enumerate(data["free_creatives"]):
                     sel[data["creatives"].index(n), j] = 1.0
-                tau = pm.HalfNormal("creative_sd", 0.15)
+                tau = pm.HalfNormal("creative_sd", CREATIVE_SD)
                 u = pm.Normal("creative_z", 0, 1, dims="free_creative")
                 delta = delta + tau * pt.dot(sel, u)
             weights = pm.Deterministic("creative_weight", creative_weights(pt, data, delta),
@@ -1710,8 +1713,13 @@ def _common(p: argparse.ArgumentParser) -> None:
 # Half-saturation prior (v0.9): x_half ~ LogNormal(log x_ref, HALF_SAT_SDLOG),
 # 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
 HALF_SAT_SDLOG = 0.7
+GEO_POOLING_SD = 0.2                # how far a region's effect may be from the channel's, unless model_spec says
 ROI_PRIOR_SIGMA = ROI_PRIOR[1]      # the ROI prior's log-scale sigma, unless model_spec sets it
+SPREADS = {"half_saturation_sdlog": HALF_SAT_SDLOG, "geo_pooling_sd": GEO_POOLING_SD, "roi_prior_sigma": ROI_PRIOR_SIGMA}
 EFFECT_AT_REF_SD = 0.25
+# A creative's log weight: its attributes' effects, plus a part of its own.
+ATTRIBUTE_SD = 0.3                 # one attribute level's effect
+CREATIVE_SD = 0.15                 # the scale of the creatives' own parts
 HB_ADSTOCK_DEFAULT = (2.0, 2.0)     # alpha ~ Beta(2, 2) unless model_spec.adstock_prior
 EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome units
 
@@ -2112,6 +2120,14 @@ def prior_sales(data: dict) -> dict:
         return sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
 
 
+def _recommended(data: dict) -> dict:
+    """The prepared data with the starting assumptions ``init`` writes, and
+    hb's own spreads around them."""
+    from .priors import RECOMMENDED, hb_effect_prior_mu
+    return {**data, **RECOMMENDED["hb"], **SPREADS,
+            "effect_prior_mu": hb_effect_prior_mu(data["x_ref"], data["scale"], data["ymean"])}
+
+
 def write_prior_check(data: dict, spec: dict, out) -> Path | None:
     """The prior predictive check beside the export (prior_check.json), so
     grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
@@ -2120,9 +2136,12 @@ def write_prior_check(data: dict, spec: dict, out) -> Path | None:
     check can't read (it covers the half-saturation logistic model only)
     writes nothing, and says why; grading then lists the check as not
     assessed."""
-    from .priors import hb_prior_check
+    from .priors import beside_recommended, hb_prior_check
+    seed = int(spec["sampling"]["seed"])
     try:
-        report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
+        report = beside_recommended(hb_prior_check(data, seed=seed),
+                                    lambda: hb_prior_check(_recommended(data), seed=seed),
+                                    any(data.get(k, v) != v for k, v in SPREADS.items()))
     except UserValueError:
         print(f"Note: prior_check.json not written: the prior check covers hb's half-saturation "
               f"logistic model only (this model: saturation {data['saturation']!r}, saturation_prior "

@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from rapid_mmm import dashboard
+from dashboard_helpers import node, read_page  # noqa: F401  (node is a fixture)
+from rapid_mmm import dashboard, i18n
 from rapid_mmm.evidence import Benchmark
 from rapid_mmm.models import ModelSet
 
@@ -128,3 +129,26 @@ def test_when_none_can_be_compared_no_reason_is_made_up(ms):
     line, verdicts = benchmark_line(ms, ("robyn",), 0.14)
     assert verdicts == {"robyn": "not comparable"}
     assert line == "Robyn couldn't be compared with the benchmark (its row says why)."
+
+
+LEFT_OUT = {
+    "en": "{} couldn't be compared with a forecast that uses no media, so this verdict leaves that check out. "
+          "The Other evidence tab says why.",
+    "fr": "{} n'a pas pu être comparé à une prévision sans médias : ce verdict n'en tient donc pas compte. "
+          "L'onglet « Autres éléments » indique pourquoi.",
+}
+
+
+@pytest.mark.parametrize("lang", LEFT_OUT)
+def test_a_verdict_that_leaves_the_forecast_out_says_so(node, ms, tmp_path, lang):  # noqa: F811
+    """It may only look better for that (issue 177). A model that was compared doesn't say it, and nor does a page
+    without a forecast."""
+    def health(benchmarks: dict) -> list[str]:
+        with i18n.use(lang):
+            page = dashboard.write_page(dashboard.build_payload(ModelSet(ms.models, benchmarks)), tmp_path,
+                                        texts=dashboard.page_texts([lang], {}, lang))
+        return [" ".join(x.split()) for x in read_page(node, page, query=f"lang={lang}")["tabs"]["health"]["visible"]]
+    said = " ".join(health({"b": bench(0.14)}))
+    assert LEFT_OUT[lang].format("Robyn") in said
+    assert not any(LEFT_OUT[lang].format(name) in said for name in ("Meridian", "PyMC"))
+    assert LEFT_OUT[lang].split("{}")[1] not in " ".join(health({}))

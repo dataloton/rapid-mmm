@@ -155,10 +155,15 @@ rapid-mmm connect claude-desktop
 
 `[standard]` brings hb, PyMC-Marketing, the
 [no-media forecast](docs/evidence.md#no-media-benchmark-arima) to compare
-them with, the data check, the grades and the client report. `doctor` says what is installed and what this computer
-can't run, `start` shows the bundled sample, and `connect` adds the server
-to Claude Desktop after showing you the change. Python 3.13 is the newest
-version on which every engine's extra installs.
+them with, the data check, the grades and the client report.
+
+- `doctor` says what is installed and what this computer can't run.
+- `start` opens the [setup wizard](docs/commands.md#wizard), a page in your
+  browser that only this computer can reach. It has an example dashboard, and
+  it takes you from a weekly CSV to the commands that fit your models.
+- `connect` adds the server to Claude Desktop after showing you the change.
+
+Python 3.13 is the newest version on which every engine's extra installs.
 
 - **Only reading results?** `"rapid-mmm[diagnose]"` is much smaller, and
   fits no models.
@@ -388,6 +393,14 @@ Paths are relative to the repo folder; if your client doesn't start
 there, give the full path.
 
 ### Then your own data
+
+**With the setup wizard.** `rapid-mmm wizard weekly.csv` opens your file in the
+[wizard](docs/commands.md#wizard). You say what each column is. It writes a config
+for each of the four engines, checks the data, and gives the fit command for the
+engines that are ready. Run it again after a fit: its last screen opens your
+dashboard, and has the command that connects an AI app to your models.
+
+**Or by hand:**
 
 1. **Fill in the templates.** [`templates/data/`](templates/data/) has
    one CSV per source (sales, media, controls, brand health,

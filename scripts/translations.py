@@ -52,6 +52,7 @@ SECTIONS = [
                              "a12.", "a13.", "a14.", "a15.", "a16.", "a17.", "a18.", "a19.", "region.", "rest.",
                              "scen.", "dive.", "appendix.")),
     ("The dashboard", ("page.", "dash.")),
+    ("The setup wizard", ("wizard.",)),
     ("The tools' sentences, as the dashboard shows them", ("tool.",)),
     ("The report's main slides", ("",)),
 ]

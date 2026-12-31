@@ -39,13 +39,16 @@ Standard library only.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import math
 import random
+import re
 from collections.abc import Mapping, Sequence
 
-from . import placebo
+from . import currencies, outcomes, placebo
 from .errors import UserFacingError, UserValueError
+from .evidence import kept_by_robyn, kept_note
 from .geo_data import GeoPanel
 
 log = logging.getLogger(__name__)
@@ -564,6 +567,109 @@ def models_for_design(models: Mapping) -> tuple[dict, dict, list[str]]:
         del used[n]
     warnings += [left_out_text(n, why) for n, why in out.items()]
     return used, out, warnings
+
+
+def one_outcome(models: Mapping) -> list[str]:
+    """Stops when the models count different outcomes (issue 185) or are in
+    different currencies by the report's rule (issue 186), since a design
+    rests on the average of what they expect. A warning when nothing shows
+    that they count the same outcome."""
+    found, keep = _between(models), "in models.json (or the models setting)"
+    if "different" in found:
+        cure = next((f'If {r.outcome_column} is a count, set "kpi_type" to "non_revenue" in {n}\'s config and fit it '
+                     f"again. If it is money, {outcomes.if_money(r.outcome_column)}"
+                     for n, r in models.items() if outcomes.as_revenue(r)), _wrong_label(models))
+        raise UserValueError(
+            what=f"these models count different outcomes {_what_each_counts(models)}, so they can't be averaged.",
+            why="a test is planned from the average of the models' expected effects, and an average of two "
+                "outcomes is neither of them.",
+            next_step=f"keep only the models of the outcome you want to test {keep}. {cure}. Then {RESTART}")
+    currencies.of_run("", {n: r.currency for n, r in models.items()}, "test planner")
+    if "unknown" not in found:
+        return []
+    doubt = (f"Nothing shows that these models count the same outcome {_what_each_counts(models)}. If they don't, the "
+             f"average of their expected effects is about neither: keep only the models of one outcome {keep}")
+    again = _export_again(models)
+    return [f"{doubt}. If they do, {again}. Then {RESTART}" if again else
+            f"{doubt}, then {RESTART} If they do, nothing has to change."]
+
+
+def regional_currency(models: Mapping, panel: GeoPanel) -> None:
+    """Stops when the regional data is in another currency than the models,
+    since a test's cost and its noise come from that data (issue 196)."""
+    currencies.beside_regional_data(getattr(panel, "currency", ""), {n: r.currency for n, r in models.items()})
+
+
+def regional_outcome(models: Mapping, panel: GeoPanel) -> list[str]:
+    """The same for a test's regional data. Its weekly swings are the noise
+    that an expected effect has to stand out from, in the same unit. This
+    stops when the data is known to count something else, and a design then
+    leaves its reliability check out. When the data counts what one of the
+    models does, a doubt about it is one about the models, and
+    ``one_outcome`` has said that."""
+    column = getattr(panel, "outcome_column", "")
+    found, said = _beside_data(models, panel), _what_each_counts(models)
+    who, dont, count = ("the model", "doesn't", "counts") if len(models) == 1 else ("the models", "don't", "count")
+    cure = f"set outcome_column in workspace.json's geo_data to a column that counts what {who} {count}."
+    if "different" in found:
+        if outcomes.kind(column) == "count" and not all(map(outcomes.says_count, models.values())):
+            cure += (f" If {column} holds money, rename that column in the data file and in workspace.json, for example "
+                     f"to {column}_revenue.")
+        raise UserValueError(
+            what=f"the regional data counts {column}, and {who} {dont} {said}.",
+            why="the weekly swings of one outcome don't say how clearly a test would show an effect on another.",
+            next_step=f"{cure} {_wrong_label(models)}, then {RESTART}")
+    if None in found or "unknown" not in found:
+        return []
+    again = _export_again(models, column)
+    return [f"Nothing shows that the regional data's outcome, {column}, is what {who} {count} {said}. If it isn't, "
+            f"the assurance and the false positive rate are wrong: {cure} If it is, "
+            + (f"{again}, then {RESTART}" if again else "nothing has to change.")]
+
+
+RESTART = "restart any app connected to rapid-mmm."
+
+
+def _between(models: Mapping) -> set[str]:
+    """How each two of the models compare in what they count."""
+    return {outcomes.between(a, b) for a, b in itertools.combinations(models.values(), 2)}
+
+
+def _beside_data(models: Mapping, panel: GeoPanel) -> set[str | None]:
+    """How each model compares with what the regional data counts, when that has a name."""
+    column = getattr(panel, "outcome_column", "")
+    return {outcomes.beside_data(r, column) for r in models.values()} if column else set()
+
+
+def _in_one_unit(models: Mapping, panel: GeoPanel) -> bool:
+    """Whether the models can be set side by side, and beside the regional data."""
+    try:
+        one_outcome(models)
+        regional_currency(models, panel)
+        regional_outcome(models, panel)
+    except UserValueError:
+        return False
+    return True
+
+
+def _what_each_counts(models: Mapping) -> str:
+    return "(" + ", ".join(f"{n}: {outcomes.counts_what(r)}" for n, r in models.items()) + ")"
+
+
+def _wrong_label(models: Mapping) -> str:
+    """How to correct a label, as a sentence without its full stop."""
+    meridian = any("meridian" in str(r.engine or "").lower() for r in models.values())
+    return ("If a label is wrong, export that model again with --outcome"
+            + (' (for Meridian, correct "kpi_type" in its config and fit it again)' if meridian else ""))
+
+
+def _export_again(models: Mapping, column: str = "") -> str:
+    """What makes the exports say that they count one outcome
+    (``outcomes.one_label``), or "" when no export can."""
+    label, names = outcomes.one_label(models, column) or ("", [])
+    listed = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+    quoted = label if re.fullmatch(r"[\w.-]+", label) else f'"{label}"'
+    return f"export {listed} again with --outcome {quoted}" if names else ""
 
 
 def left_out_text(name: str, why: str) -> str:
@@ -1254,7 +1360,25 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     else:
         alt = []
         prior_note = "none"
+    # A model that isn't in the average, for its missing adstock say, isn't compared and doesn't decide the cost.
+    # The cost of a 2x2 test takes in every model, one without the synergy too.
+    in_effect = {n: models[n] for n in per_model}
+    averaged = in_effect if design != "factorial" and per_model else models
+    compared = {} if effect_prior and design != "factorial" else averaged
+    doubts, unlike = one_outcome(compared), None
+    regional_currency(compared, panel)
+    try:
+        doubts += regional_outcome({} if effect_prior else in_effect, panel)
+    except UserValueError as e:
+        unlike = e
+        doubts.append("Reliability check not run: " + " ".join(
+            [e.what, *(part[:1].upper() + part[1:] for part in (e.why, e.next_step))]))
+    warnings += doubts
+    model_warnings += doubts
     expected = {n: _round(_effect(models[n], v)) for n, v in per_model.items()}
+    if weeks_kept := kept_by_robyn({n: models[n] for n in per_model}):   # they can be part of why these effects differ
+        model_warnings.append(kept_note("robyn", weeks_kept))
+        warnings.append(model_warnings[-1])
     pooled = _quantiles(alt) if alt else None
     single = [n for n, v in per_model.items() if _one_number(models[n], v)]
     if pooled and not effect_prior and len(single) == len(per_model):
@@ -1303,6 +1427,8 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     est = lambda start, length: (lambda d: (d["estimate"], d["se"]))(  # noqa: E731
         did(panel.subset(start + length), groups, start, length, pre_weeks))
     try:
+        if unlike:
+            raise unlike
         if rope is None:
             raise UserValueError(
                 what="no expected effect and no rope given, so assurance can't be computed.",
@@ -1353,7 +1479,9 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             reliability["caveat"] += " " + reliability["fpr_note"]
         if alt and not rates_only:
             reliability["assurance_by_effect"] = _by_effect(rel, alt, rope, threshold, seed)
-            reliability["separation"] = _separation(per_model, rel, seed) if len(per_model) > 1 else None
+            # An effect given by hand can stand beside models that can't be averaged, but this sets those side by side.
+            reliability["separation"] = (_separation(per_model, rel, seed)
+                                         if len(per_model) > 1 and _in_one_unit(in_effect, panel) else None)
         if suggest and alt and spend_block.get("carryover"):
             assumptions.append(
                 "No suggestions: they scale the expected effect in proportion to the test's "
@@ -1366,7 +1494,8 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     except ValueError as e:
         text = (" ".join((e.what, e.why, e.next_step)) if isinstance(e, UserFacingError)
                 else str(e))
-        warnings.append(f"Reliability check not run: {text}")
+        if e is not unlike:              # that one is said already
+            warnings.append(f"Reliability check not run: {text}")
         oc = None
 
     in_design = anomaly_overlaps(panel, groups, end, pre_weeks, measured,
@@ -1380,7 +1509,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         verdict_text += (" With only the geos available, a 2x2 test is unlikely to pin the "
                          "synergy down; the suggestions say what would.")
     cost = _cost(design, alt, total_change,
-                 main_change if design == "factorial" else None)
+                 main_change if design == "factorial" else None, no_net=why_no_net(averaged))
     out = {
         "design_type": design,
         "channel": channel if design != "factorial" else None,
@@ -1617,30 +1746,30 @@ def _verdict(oc, alt, k: int | None = None):
                      f"(target at most {MAX_FPR:.0%}).")
 
 
-def _cost(design, alt, total_change, main_change=None):
+def why_no_net(models: Mapping) -> str:
+    """Why the spend a test changes can't be taken off the outcome it
+    changes, "" when it can: every model's outcome is revenue."""
+    return next((outcomes.no_net(r) for r in models.values() if not getattr(r, "money_outcome", True)), "")
+
+
+def _cost(design, alt, total_change, main_change=None, no_net=""):
+    """What a test costs. ``no_net``: why there is no net figure (issue 176)."""
     if not alt and main_change is None:
         return {"spend_change": _round(total_change)}
     alt = alt or [0.0]
-    eff = _mean(alt)
-    if design == "go_dark":
-        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
-                "net": _round(eff - total_change),
-                "text": f"Going dark saves {_fmt(-total_change)} of spend and is expected to lose "
-                        f"{_fmt(-eff)} of outcome over the test (net {_fmt(eff - total_change)})."}
-    if design == "scale_up":
-        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
-                "net": _round(eff - total_change),
-                "text": f"Scaling up costs {_fmt(total_change)} of extra spend and is expected to "
-                        f"return {_fmt(eff)} (net {_fmt(eff - total_change)})."}
-    if design == "factorial":
-        eff = (main_change or 0.0) + eff
-        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
-                "net": _round(eff - total_change),
-                "text": f"The test changes spend by {_fmt(total_change)} across the groups and "
-                        f"is expected to change outcome by {_fmt(eff)}, mostly the channels' own "
-                        f"effects (net {_fmt(eff - total_change)})."}
-    return {"spend_change": 0.0, "expected_outcome_change": _round(eff),
-            "text": "A creative swap moves spend without changing it."}
+    eff = _mean(alt) + ((main_change or 0.0) if design == "factorial" else 0.0)
+    out = {"spend_change": _round(total_change), "expected_outcome_change": _round(eff)}
+    if design == "creative_swap":
+        return {**out, "text": "A creative swap moves spend without changing it."}
+    text = {"go_dark": f"Going dark saves {_fmt(-total_change)} of spend and is expected to "
+                       f"{'gain' if eff > 0 else 'lose'} {_fmt(abs(eff))} of outcome over the test",
+            "scale_up": f"Scaling up costs {_fmt(total_change)} of extra spend and is expected to "
+                        f"return {_fmt(eff)}" + (" of outcome" if no_net else ""),
+            "factorial": f"The test changes spend by {_fmt(total_change)} across the groups and "
+                         f"is expected to change outcome by {_fmt(eff)}, mostly the channels' own effects"}[design]
+    if no_net:
+        return {**out, "text": f"{text}. There is no net figure: {no_net}."}
+    return {**out, "net": _round(eff - total_change), "text": f"{text} (net {_fmt(eff - total_change)})."}
 
 
 def _summary(d, verdict_text):

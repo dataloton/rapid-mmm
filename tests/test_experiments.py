@@ -8,6 +8,7 @@ import os
 import random
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -813,10 +814,10 @@ def test_recommend_adds_scale_up_for_unidentified_shapes_and_names_splits(models
 
 
 @pytest.mark.parametrize("means, split", [
-    ({"a": -1.0, "b": -1.4}, False),           # go-dark losses, close
-    ({"a": -1.0, "b": -1.6}, True),            # go-dark losses, 1.6x apart
-    ({"a": 0.8, "b": 1.1}, False),             # scale-up gains, close
-    ({"a": 0.8, "b": 1.25}, True),             # scale-up gains, 1.56x apart
+    ({"a": -1.0, "b": -1.4}, False),           # both say it loses money, close
+    ({"a": -1.0, "b": -1.6}, True),            # both say it loses money, 1.6x apart
+    ({"a": 0.8, "b": 1.1}, False),             # both say it brings money in, close
+    ({"a": 0.8, "b": 1.25}, True),             # both say it brings money in, 1.56x apart
     ({"a": -0.10, "b": 0.11}, True),           # opposite signs, even if close in size
     ({"a": 2.0, "b": 2.1, "c": -0.01}, True),  # one model the other way
     ({"a": 1.0}, False), ({"a": 1.0, "b": 0.0}, False),
@@ -828,6 +829,81 @@ def test_model_split(means, split):
     assert (note is not None) == split, note
     if split and len({m > 0 for m in means.values() if m}) == 2:
         assert "direction" in note
+    if split:
+        assert all(f"{m:.2f}" in note for m in means.values()), note      # each with its own sign
+
+
+def test_a_channels_return_has_the_same_sign_whether_the_test_adds_spend_or_not(models, panel_c, monkeypatch):
+    """A go-dark test loses outcome and saves spend. The ranking gave tv a
+    return of -5.35 there, while its own summary said 5.35 (issue 188)."""
+    from rapid_mmm import recommend
+    from rapid_mmm.results import MMMResults
+
+    two = {"pymc": models["pymc"], "hb": MMMResults.load(DATA / "hb" / "hb_sample")}
+    monkeypatch.setattr(recommend, "_shape_flags", lambda models: {"tv": ["hb"]})        # adds a scale-up test
+    got = recommend.recommend_next_measurement(two, panel_c, channels=["tv"], n_sims=200)["candidates"]
+    assert all(c["uncertainty_roi"]["before"] > c["uncertainty_roi"]["after"] > 0 for c in got)
+    dark, more, both = ({c["test"]: c["model_roi"] for c in got}[t]
+                        for t in ("go-dark tv", "scale-up tv", "2x2 factorial search x tv"))
+    assert all(dark[name] > more[name] > 0 for name in two)              # the next unit of spend brings in less
+
+    # A 2x2 test's figure is the synergy, and these two channels hurt each other in hb's sample.
+    assert two["hb"].interactions[0].lift < 0 and both["hb"] < 0 and both["pymc"] == 0
+
+
+def test_the_model_that_says_a_channel_loses_money_is_the_one_with_the_minus(models, panel_c, monkeypatch):
+    """In the figures and in the sentences beside them."""
+    from rapid_mmm import recommend
+
+    times = {}
+
+    def turned(*args, **kw):
+        d = design_experiment(*args, **kw)
+        for name, by in times.items():
+            q = d["expected_effect"]["by_model"][name]
+            q.update(mean=by * q["mean"], ci90=sorted(by * x for x in q["ci90"]))
+        return d
+
+    def ranked(**by):
+        times.clear()
+        times.update(by)
+        return recommend.recommend_next_measurement(
+            {n: models[n] for n in ("meridian", "pymc")}, panel_c, channels=["tv"], n_sims=200,
+            include_factorial=False)["candidates"][0]
+
+    monkeypatch.setattr(recommend, "design_experiment", turned)
+    monkeypatch.setattr(recommend, "_bias_flags", lambda models: {"tv": ["meridian"]})
+    none, one, both = ranked(), ranked(pymc=-1), ranked(meridian=-1, pymc=-1)
+    m, p, avg = (*none["model_roi"].values(), none["shared_bias_risk"]["models_average_roi"])
+    assert min(m, p, avg) > 0
+    assert one["model_roi"] == {"meridian": m, "pymc": -p}
+    assert (f"disagree on the direction of tv's effect: meridian +{m:.2f}, pymc -{p:.2f} per unit of spend changed."
+            ) in one["split_note"]
+    assert both["model_roi"] == {"meridian": -m, "pymc": -p}
+    assert f"pymc puts its return at -{p:.2f} per unit of spend, meridian at -{m:.2f}." in both["split_note"]
+    assert both["shared_bias_risk"]["models_average_roi"] == -avg
+    assert f"half the models' average (-{avg / 2:.2f} against -{avg:.2f})" in both["shared_bias_risk"]["note"]
+    assert str(ranked(pymc=-1e-9)["model_roi"]["pymc"]) == "0.0"                     # rounded away, and no minus sign left
+
+
+def test_a_channel_that_does_nothing_has_no_minus_sign():
+    from rapid_mmm.recommend import _models_normal
+
+    nothing = {"expected_effect": {"by_model": {"robyn": {"mean": 0.0, "ci90": [0.0, 0.0]}}}}
+    assert str(_models_normal(nothing, None, -1000.0)["robyn"]) == "(0.0, 0.0)"
+
+
+@pytest.mark.parametrize("synergy, says", [(1, "lose"), (-15, "gain")])
+def test_switching_off_a_channel_that_takes_outcome_away_is_a_gain(models, panel_c, synergy, says):
+    """A synergy can take away more than its channel brings in. Such a test
+    was "expected to lose -81,041 of outcome" (issue 197)."""
+    m = models["meridian"]
+    model = replace(m, interactions=tuple(replace(i, lift=synergy * i.lift) for i in m.interactions))
+    cost = design_experiment({"meridian": model}, panel_c, channel="tv", suggest=False, fold_strategy="random",
+                             n_sims=200)["cost"]
+    change = cost["expected_outcome_change"]
+    assert (change > 0) == (says == "gain")
+    assert f"is expected to {says} {abs(change):,.0f} of outcome over the test (net " in cost["text"]
 
 
 def test_pyfixest_uses_crv3_not_the_wild_bootstrap():

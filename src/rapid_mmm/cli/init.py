@@ -27,7 +27,9 @@ What it writes, in `--out` (default: rapid-mmm-models in this folder):
   a relative `csv_path` from the config's folder and the other engines from
   the working folder, so only a full path is read the same way by all four.
 - **No sampler settings.** The configs carry no `sampling` or `model_spec`,
-  so each engine's own defaults apply and can't drift from a copy here.
+  so each engine's own defaults apply and can't drift from a copy here. One
+  exception: hb and PyMC-Marketing start from each channel's return
+  (`priors.RECOMMENDED`), for an outcome in money.
 - **Meridian's population.** Meridian needs a population per region. With
   `--population COLUMN` it reads the same CSV. Without one, on regional
   data, init builds Meridian's file as the CSV plus `population` = 1 through
@@ -60,11 +62,12 @@ from .. import column_hints, competitors, currencies, data_file, derived_data, e
 from ..errors import UserFileNotFoundError, UserValueError
 from ..i18n import LANGUAGES, resolve
 from ..outcomes import plain
+from ..priors import RECOMMENDED
 from ..textfiles import write_text
-from .common import end_block, full_path, parser
+from .common import DEFAULT_OUT, end_block, full_path, parser
 
 ENGINES = ("meridian", "pymc", "robyn", "hb")
-DEFAULT_OUT = "rapid-mmm-models"
+NAMES = {"hb": "hb", "pymc": "PyMC-Marketing"}
 POPULATION = {"kind": "add_constant_column", "column": "population", "value": 1}
 UNMARK = {"kind": "remove_byte_order_mark"}
 MARK = b"\xef\xbb\xbf"
@@ -97,6 +100,7 @@ def read_header(path: Path) -> list[str]:
     of the first one). Refuses a file that isn't there or has no rows."""
     if not path.is_file():
         raise UserFileNotFoundError(
+            code="gone", values={"file": path.name, "folder": str(path.parent)},
             what=f"rapid-mmm init couldn't find the data file {path}.",
             why=("nothing exists at that path" if path.is_absolute() else
                  f"relative paths are read from the folder this was started in, {Path.cwd()}") + ".",
@@ -105,6 +109,7 @@ def read_header(path: Path) -> list[str]:
         text = path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
         raise UserValueError(
+            code="text", values={"file": path.name},
             what=f"{path} isn't UTF-8 text.",
             why="the engines read the data file as UTF-8, and this one has bytes that aren't.",
             next_step="save it as a UTF-8 CSV (a spreadsheet's \"CSV\" export, not .xlsx) and try again.") from None
@@ -112,6 +117,7 @@ def read_header(path: Path) -> list[str]:
     header = [h.strip() for h in next(rows, [])]
     if not any(header) or next(rows, None) is None:
         raise UserValueError(
+            code="rows", values={"file": path.name},
             what=f"{path} has no rows of data under a header.",
             why="the engines fit weekly rows: one per week, or one per week and region.",
             next_step="point rapid-mmm init at the weekly data file (see docs/data_requirements.md).")
@@ -162,8 +168,12 @@ def channel_name(column: str) -> str:
     return _french_channel(column) or column
 
 
-def parse_channels(items: list[str]) -> dict[str, str]:
-    """["tv_spend", "search_spend=paid_search"] -> {column: channel name}."""
+def parse_channels(items: list[str] | dict[str, str]) -> dict[str, str]:
+    """["tv_spend", "search_spend=paid_search"] -> {column: channel name}.
+    A caller that has the names apart gives that dictionary itself: a
+    column's own name can hold an "="."""
+    if isinstance(items, dict):
+        return dict(items)
     out = {}
     for item in items:
         column, sep, name = item.partition("=")
@@ -389,6 +399,8 @@ def plan(source: Path, columns: list[str], roles: dict, out: Path, kpi_type: str
     shared = shared_config(data, roles, currency)
     configs = {"meridian": meridian_config(meridian_csv, roles, population, kpi_type, currency),
                "pymc": shared, "robyn": shared, "hb": shared}
+    if outcomes.of_kpi_type(kpi_type) != "count":
+        configs |= {e: {**shared, "model_spec": spec} for e, spec in RECOMMENDED.items()}
     ordered = {out / "configs" / f"{e}.json": json.dumps(configs[e], indent=2) + "\n" for e in ENGINES}
     return ({**ordered, out / "models.json": "", **derived},
             {"data": data, "unmarked": unmarked, "population_1": population_1})
@@ -423,6 +435,37 @@ def clear(out: Path, files: list[Path]) -> None:
             folder.rmdir()
 
 
+def _from_its_return(config) -> bool:
+    spec = config.get("model_spec") if isinstance(config, dict) else None
+    return isinstance(spec, dict) and spec.get("effect_prior") == "roi"
+
+
+def restarted(out: Path, files: dict[Path, str]) -> list[str]:
+    """The engines whose earlier config left the starting assumptions to the
+    engine, and whose new one doesn't: their next fit is another model."""
+    found = []
+    for engine in RECOMMENDED:
+        path = out / "configs" / f"{engine}.json"
+        if not path.is_file() or not _from_its_return(json.loads(files[path])):
+            continue
+        try:
+            before = json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError:                      # no fit has read it either
+            continue
+        if not _from_its_return(before):
+            found.append(engine)
+    return found
+
+
+def new_start(engines: list[str]) -> str:
+    """What replacing those configs means for the next fits."""
+    if len(engines) == 1:
+        return (f"{NAMES[engines[0]]} now starts from each channel's return, so its next fit will differ from the "
+                "last one.")
+    return (f"{' and '.join(NAMES[e] for e in engines)} now start from each channel's return, so their next fits will "
+            "differ from the last ones.")
+
+
 def models_json(path: Path) -> str:
     """models.json with the four engines added; every entry already there is kept as it is."""
     listed: dict = {}
@@ -433,6 +476,7 @@ def models_json(path: Path) -> str:
             listed = None
         if not isinstance(listed, dict):
             raise UserValueError(
+                code="json", values={"file": path.name},
                 what=f"{path} is there but isn't a models.json rapid-mmm can read.",
                 why="it must be a JSON object of model name to export folder, and init adds to it, never replaces it.",
                 next_step="fix or move that file, then run rapid-mmm init again.")
@@ -449,10 +493,19 @@ def workspace_json(path: Path, lang: str) -> str:
             held = None
         if not isinstance(held, dict):
             raise UserValueError(
+                code="json", values={"file": path.name},
                 what=f"{path} is there but isn't a workspace.json rapid-mmm can read.",
                 why="it must be a JSON object, and init adds the language to it, never replaces it.",
                 next_step="fix or move that file, then run rapid-mmm init again.")
     return json.dumps({**held, "language": lang}, indent=2, ensure_ascii=False) + "\n"
+
+
+def language_kept(out: Path) -> str | None:
+    """The language workspace.json names, or None: the wizard opens in it."""
+    try:
+        return resolve(json.loads((out / "workspace.json").read_text(encoding="utf-8-sig"))["language"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 # ---------------------------------------------------------------- the command
@@ -488,15 +541,18 @@ def outcome_type(column: str, given: str | None) -> tuple[str, str]:
         "--kpi-type non-revenue, or every return and net figure will be wrong.")
 
 
-def fit_line(engine: str, config: Path, out: Path, outcome: str = "") -> str:
+def fit_line(engine: str, config: Path, out: Path, outcome: str = "", env: Path | None = None) -> str:
     """One engine's fit command. ``outcome``: what it gives as ``--outcome``
     (outcomes.to_give), or "" when the fit reads the same from the column's
-    name. Meridian has its answer in its config."""
-    from .engine_setup import FIT
+    name. Meridian has its answer in its config. ``env``: the environment
+    ``rapid-mmm setup`` made for the engine, when it is in one."""
+    from .engine_setup import FIT, fit_command
     where = f"--config {_q(config)} --out {_q(out)}"
     if engine not in FIT:                        # a config init didn't write, under a name of its own
         return f"its engine's fit command, with {where}"
-    return f"{FIT[engine]} {where}{f' --outcome {outcome}' if outcome and engine != 'meridian' else ''}"
+    if outcome and engine != "meridian":
+        where += f" --outcome {outcome}"
+    return fit_command(env, engine, where) if env else f"{FIT[engine]} {where}"
 
 
 def fit_lines(out: Path, outcome: str = "") -> list[str]:
@@ -505,6 +561,40 @@ def fit_lines(out: Path, outcome: str = "") -> list[str]:
     cant = errors.engines_this_python_cant_run()
     return [f"  {e}: {fit_line(e, out / 'configs' / f'{e}.json', out / e, outcome)}{CANT_RUN if e in cant else ''}"
             for e in ENGINES]
+
+
+def outcome_kept(configs: Path) -> str:
+    """What the fit commands give as ``--outcome``: they follow the kind of
+    outcome that `create` wrote for Meridian."""
+    meridian = outcomes.json_or_none(configs / "meridian.json") or {}
+    return outcomes.to_give(outcomes.of_config(meridian), meridian.get("kpi_type"))
+
+
+def to_fit(out: Path) -> list[str]:
+    """The engines with a config in this models folder and no fit since it was written."""
+    def fitted(engine: str, config: Path) -> bool:
+        info = out / engine / "model_info.json"
+        return info.is_file() and info.stat().st_mtime_ns >= config.stat().st_mtime_ns
+    configs = {engine: out / "configs" / f"{engine}.json" for engine in ENGINES}
+    return [engine for engine, config in configs.items() if config.is_file() and not fitted(engine, config)]
+
+
+def hb_config(out: Path) -> Path:
+    """The config the data check reads."""
+    return out / "configs" / "hb.json"
+
+
+def roles_kept(out: Path) -> dict | None:
+    """The roles in that config, as `create` was given them, or None when it
+    isn't one that `init` wrote."""
+    try:
+        config = json.loads(hb_config(out).read_text(encoding="utf-8-sig"))
+        if not isinstance(config["channel_columns"], dict):
+            return None
+        return {"date": config["date_column"], "outcome": config["target_column"], "geo": config.get("geo_column"),
+                "population": None, "channels": config["channel_columns"], "controls": config.get("control_columns") or []}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -522,11 +612,11 @@ class Created:
     population_1: bool              # whether Meridian reads a copy with population = 1
     competitor_note: str | None     # the warning when a competitor's column is set as media
     left_out: dict[str, str]        # each column given no role, and what its name suggests it is
+    restarted: list[str]            # the engines whose next fit is another model (`restarted`)
 
     @property
     def hb_config(self) -> Path:
-        """The config the data check reads."""
-        return self.out / "configs" / "hb.json"
+        return hb_config(self.out)
 
 
 def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = None,
@@ -534,8 +624,8 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     """Check the roles and the file, then write the four configs, models.json
     and any derived data. Everything is checked before anything is written.
 
-    `given` holds the roles as `suggest_roles` shapes them; a channel may be
-    "column=name". It prints and asks nothing, so `main` and any other caller
+    `given` holds the roles as `suggest_roles` shapes them, the channels as
+    `parse_channels` takes them. It prints and asks nothing, so `main` and any other caller
     make the same files. The data check is a separate call (`checked`), so a
     caller can still say what was written if the check fails.
     """
@@ -569,6 +659,7 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     earlier = managed(out)
     if csv_path.resolve() in {p.resolve() for p in [*files, *earlier]}:
         raise UserValueError(
+            code="own", values={"file": csv_path.name},
             what=f"the data file {csv_path.resolve()} is one of the files rapid-mmm init writes or removes in {out}.",
             why=("it is where init keeps its own copy of the data, or it is a copy an earlier run made, "
                  "so this run would overwrite or remove the file it reads."),
@@ -577,11 +668,13 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     there = list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f not in kept)]))
     if there and not force:
         raise UserValueError(
+            code="exists", values={"files": [str(f.relative_to(out)) for f in there]},
             what=("rapid-mmm init found files from an earlier run that it would replace or remove: "
                   f"{', '.join(f.name for f in there)} in {out}."),
             why=("it never overwrites a config, which may hold settings added by hand, and it leaves "
                  "no data file from an earlier run beside the new ones."),
             next_step="choose another folder with --out, or add --force to replace them (models.json keeps its entries either way).")
+    anew = restarted(out, files)
     clear(out, earlier)
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -592,7 +685,7 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     return Created(out=out, columns=columns, roles=roles, kpi_type=kpi_type, kpi_note=kpi_note,
                    outcome=outcomes.to_give(roles["outcome"], kpi_type, answered), files=list(files),
                    competitor_note=competitors.warning(theirs) if theirs else None,
-                   left_out={c: column_hints.hint(c) for c in columns if c not in used},
+                   left_out={c: column_hints.hint(c) for c in columns if c not in used}, restarted=anew,
                    **derived)
 
 
@@ -668,6 +761,8 @@ def main(argv: list[str] | None = None) -> int:
               f"If {csv_path.name} changes, run rapid-mmm init again with --force.")
     print(f"Every config names the data by its full path, {data}. If the file moves, run "
           "rapid-mmm init again.")
+    if got.restarted:
+        print(new_start(got.restarted))
     if got.population_1:
         print("Meridian needs a population per region and none was named, so population was set "
               "to 1 for every region, in a copy of the data that only Meridian reads. The note "

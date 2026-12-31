@@ -1,9 +1,10 @@
 """What a column's name suggests it is, in one line for a person.
 
 ``rapid-mmm init`` names every column it leaves out of the model with one of
-these hints, so none is dropped without a word; the wizard's data screen
-will show the same ones. A hint is never acted on: only the name is read,
-and a person decides. Standard library only.
+these hints, so none is dropped without a word. The setup wizard's page asks
+for the ``kind`` and says it in its own words, since these name options of
+the terminal. A hint is never acted on: only the name is read, and a person
+decides. Standard library only.
 """
 
 from __future__ import annotations
@@ -48,14 +49,28 @@ HINTS = (
     ({"date", "week", "month", "year", "quarter", "day"},
      "looks like part of the date: usually left out, since the engines read the season from the date"),
 )
+KINDS = ("activity", "brand", "demand", "price", "promotion", "distribution", "availability", "weather", "economy", "event",
+         "spend", "result", "region", "population", "date")         # what each line of HINTS is about, in its order
+
+
+def _words(column: str) -> set[str]:
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", column)       # AvgPrice
+    return {w for w in re.split(r"[^a-z]+", spaced.lower()) if w}  # price1 is a price
+
+
+def kind(column: str) -> str:
+    """What ``column`` looks like: one of KINDS, or "unnamed", "competitor" or "unknown"."""
+    if not column.strip():
+        return "unnamed"
+    if competitors.is_competitor(column):
+        return "competitor"
+    words = _words(column)
+    return next((about for about, (names, _) in zip(KINDS, HINTS, strict=True) if names & words), "unknown")
 
 
 def hint(column: str) -> str:
     """One line on what ``column`` looks like."""
-    if not column.strip():
-        return "has no name in the file's header, often a row number: usually left out"
-    if competitors.is_competitor(column):
-        return f"looks like a competitor's, {CONTROL}"
-    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", column)       # AvgPrice
-    words = {w for w in re.split(r"[^a-z]+", spaced.lower()) if w}  # price1 is a price
-    return next((text for names, text in HINTS if names & words), UNKNOWN)
+    others = {"unnamed": "has no name in the file's header, often a row number: usually left out",
+              "competitor": f"looks like a competitor's, {CONTROL}", "unknown": UNKNOWN}
+    about = kind(column)
+    return others[about] if about in others else HINTS[KINDS.index(about)][1]

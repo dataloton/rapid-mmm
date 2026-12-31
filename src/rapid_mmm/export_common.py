@@ -447,9 +447,9 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path,
     fields of the export it replaced that only the fit knew (CARRY_FORWARD):
     the calibration record (written from the fit config's tests, which a
     saved model doesn't carry), the registry stamp, the data fingerprint and
-    the spend range; and its currency, the outcome someone gave it and its
-    model name, when this re-export was given none (``named``: it was given
-    a name).
+    the spend range; and its currency, the outcome someone gave it, the weeks
+    it left out and its model name, when this re-export was given none
+    (``named``: it was given a name).
 
     Only from the same fit (v0.12): the model's fit record must equal the
     one in the export it replaces (same config, same data). A model saved
@@ -485,6 +485,11 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path,
         if was := outcomes.kept(previous, info):
             info.update(was)
             kept.append("outcome")
+        then, now = previous.get("notes") or {}, info.get("notes") or {}
+        was, has = then.get("plan_options") or {}, now.get("plan_options") or {}
+        if set(was) - set(has):                                       # the weeks left out, which came from --config
+            info["notes"] = {**now, "plan_options": {**was, **has}}
+            kept.append("plan_options")
         if not named and previous.get("model_name") not in (None, "", info.get("model_name")):
             info["model_name"] = previous["model_name"]
             kept.append("model_name")

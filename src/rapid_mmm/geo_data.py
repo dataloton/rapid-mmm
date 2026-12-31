@@ -8,6 +8,8 @@ spend. Where it is comes from ``workspace.json`` next to the models::
                   "spend_columns": {"tv": "tv_spend", "search": "search_spend"}}}
 
 or the ``MMM_GEO_DATA`` environment variable (a path to such a JSON file).
+``"currency": "USD"`` beside them is optional. The test planner stops when it
+isn't the models' currency (issue 196), and a planned test is saved with it.
 Standard library only.
 """
 
@@ -22,7 +24,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import data_file, number_columns, regions
+from . import currencies, data_file, number_columns, regions
 from .errors import UserFileNotFoundError, UserValueError
 
 
@@ -33,11 +35,13 @@ class GeoPanel:
     outcome: dict[str, list[float]]
     spend: dict[str, dict[str, list[float]]]  # channel -> geo -> weekly spend
     source: str = ""
+    outcome_column: str = ""                  # "" when the panel wasn't read from a file
+    currency: str = ""                        # the one geo_data names, or ""
 
     @classmethod
     def load(cls, csv_path: str | Path, date_column: str = "date", geo_column: str = "geo",
              outcome_column: str = "revenue", spend_columns: Mapping[str, str] | None = None,
-             ) -> "GeoPanel":
+             currency: str | None = None) -> "GeoPanel":
         path = Path(csv_path)
         rows = data_file.records(path, date_column)
         if not rows:
@@ -97,20 +101,21 @@ class GeoPanel:
         outcome = {g: [num(cells[(g, d)], outcome_column) for d in dates] for g in geos}
         spend = {ch: {g: [num(cells[(g, d)], col) for d in dates] for g in geos}
                  for ch, col in spend_columns.items()}
-        return cls(dates, geos, outcome, spend, source=path.name)
+        return cls(dates, geos, outcome, spend, source=path.name, outcome_column=outcome_column,
+                   currency=currencies.code(currency))
 
     @classmethod
     def from_spec(cls, spec: Mapping, base: Path) -> "GeoPanel":
         return cls.load(base / spec["csv"], spec.get("date_column", "date"),
                         spec.get("geo_column", "geo"), spec.get("outcome_column", "revenue"),
-                        spec.get("spend_columns"))
+                        spec.get("spend_columns"), spec.get("currency"))
 
     def subset(self, n_weeks: int) -> "GeoPanel":
         """The first ``n_weeks`` weeks (for checks that must not see later data)."""
         return GeoPanel(self.dates[:n_weeks], self.geos,
                         {g: v[:n_weeks] for g, v in self.outcome.items()},
                         {c: {g: v[:n_weeks] for g, v in s.items()} for c, s in self.spend.items()},
-                        self.source)
+                        self.source, self.outcome_column, self.currency)
 
     @property
     def n_weeks(self) -> int:

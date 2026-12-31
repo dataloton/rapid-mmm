@@ -11,8 +11,8 @@ of the four engines. Back to the [README](../README.md).
   [`pymc_export.py`](../src/rapid_mmm/pymc_export.py) or
   [`robyn_export.py`](../src/rapid_mmm/robyn_export.py), wherever the library
   runs (a laptop, a GPU box or Colab). The server only reads the exported
-  files, so it starts instantly, has a single dependency (the MCP SDK) and
-  works with any MMM that can produce the same files.
+  files, so it starts instantly, needs only the MCP SDK and works with any
+  MMM that can produce the same files.
 - **Several models, one set of answers.** All three exporters write the same
   files, so the server can load models side by side and `compare_models` can
   show where they agree, and with three, which one is the odd one out. Where
@@ -178,6 +178,56 @@ as it is in the export. To settle such a model:
 - **It is money:** export it again with `--outcome revenue`, or for Meridian with
   `--config` and `"kpi_type": "revenue"` in that config. When `init` couldn't
   read the name, only a new name does it for Meridian.
+
+### Weeks to leave out of a fit
+
+A one-off week, such as a strike or an error in the data, can make a model credit
+media for something else. `exclude_geo_weeks` in the fit config leaves it out, one
+region and week at a time:
+
+```json
+"exclude_geo_weeks": [["on_toronto", "2025-08-04"], ["on_toronto", "2025-08-11"]]
+```
+
+Write the region and the week as the data file has them. `rapid-mmm check` names
+the weeks worth looking at.
+
+| Engine | What it does with such a week |
+| --- | --- |
+| hb | leaves it out of the fit |
+| PyMC-Marketing | gives it an indicator of its own, which takes it out of the fit just as well. The data needs a region column |
+| Meridian | leaves it out of the fit. It takes this setting or a `holdout`, not both |
+| Robyn and the no-media forecast | keep it, and a comparison with a model that left it out says so |
+
+The week stays in the data, so its spend and its outcome still count in every
+return and total. On data without regions, the region is `national` for hb and
+`national_geo` for Meridian. Robyn's fit stops on either name there, so leave the
+setting out of its config.
+
+`event_geo_weeks` takes the same kind of list, for a week that the model should
+keep and give an effect of its own, such as a one-off promotion. hb and
+PyMC-Marketing read it.
+
+### Hold weeks back to test the models
+
+`rapid-mmm init` writes no holdout, so a new config fits every week. Nothing then
+tests how well a model predicts weeks it hasn't seen, and no channel can grade
+above Unclear, even when two engines agree.
+
+To hold weeks back, add this block to each engine's config, with your own dates,
+and fit again:
+
+```json
+"holdout": { "dates": [["2025-09-29", "2025-12-22"]] }
+```
+
+- **First date:** the first week to hold back. Thirteen weeks are a full quarter.
+  With fewer than 8 the test isn't assessed, and grades stay at Unclear or below.
+- **Last date:** the last week in your data. PyMC-Marketing, Robyn and the
+  no-media forecast accept no other.
+- **The same weeks for every engine,** so that they can be compared.
+- **More time:** PyMC-Marketing then fits twice, once without those weeks and once
+  with all of them.
 
 ### The data profile and its secret
 
@@ -562,6 +612,16 @@ across geos, and spend and outcome are scaled by each geo's own maximum
 over the weeks the fit sees (training weeks only with a holdout). Business
 C's configs use it ([experiments](experiments.md#pymc-marketing-geo-pooling-config-change)).
 
+`"effect_prior": "roi"` beside it starts each channel at a return of about 1.2 per
+1 spent, Meridian's default. The example config has both, and `rapid-mmm init`
+writes both for an outcome in money, because PyMC-Marketing's own defaults fail the
+[check on starting assumptions](#priors-and-the-prior-check).
+
+On national data, leave `geo_column` out and set `geo_pooling` all the same. The
+fit then puts every row in one region, in memory. The file doesn't change, and the
+model stays national in its export, on the dashboard and in the report. Before
+0.12.4 this stopped with an error.
+
 **Holdout.** Use the same `holdout` block as the Meridian config, so that
 `compare_models` can put the two models' holdout fit side by side. A
 time-series model can only predict weeks after the ones it learned from, so
@@ -569,6 +629,12 @@ for PyMC the holdout has to be one date range running to the end of the data.
 The model is then fitted twice: once without the held-out weeks, to score
 them, and once on every week, which is the model exported. That way its ROI
 covers the same period as the Meridian model.
+
+**Weeks left out.** PyMC-Marketing can't skip a week, so each week in
+`exclude_geo_weeks` gets an indicator of its own, which takes it out of the fit.
+The export lists them (`notes.plan_options.excluded_geo_weeks`). A model saved
+before 0.12.4 can't name them by itself, and the export command says so. Export
+it with `--config` and the config it was fitted with.
 
 **Calibrate with lift tests.** PyMC-Marketing fits lift tests as extra
 observations of the response curve rather than as an ROI prior, so a test is
@@ -656,8 +722,10 @@ channel. A column name has to start with a letter and hold only letters
 `Dépenses TV` or `Chiffre d'affaires`, so the fit stops before R starts and
 names the column. The region column can have any name, since R never reads
 it. Robyn models one national series, so a `geo_column` is summed
-by date, with a note in the export. `model_spec` takes Robyn's options:
-`adstock` (`geometric`, `weibull_cdf`, `weibull_pdf`), `hyperparameters`
+by date, with a note in the export. It doesn't use `exclude_geo_weeks`: it
+keeps every week, and a comparison with a model that left some out says so.
+`model_spec` takes Robyn's options: `adstock` (`geometric`, `weibull_cdf`,
+`weibull_pdf`), `hyperparameters`
 ranges per spend column (or `"*"` for all; sensible defaults otherwise),
 `iterations` (default 2000), `trials` (5), `prophet_vars`, `prophet_country`,
 `pareto_fronts`, `cores`, `seed` and `select_model`.
@@ -800,7 +868,7 @@ y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
   "attributes_csv": "creatives.csv"
 },
 "interactions": [["tv", "search"]],
-"model_spec": { "l_max": 4, "saturation": "logistic", "yearly_seasonality": 2 }
+"model_spec": { "l_max": 4, "saturation": "logistic", "yearly_seasonality": 2, "effect_prior": "roi" }
 ```
 
 `creatives.csv` has a `creative` column and one column per attribute. Paths
@@ -816,32 +884,92 @@ inside `model_spec`:
 |---|---|---|
 | `model_spec.saturation` | `"logistic"` or `"hill"` | `"logistic"` |
 | `model_spec.saturation_prior` | `"half_saturation"` (logistic only) or `"lam"` | `"half_saturation"` for logistic, `"lam"` for Hill |
-| `model_spec.effect_prior` | `"default"` (`effect_at_ref ~ HalfNormal(0.25)`) or `"roi"` (each channel's effect scaled so its ROI prior is LogNormal(0.2, 0.9), Meridian's default); `"roi"` needs the half-saturation logistic model | `"default"` |
+| `model_spec.effect_prior` | `"default"` (`effect_at_ref ~ HalfNormal(0.25)`) or `"roi"` (each channel's effect scaled so its ROI prior is LogNormal(0.2, 0.9), Meridian's default); `"roi"` needs the half-saturation logistic model | `"default"`. `rapid-mmm init` writes `"roi"` for an outcome in money |
 | `prior_gate` (top level, not in `model_spec`) | `true` or `false` | `false` |
 
 With `"prior_gate": true`, the fit first draws from the priors. It stops
 if media's share of revenue under them has a 90% interval outside 1% to
 30%; that limit was fixed before any fit and isn't adjusted. The check
-covers the half-saturation logistic model only. When the gate fails,
-change the priors (for example `"model_spec": {"effect_prior": "roi"}`)
-and read `prior_check.json` for each channel's implied ROI. For example:
+covers the half-saturation logistic model only. For spend split by creative
+it draws each creative's weight as well, so all of a channel's spend counts.
+When the gate fails, change the priors (for an outcome in money, for example
+`"model_spec": {"effect_prior": "roi"}`) and read `prior_check.json` for each
+channel's implied ROI. For example:
 
 ```json
 "model_spec": { "saturation": "logistic", "saturation_prior": "half_saturation", "effect_prior": "roi" },
 "prior_gate": true
 ```
 
-From 0.12.1 every hb and PyMC-Marketing export writes `prior_check.json`
-beside `model_info.json`, gate or not: the same calculation, on the data
-and priors only (no posterior, no refit). Grading reads it to run the
-`priors-imply-absurd-media-share` check, which caps every channel at D
-when it fires. An hb model the check doesn't cover writes none, and nor
-does a PyMC-Marketing model that isn't geo-pooled geometric/logistic or
-whose export isn't given `--config`; grading then lists the check as not
-assessed. From 0.12.2 an export removes an older file it doesn't replace,
-except that a PyMC-Marketing re-export without `--config` keeps the one
-its own fit wrote. Meridian's exporter writes none: its prior draws need a Meridian
-run, which needs AVX2 (off this laptop).
+From 0.12.1 hb and PyMC-Marketing exports write `prior_check.json` beside
+`model_info.json`, gate or not, with no posterior and no refit. Grading
+reads it to run the `priors-imply-absurd-media-share` check, which caps
+every channel at D when it fires. Media's share is worked out in one of two
+ways:
+
+- **From the config,** its data and priors, for hb's half-saturation logistic
+  model and for PyMC-Marketing models with `geo_pooling`, on national data too,
+  and geometric adstock and logistic saturation. This is the gate's own
+  calculation. From 0.12.4 a saved model exported again is checked on the data
+  it was fitted on, which PyMC-Marketing keeps with it, and only when the config
+  still gives the model's own outcome, region column, channels, curves and
+  priors. A config changed since the fit describes another model, so the file
+  that the fit wrote is kept, or else the second way is used. The command says
+  that the config isn't the model's.
+- **From the prior draws in the export** (`prior_roi` in `model_info.json`),
+  for any other PyMC-Marketing model, such as one without `geo_pooling`. Draw by
+  draw, each channel's return times its spend is added up and divided by the
+  total outcome, over the whole period the model was fitted on. The file says
+  so under `method`. This is new in 0.12.4: export a saved model again to add
+  the check.
+
+Some exports still write no file: hb's other models, a pooled
+geometric/logistic model from `rapid-mmm-fit-pymc` exported without `--config`,
+and any other PyMC-Marketing model with no usable prior draws or with a log
+link (its channels' returns don't add up to what media brings). The command says
+why, and grading lists the check as not assessed. From 0.12.2 an export removes
+an older file it doesn't replace, except that a PyMC-Marketing re-export without
+`--config` keeps the one its own fit wrote. From 0.12.4 so does one with a config
+that isn't the model's, and a file written by an export with `--config` is kept in
+the same way. A file without a number for media's share isn't kept, and grading
+lists the check as not assessed: a fit before 0.12.4 on data with an empty cell or
+a missing row could write one.
+Meridian's exporter writes none: its prior draws need a Meridian run, which
+needs AVX2 (off this laptop).
+
+PyMC-Marketing's default priors usually fail the check, on national data and
+by region: on business F's national totals they put media at 145% to 690% of
+revenue. To start from each channel's return instead, use
+`"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, by region and
+on national data. `rapid-mmm init` writes it for an outcome in money. The media
+budget decides too: on those totals, both engines pass when media is about 2% to
+7.5% of revenue with four channels, and about 3% to 6.5% with two. With one
+channel, hardly any budget passes with both. On business E's totals, with ten
+channels, it's about 1.5% to 9%.
+
+From 0.12.4, the file of a model that fails the check also holds
+`with_effect_prior_roi`: what the same check gives with the settings that `init`
+writes, on the same data. The model keeps its own `adstock_prior` there. Widths that
+its config sets for the other starting assumptions, such as hb's `geo_pooling_sd`,
+go back to their defaults. The block says whether the settings pass, whether the
+model already has them (`in_use`), and whether it sets widths that the settings
+leave alone (`own_spreads`). It's there for the models those settings are made for:
+hb's half-saturation logistic one, and PyMC-Marketing's with geometric adstock and
+logistic saturation. For a model of money that failed without the settings, the
+grade's next step then names them. When they don't pass either, or when the model
+explains a count, no step raises the grade yet, and the next step says "None yet."
+and why. With `own_spreads`, these settings alone don't show what would pass, so the
+next step asks for a review of the setup. It does the same when that second
+calculation couldn't finish, and `passed` is then `null`. An export from before
+0.12.4 doesn't hold this block, nor does a PyMC-Marketing one made without
+`--config`. Export the saved model again to add it, for PyMC-Marketing with
+`--config`.
+
+Use `"effect_prior": "roi"` only for an outcome in money. It starts every
+channel at a return of about 1.2 per 1 spent, and 1.2 orders per \$1 is far too
+many: on business F's revenue turned into one order per \$60, it puts media at
+273% to 1,537% of the orders. The defaults fail for a count as they do for
+money, so there is no setting to recommend yet for a model of orders.
 
 From 0.12.2 the same file also holds `prior_predictive_trial`, a check I'm
 still working on: 1,000 sales histories simulated from the priors, against

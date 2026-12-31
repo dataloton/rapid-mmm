@@ -492,7 +492,7 @@ def _engine_command(engine, tmp_path, monkeypatch, config):
         monkeypatch.setattr(mod, "prior_roi", lambda *a: {})
         monkeypatch.setattr(mod, "write_prior_check", lambda *a: None)
     else:
-        national = SimpleNamespace(dims=(), target_column="revenue",
+        national = SimpleNamespace(dims=(), target_column="revenue", idata=SimpleNamespace(attrs={}, posterior={}),
                                    input_data=SimpleNamespace(geo=SimpleNamespace(values=["national_geo"])))
         monkeypatch.setattr(mod, "load_model", lambda path: national)
     if config and engine != "hb":

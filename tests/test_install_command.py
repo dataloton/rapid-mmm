@@ -292,3 +292,44 @@ def test_powershell_can_run_the_command_as_printed(prefix, monkeypatch):
     done = subprocess.run(["powershell", "-NoProfile", "-Command", command],
                           capture_output=True, text=True, timeout=120)
     assert done.returncode == 0 and "pip install" in " ".join(done.stdout.split()), done.stderr
+
+
+# ---------------------------------------------------------------- for the setup wizard's page
+
+@pytest.mark.parametrize("mode", ["pip", "uv", "uv-tool", "pipx"])
+@pytest.mark.parametrize("platform", ["win32", "linux"])
+def test_the_commands_one_by_one_are_the_ones_in_the_sentence(prefix, monkeypatch, tmp_path, mode, platform):
+    """The page gives each command a Copy button of its own."""
+    from rapid_mmm.cli import engine_setup
+    monkeypatch.setattr(errors, "platform_name", lambda: platform)
+    monkeypatch.setattr(errors, "install_mode", lambda: mode)
+    monkeypatch.setattr(errors, "installed_extras", lambda: ["pymc"])
+    monkeypatch.setattr(engine_setup, "source_checkout", lambda: None)
+    steps = errors.other_python_commands("meridian", "3.13")
+    assert len(steps) == (1 if mode == "uv-tool" else 2)
+    assert ", then ".join(steps) in errors.other_python_steps("meridian", "3.13")
+    assert errors.install_commands("hb") == [errors.install_command("hb")]
+    assert errors.install_commands("meridian") == ["rapid-mmm setup meridian"]               # it clashes with PyMC-Marketing
+    monkeypatch.setattr(engine_setup, "source_checkout", lambda: tmp_path)
+    steps = errors.install_commands("meridian")                                               # setup won't run from a checkout
+    assert len(steps) == 2 and ", then ".join(steps) == errors.install_command("meridian")
+
+
+@pytest.mark.parametrize("platform, answer, name", [
+    ("win32", {"release": "11"}, "Windows 11"), ("darwin", {"mac_ver": ("15.1", ("", "", ""), "arm64")}, "macOS 15.1"),
+    ("darwin", {"mac_ver": ("", ("", "", ""), "")}, "macOS"), ("linux", {"system": "Linux"}, "Linux"),
+    ("freebsd", {"system": ""}, "freebsd")])
+def test_a_system_has_the_name_its_owner_knows(monkeypatch, platform, answer, name):
+    monkeypatch.setattr(errors, "platform_name", lambda: platform)
+    for function, says in answer.items():
+        monkeypatch.setattr(errors.platform, function, lambda says=says: says)
+    assert errors.system_name() == name
+
+
+def test_the_terminal_never_shows_what_an_error_carries_for_the_page():
+    with pytest.raises(errors.UserValueError) as e:
+        raise errors.UserValueError(code="gap", values={"row": 4711}, what="it stopped.", why="it had to.", next_step="go on.")
+    assert (e.value.code, e.value.values) == ("gap", {"row": 4711})
+    assert str(e.value) == errors.user_message(what="it stopped.", why="it had to.",
+                                               next_step="go on.") and "4711" not in str(e.value)
+    assert "4711" not in json.dumps(e.value.as_dict())

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{lang}" dir="{dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{preparing}</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="/wizard.css">
+<script src="/waiting.js" defer></script>
+</head>
+<body>
+<main class="card alone">
+  <p class="fact" id="running" role="status"><span class="spinner"></span>{preparing}</p>
+  <div id="failed" role="alert" hidden><h1>{failed}</h1><pre id="why" lang="en"></pre></div>
+  <p id="stopped" role="alert" hidden>{stopped}</p>
+</main>
+</body>
+</html>

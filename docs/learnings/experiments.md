@@ -1274,3 +1274,23 @@ in the same way, back to 0.9.0.
 - **Guard where the prior is built as well as where tests are matched.** A
   test can also be written straight into a config, and scripts call
   `build_model` on their own.
+
+## A sentence that drops a sign hides a wrong one
+
+*2026-12-30 · v0.12.4.* A test that switches a channel off loses outcome and saves
+spend. `recommend_next_measurement` divided the outcome lost by the size of the
+spend saved, so `model_roi` gave TV −2.60 and −5.35 where both models say it
+brings in money ([issue 188](https://github.com/dataloton/rapid-mmm/issues/188)).
+The sentence beside it said 2.60 and 5.35, because `model_split` compares sizes. It
+was written for those negative figures, so it hid the fault.
+
+The division now keeps the sign of the spend, and the sentences print the figure as
+it is. Otherwise a channel that every model says loses money would still read as one
+that pays. A test asks for the same sign when a test adds spend and when it takes
+spend away. Read a field next to the sentence about it: two that differ can't both
+be right.
+
+A sentence can also give the direction twice. `design_experiment` always wrote that
+going dark is "expected to lose" outcome, and with a channel that takes outcome away
+it said "lose -81,041" ([issue 197](https://github.com/dataloton/rapid-mmm/issues/197)).
+When the verb says which way it goes, choose the verb by the sign and print the size.

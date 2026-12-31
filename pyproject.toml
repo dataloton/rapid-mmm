@@ -32,7 +32,9 @@ classifiers = [
 # marker below, and asking for it there explains which versions it needs.
 # The extras that can't be installed together are declared under [tool.uv].
 requires-python = ">=3.12"
-dependencies = ["mcp>=2.4,<3"]
+# charset-normalizer: the setup wizard reads a CSV that isn't UTF-8 with it.
+# The server never loads it.
+dependencies = ["mcp>=2.4,<3", "charset-normalizer>=3.4,<4"]
 
 [project.urls]
 Homepage = "https://github.com/dataloton/rapid-mmm"

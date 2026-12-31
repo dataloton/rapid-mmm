@@ -1,6 +1,6 @@
 """What every `rapid-mmm` subcommand shares: an argument parser whose
-errors have three parts, and the end block (what was made, where, and the
-next step).
+errors have three parts, the end block (what was made, where, and the next
+step), and whether this is someone's first time.
 
 Standard library only.
 """
@@ -9,11 +9,50 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
+from .. import errors
 from ..errors import UserValueError
 
 COMMANDS_DOC = "https://github.com/dataloton/rapid-mmm/blob/main/docs/commands.md"
+DEFAULT_OUT = "rapid-mmm-models"          # a person's own models, in the folder the terminal is in
+
+
+def at_terminal() -> bool:
+    """Whether a person is reading this at a terminal (a function, so a test
+    can say so). On Windows a program whose output goes nowhere (NUL) counts
+    as at a terminal too, but that one has no size."""
+    try:
+        os.get_terminal_size(sys.stdout.fileno())
+        return sys.stdin.isatty()
+    except (AttributeError, ValueError, OSError):    # no stream at all, a closed one, or not a terminal
+        return False
+
+
+def browser_window() -> bool:
+    """Whether a browser window can open. A Linux server or a container has no
+    display. Python would then start a text browser in the terminal, if it
+    finds one, and that can't show the wizard's page."""
+    return (errors.platform_name() in ("win32", "darwin")
+            or any(os.environ.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "BROWSER")))
+
+
+def first_time() -> bool:
+    """Whether nothing is set up yet, neither in this folder nor by naming
+    one's models, and a person is there who can do it in a browser. A script
+    or a scheduled task never counts."""
+    return (at_terminal() and browser_window() and not os.environ.get("MMM_MODELS") and not os.environ.get("MMM_DATA_DIR")
+            and not any((Path(DEFAULT_OUT) / name).exists() for name in ("workspace.json", "models.json")))
+
+
+def opened_wizard() -> bool:
+    """Open the setup wizard if this is someone's first time, and say whether
+    it did. `rapid-mmm` and `rapid-mmm start` ask this before their own work."""
+    if not first_time():
+        return False
+    from .wizard import opened_by_itself
+    return opened_by_itself()
 
 
 class Parser(argparse.ArgumentParser):

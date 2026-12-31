@@ -28,6 +28,7 @@ import pytest
 from rapid_mmm import cli, derived_data, errors
 from rapid_mmm.cli import init
 from rapid_mmm.models import BUSINESS_C_DIR
+from rapid_mmm.priors import RECOMMENDED
 
 WEEKLY = (BUSINESS_C_DIR / "weekly.csv").read_bytes()
 ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
@@ -102,9 +103,17 @@ def test_three_engines_name_the_csv_by_its_full_path_and_the_same_roles(made):
         assert c["control_columns"] == ["promo"]
 
 
-def test_the_configs_carry_no_sampler_settings_so_each_engines_defaults_apply(made):
-    for c in made["configs"].values():
-        assert "sampling" not in c and "model_spec" not in c
+def test_the_configs_carry_no_settings_of_their_own_but_two_starting_assumptions(made):
+    """Each engine's own defaults apply, except where they put media at most of
+    revenue or more (issue 175)."""
+    assert not any("sampling" in c for c in made["configs"].values())
+    assert {e: c["model_spec"] for e, c in made["configs"].items() if "model_spec" in c} == {
+        "pymc": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}, "hb": {"effect_prior": "roi"}}
+
+
+def test_the_example_config_starts_where_inits_does():
+    example = Path(__file__).resolve().parents[1] / "examples" / "pymc_config.example.json"
+    assert json.loads(example.read_text(encoding="utf-8"))["model_spec"].items() >= RECOMMENDED["pymc"].items()
 
 
 def test_each_engines_own_reader_accepts_its_config(made):
@@ -175,7 +184,9 @@ def test_national_data_has_no_geo_and_no_derived_file(data, tmp_path):
     c = json.loads((out / "configs" / "meridian.json").read_text(encoding="utf-8"))
     assert "geo" not in c["coord_to_columns"] and "population" not in c["coord_to_columns"]
     assert Path(c["csv_path"]) == data.resolve() and not (out / "meridian").exists()
-    assert "geo_column" not in json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
+    for engine in ("hb", "pymc"):                  # PyMC-Marketing's setting needs a region, which its fit adds in memory
+        c = json.loads((out / "configs" / f"{engine}.json").read_text(encoding="utf-8"))
+        assert "geo_column" not in c and c["model_spec"] == RECOMMENDED[engine]
 
 
 def test_it_ends_with_what_was_made_in_full_and_the_next_step(made):
@@ -359,6 +370,40 @@ def test_existing_files_are_never_overwritten_without_force(made):
     assert cfg.read_text(encoding="utf-8") == '{"mine": true}'
     assert call("init", made["csv"], *ROLES, "--out", made["out"], "--force")[0] == 0
     assert "csv_path" in json.loads(cfg.read_text(encoding="utf-8"))
+
+
+BOTH = ("hb and PyMC-Marketing now start from each channel's return, so their next fits will differ from the last "
+        "ones.")
+
+
+@pytest.mark.parametrize("before,said", [
+    ({"hb": None, "pymc": None}, BOTH),                              # configs from before 0.12.4
+    ({"hb": None}, "hb now starts from each channel's return, so its next fit will differ from the last one."),
+    ({"pymc": {"geo_pooling": {"sd": 0.2}}}, "PyMC-Marketing now starts from each channel's return, so its next fit will "
+     "differ from the last one."),
+    ({"hb": {"effect_prior": "coefficient"}, "pymc": "x"}, BOTH),
+    ({}, None)])                                                     # both had it already
+def test_replacing_a_config_without_starting_assumptions_says_the_next_fit_will_differ(made, before, said):
+    """doctor, check and a refresh advise --force for a file that moved, and
+    it gives these two engines another model (issue 175)."""
+    for engine, spec in before.items():
+        cfg = made["out"] / "configs" / f"{engine}.json"
+        c = {k: v for k, v in json.loads(cfg.read_text(encoding="utf-8")).items() if k != "model_spec"}
+        cfg.write_text(json.dumps(c if spec is None else {**c, "model_spec": spec}), encoding="utf-8")
+    code, shown = call("init", made["csv"], *ROLES, "--out", made["out"], "--force")
+    assert code == 0 and [x for x in shown.splitlines() if "from each channel's return" in x] == ([said] if said else [])
+
+
+def test_nothing_is_said_of_a_first_config_a_broken_one_or_a_count(made, tmp_path):
+    assert "each channel's return" not in made["text"]
+    for engine in ("hb", "pymc"):
+        (made["out"] / "configs" / f"{engine}.json").write_text("{", encoding="utf-8")
+    code, shown = call("init", made["csv"], *ROLES, "--out", made["out"], "--force")
+    assert code == 0 and "each channel's return" not in shown
+    for engine in ("hb", "pymc"):
+        (made["out"] / "configs" / f"{engine}.json").write_text("{}", encoding="utf-8")
+    code, shown = call("init", made["csv"], *ROLES, "--out", made["out"], "--force", "--kpi-type", "non-revenue")
+    assert code == 0 and "each channel's return" not in shown
 
 
 def test_force_keeps_other_models_already_listed(made):
@@ -657,6 +702,9 @@ def told(text) -> list[str]:
 def test_an_outcome_that_counts_things_isnt_read_as_revenue(tmp_path, name):
     kpi, text = init_on(tmp_path, name)
     assert kpi == "non_revenue"                      # as Meridian spells it: it refuses "non-revenue"
+    # 1.2 per 1 spent is a return in money: orders per 1 spent are far fewer (issue 175).
+    configs = [json.loads(p.read_text(encoding="utf-8")) for p in (tmp_path / f"models_{name}" / "configs").iterdir()]
+    assert len(configs) == 4 and not any("model_spec" in c for c in configs)
     assert f"{name} is read as a count" in text and "--kpi-type revenue" in text
     # The fits read the same from the column's name, so all four models get one label (test_outcomes runs them).
     assert told(text) == ["", "", "", ""]

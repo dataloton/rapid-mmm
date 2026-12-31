@@ -287,6 +287,11 @@ def keep_settings(old, new: dict) -> tuple[dict, list[str]]:
     return out, said
 
 
+def command(app: str, models: Path | None = None) -> str:
+    """The command that connects ``app``, as a terminal takes it. ``models``: the folder of one's own models."""
+    return f"rapid-mmm connect {app}" + (f" --models {shell_word(str(models))}" if models else "")
+
+
 def shell_word(text: str) -> str:
     """One argument as a printed command needs it: quoted when the shell
     would split it or read something into it. PowerShell on Windows, a

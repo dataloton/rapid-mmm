@@ -3,7 +3,8 @@
     rapid-mmm sample    the bundled sample's models compared channel by
                         channel, and its evidence grades
     rapid-mmm start     doctor (in brief), then the sample, then what to do
-                        next: connect an AI app, or set up your own data
+                        next: connect an AI app, or set up your own data.
+                        The first time, the setup wizard opens instead
 
 The sample is business F, whatever MMM_DATA_DIR or MMM_MODELS say: it is
 read from the package, and the numbers come from the same functions the
@@ -25,7 +26,7 @@ from ..errors import require_extra
 from ..grades import FIX_NONE
 from ..models import DEFAULT_DATA_DIR
 from . import doctor
-from .common import end_block, parser
+from .common import end_block, opened_wizard, parser
 
 SAMPLE = "business_f"
 VERDICTS = {"agree": "the models agree", "disagree": "the models disagree",
@@ -143,8 +144,11 @@ def main(argv: list[str] | None = None) -> int:
 
 def main_start(argv: list[str] | None = None) -> int:
     p = parser("start", "A first look: what works on this computer, the sample models compared "
-                        "and graded, and what to do next.", "rapid-mmm start")
+                        "and graded, and what to do next. The first time, it opens the setup wizard instead.",
+               "rapid-mmm start")
     p.parse_args(argv)
+    if opened_wizard():
+        return 0
     facts = doctor.gather()
     print("Step 1 of 2: this computer (rapid-mmm doctor has the detail)")
     brief, fixes = doctor.brief(facts)

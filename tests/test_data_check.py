@@ -317,8 +317,8 @@ def test_without_a_holdout_the_benchmark_leaves_out_its_own_weeks_and_says_so(tm
     series = arima_benchmark.read_series(config(path, True))
     assert series["n_train"] == weeks - held
     assert series["holdout_note"] == (
-        f"the config has no holdout, so the benchmark left out the last {held} weeks ({DATES[weeks - held]} to "
-        f"{DATES[weeks - 1]}). It can only be compared with a model that left out the same weeks.")
+        f"the config has no holdout, so the benchmark held out the last {held} weeks ({DATES[weeks - held]} to "
+        f"{DATES[weeks - 1]}). It can only be compared with a model that held out the same weeks.")
     given = arima_benchmark.read_series({**config(path, True),
                                          "holdout": {"dates": [[DATES[weeks - 5], DATES[weeks - 1]]]}})
     assert given["n_train"] == weeks - 5 and not given["holdout_note"]

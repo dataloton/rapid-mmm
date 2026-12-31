@@ -1106,3 +1106,22 @@ and then `kpi` had the same 1,723 texts.
   config can't settle it either, so the message then says to rename the column.
 
 Tests: `tests/test_report_counts.py`.
+
+## A headline speaks for every answer under it
+
+*2026-12-31, v0.12.4.* "Your questions" said of every question without a yes that
+it had "a path to yes", in the headline and over each next step
+([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)). On business E
+the box under one of them lists what would help its test: twice as many regions,
+or twice the spend. Each ends at a chance of about 28% against a target of 80%.
+The recorded reports held that headline, so their tests passed.
+
+- **Check it against each answer.** My first fix marked the answers whose next
+  step falls short. It still missed several, such as a step that says to hold the
+  spend.
+- **When a promise needs a flag for each answer, drop the promise.** "Two of five
+  questions are answered now." needs no figure to be right.
+- **A recorded page only shows that nothing changed.** Read it once as its reader
+  would, and again when a sentence beside it changes.
+
+Tests: `tests/test_next_test.py`.

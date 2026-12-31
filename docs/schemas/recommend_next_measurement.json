@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/recommend_next_measurement.json",
   "title": "recommend_next_measurement response",
-  "description": "Which geo test to run next: candidate tests for the loaded models, ranked by how much each should cut the models' disagreement or uncertainty about ROI per unit of cost. Use it when the channel to test is still open. Once it is chosen, `design_experiment` gives the full design (which geos, balance, warnings) and can register it; `compare_models` shows where the models disagree now, and `list_experiments` the tests already registered. Nothing is registered here.",
+  "description": "Which geo test to run next: candidate tests for the loaded models, ranked by how much each should cut the models' disagreement or uncertainty about ROI per unit of cost. Use it when the channel to test is still open. Once it is chosen, `design_experiment` gives the full design (which geos, balance, warnings) and can register it; `compare_models` shows where the models disagree now, and `list_experiments` the tests already registered. Nothing is registered here. Models of different outcomes or currencies are refused, as in `design_experiment`, and so is regional data of another outcome or currency.",
   "type": "object",
   "properties": {
     "sample_note": {
@@ -15,7 +15,7 @@
     },
     "candidates": {
       "type": "array",
-      "description": "The candidate tests, best first.",
+      "description": "The candidate tests, best first. Without a cost they are in no particular order.",
       "items": {
         "type": "object",
         "properties": {
@@ -117,20 +117,26 @@
             ]
           },
           "cost": {
-            "type": "number",
-            "description": "The test's cost: outcome forgone plus any fixed cost."
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The test's cost: outcome forgone plus any fixed cost (null when the outcome isn't recorded as revenue)."
           },
           "reduction": {
             "type": "number",
             "description": "How much the test is expected to cut the objective."
           },
           "reduction_per_1000_cost": {
-            "type": "number",
-            "description": "The reduction per 1,000 of cost."
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The reduction per 1,000 of cost (null without a cost)."
           },
           "model_roi": {
             "type": "object",
-            "description": "Per model, the ROI of the spend change the test makes.",
+            "description": "Per model, the channel's return on the spend the test adds or takes away: above 0 when the channel brings in outcome. For a factorial test, the interaction per unit of spend changed: below 0 when the two channels do less together than apart.",
             "propertyNames": {
               "description": "a model name"
             },
@@ -217,8 +223,19 @@
             "description": "Says the models split widely on this channel's return, or on its direction, in words."
           },
           "rank": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The candidate's rank (1 is best; null without a cost)."
+          },
+          "spend_change": {
             "type": "number",
-            "description": "The candidate's rank (1 is best)."
+            "description": "In place of a cost, when there is none: the change in spend over the test."
+          },
+          "expected_outcome_change": {
+            "type": "number",
+            "description": "In place of a cost, when there is none: the expected change in outcome over the test."
           }
         },
         "required": [
@@ -266,7 +283,7 @@
     },
     "method": {
       "type": "string",
-      "description": "How the candidates were ranked, in words."
+      "description": "How the candidates were ranked, or why they weren't, in words."
     }
   },
   "required": [

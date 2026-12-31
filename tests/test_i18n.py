@@ -126,3 +126,11 @@ def test_the_made_up_language_marks_and_lengthens():
         assert s.startswith("⟦not graded~") and s.endswith("⟧")
         assert len(s) >= 1.3 * len("not graded")
         assert i18n.capped(s).startswith("⟦Not graded")
+
+
+@pytest.mark.parametrize("lang", list(i18n.LANGUAGES))
+def test_a_page_gets_its_own_texts_and_says_who_has_reviewed_them(lang):
+    page = i18n.for_page(lang, "wizard.")
+    assert page["messages"] and all(key.startswith("wizard.") for key in page["messages"])
+    assert (page["name"], page["dir"]) == i18n.LANGUAGES[lang] and page["format"] == i18n.formats(lang)
+    assert (page["review"] is None) == (lang == "en")

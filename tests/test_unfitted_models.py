@@ -3,6 +3,7 @@ fitted (issue 146). Those fitted are read, and the others are named, each
 with the fit command init printed. Anything else missing still stops."""
 
 import json
+import os
 import shutil
 import sys
 
@@ -10,7 +11,7 @@ import pytest
 
 from rapid_mmm import commands, dashboard, errors, server
 from rapid_mmm.cli import doctor, init
-from rapid_mmm.models import BUSINESS_C_DIR, ModelSet
+from rapid_mmm.models import BUSINESS_C_DIR, ModelSet, fitted, read_models_json
 
 ROLES = {"date": "date", "outcome": "revenue", "geo": "geo", "controls": ["promo"], "population": None,
          "channels": ["tv_spend", "search_spend", "social_spend"]}
@@ -180,3 +181,40 @@ def test_a_config_under_a_name_of_its_own_counts_too(folder):
     assert left["hb_no_tests"] == (f'its engine\'s fit command, with --config '
                                    f'"{folder.resolve() / "configs" / "hb_no_tests.json"}" '
                                    f'--out "{folder.resolve() / "second"}"')
+
+
+# ---------------------------------------------------------------- what the setup wizard's last screen asks
+
+def test_an_engine_is_to_be_fitted_again_once_its_setup_is_written_again(folder):
+    """An export older than its config was made with an earlier setup."""
+    config = folder / "configs" / "hb.json"
+    written = config.stat().st_mtime_ns
+    for engine, when in (("pymc", written + 10**9), ("hb", written)):
+        os.utime(folder / engine / "model_info.json", ns=(when, when))
+    os.utime(folder / "configs" / "pymc.json", ns=(written, written))
+    assert init.to_fit(folder) == ["meridian", "robyn"]
+    os.utime(config, ns=(written + 10**9, written + 10**9))
+    assert init.to_fit(folder) == ["meridian", "robyn", "hb"]
+    config.unlink()                                    # an engine without a config has no command
+    assert init.to_fit(folder) == ["meridian", "robyn"]
+
+
+def test_a_fit_that_cant_be_read_counts_as_one(folder):
+    """Loading it says why. Left out, nobody would hear of it."""
+    listed = read_models_json(folder / "models.json")
+    assert fitted(listed) == ["pymc", "hb"]
+    for text in ("{", '{"kind": "something else"}'):
+        (folder / "robyn").mkdir(exist_ok=True)
+        (folder / "robyn" / "model_info.json").write_text(text, encoding="utf-8")
+        assert fitted(listed) == ["pymc", "robyn", "hb"]
+    (folder / "hb" / "model_info.json").write_text('{"kind": "benchmark"}', encoding="utf-8")
+    assert fitted(listed) == ["pymc", "robyn"]
+
+
+def test_the_roles_can_be_read_back(folder):
+    assert init.roles_kept(folder) == ROLES | {"channels": init.parse_channels(ROLES["channels"])}
+    for text in ("", "{", "[]", '{"channel_columns": {}}',
+                 '{"channel_columns": ["tv"], "date_column": "a", "target_column": "b"}'):
+        init.hb_config(folder).write_text(text, encoding="utf-8")
+        assert init.roles_kept(folder) is None
+    assert init.roles_kept(folder / "nowhere") is None

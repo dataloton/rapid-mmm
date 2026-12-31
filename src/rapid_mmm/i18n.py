@@ -149,6 +149,19 @@ def review_state(keys) -> "Text | None":
     return t("review.all") if done == len(texts) else t("review.some", done=done, of=len(texts))
 
 
+def for_page(lang: str, prefix: str, used: frozenset[str] = frozenset()) -> dict:
+    """What a web page needs to write itself in ``lang``
+    (dashboard_assets/i18n.js): its own messages, which start with
+    ``prefix``, the language's formats, and what the page says about its
+    translation, counted over those messages and ``used``."""
+    cat = catalogue(lang)
+    name, reads = LANGUAGES.get(lang, (lang, "ltr"))
+    messages = {k: v["text"] for k, v in cat["messages"].items() if k.startswith(prefix)}
+    with use(lang):
+        review = review_state(messages.keys() | used)
+    return {"name": name, "dir": reads, "format": cat["format"], "review": review, "messages": messages}
+
+
 def formats(lang: str | None = None) -> dict:
     return catalogue(lang or active())["format"]
 

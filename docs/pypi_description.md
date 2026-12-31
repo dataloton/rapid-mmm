@@ -33,11 +33,14 @@ rapid-mmm connect claude-desktop
 forecast to compare them with, and the client report. Fitting needs 8 GB of memory at least; 16 GB is recommended. To
 add Google Meridian, run `rapid-mmm setup meridian`.
 
-`doctor` says what is installed and what this computer can't run, `start`
-shows the bundled sample, and `connect` adds the server to Claude Desktop
-after showing you the change. Then ask, for example, "Do our models agree
-on TV?" or "How far can I trust these models?". Rapid MMM needs Python
-3.12 or later; Python 3.13 is the newest on which every engine installs.
+`doctor` says what is installed and what this computer can't run. `start`
+opens the setup wizard, a page in your browser that only this computer can
+reach. It has an example dashboard, and it takes you from a weekly CSV to
+the commands that fit your models. `connect` adds the server to Claude
+Desktop after showing you the change. Then ask, for example, "Do our models
+agree on TV?" or "How far can I trust these models?". Rapid MMM needs
+Python 3.12 or later; Python 3.13 is the newest on which every engine
+installs.
 
 ## New in 0.12.3
 

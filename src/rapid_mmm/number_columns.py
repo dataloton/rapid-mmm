@@ -57,10 +57,12 @@ def refuse(path: str | Path, column: str, value: object, row: int | None = None)
             next_step=f"fill it in {column} (0 where nothing was spent), then run this again.")
     if is_na(text):
         raise UserValueError(
+            code="na", values={"column": column, "value": text, "row": row},
             what=f"{path}: the {column} column has \"{text}\" where a number belongs{where}.",
             why=f"{text} can mean there was none, or that nobody knows, and the two give different results.",
             next_step="write 0 if there was none, or the real figure, then run this again.")
     raise UserValueError(
+        code="number", values={"column": column, "value": text, "row": row},
         what=f"{path}: the {column} column has a value that isn't a plain number: \"{text}\"{where}.",
         why=("the outcome, spend and control columns must hold plain numbers, and rapid-mmm doesn't guess what "
              "a comma, a space or a currency sign means: 1,234 is one thousand two hundred and "

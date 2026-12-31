@@ -1,0 +1,89 @@
+name: draft runs
+
+on:
+  push:
+    branches: [draft-runs]
+
+permissions:
+  contents: read
+
+jobs:
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: python -m pip install -e ".[dev,standard]"
+      - name: Mutation checks
+        shell: bash
+        run: python breaks/run.py --part ${{ matrix.part }}/12 2>&1 | tee out.txt
+      - name: Result
+        if: always()
+        shell: bash
+        run: |
+          m=$(grep -E "NOT NOTICED|UNCLEAR|^Part|Error" out.txt | tail -40 | cut -c1-300 || true)
+          m=${m//%/%25}; echo "::notice title=breaks ${{ matrix.part }}::${m//$'\n'/%0A}"
+
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pymc
+            extras: dev,standard
+            args: tests/test_pymc_fit.py tests/test_prior_check_export.py tests/test_pymc_experiment.py tests/test_na_region.py tests/test_prior_sales.py tests/test_prior_sensitivity.py tests/test_prior_roi.py tests/test_predictive_check.py tests/test_plan_changes.py tests/test_chain_summary.py tests/test_carryover.py tests/test_calibrate.py tests/test_silent_results.py tests/test_knowledge.py tests/test_health.py tests/test_evidence.py tests/test_hb_rhat.py tests/test_hb_adstock_gradient.py tests/test_hb_experiment.py tests/test_experiment_confounded_fit.py tests/test_phase2_test_predictions.py
+          - name: long fits
+            extras: dev,standard
+            args: -m "arima or hb or pymc_fit" tests/test_evidence.py tests/test_silent_results.py tests/test_hb_fit.py tests/test_hb_rhat.py tests/test_hb_experiment_fit.py tests/test_experiment_confounded_fit.py tests/test_calibrate.py tests/test_prior_roi.py tests/test_pymc_experiment_fit.py
+          - name: meridian
+            extras: dev,report,meridian
+            args: -m meridian tests/test_meridian_plan.py tests/test_meridian_fit.py tests/test_carryover.py
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[${{ matrix.extras }}]"
+      - name: Tests
+        shell: bash
+        run: python -m pytest -q -rs ${{ matrix.args }} 2>&1 | tee out.txt
+      - name: Result
+        if: always()
+        shell: bash
+        run: |
+          m=$(python -m pip list | grep -iE "^(pymc|google-meridian|numpy|pandas) *|^pymc-marketing" || true; grep -E "^(FAILED|ERROR|SKIPPED|E  )| passed| failed" out.txt | tail -60 | cut -c1-300 || true)
+          m=${m//%/%25}; echo "::notice title=${{ matrix.name }}::${m//$'\n'/%0A}"
+
+  national:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev,standard]"
+      - name: Full national fits
+        shell: bash
+        run: python breaks/national_fit.py 2>&1 | tee out.txt
+      - name: Result
+        if: always()
+        shell: bash
+        run: |
+          m=$(tr '\r' '\n' < out.txt | grep -vE "Sampling|draws/s|it/s|^ *$" | tail -80 | cut -c1-300 || true)
+          m=${m//%/%25}; echo "::notice title=national fits::${m//$'\n'/%0A}"

@@ -1785,3 +1785,56 @@ With a long Python path, pip can wrap its usage line between `pip` and
 `install` ([#97](https://github.com/dataloton/rapid-mmm/issues/97)).
 Keep the PowerShell exit-code check and compare the words in stdout
 after joining whitespace. This still rejects help for `pip uninstall`.
+
+## A default I chose that init never got
+
+*2026-12-30 · v0.12.4.* On 9 December I chose a return of about 1.2 per 1 spent as
+the starting assumption for every engine. The configs of business D's plan, E and F
+have it. `rapid-mmm init` came five days later, with the rule that its configs carry
+no model settings, so every new user's fits started from the engines' own defaults,
+which don't look at spend. From 0.12.1 the check on starting assumptions
+gave hb's models D on every channel
+([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)). PyMC-Marketing's
+would have followed in 0.12.4, once the check could read them.
+
+Every test of the check used the samples' configs, and every test of `init` read
+its configs without judging them. `test_inits_configs_pass_the_check_on_starting_assumptions`
+now runs the one on the other. When a decision says "every engine", look at what
+`init` writes as well as at the samples.
+
+## Follow a next step to its end
+
+*2026-12-30 · v0.12.4.* After a D for its starting assumptions, a channel's next
+step was "Review the model's setup and refit it." Business C's models fail that
+check with the recommended settings too, and so does every model of orders, so
+whoever followed the step came back to the same D
+([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)). The tests read the
+sentence, and none asked what the grade was after following it.
+
+Before a next step goes in, follow it on a sample. If the grade stays where it is,
+say that no step raises it yet, and why.
+
+"They don't pass this check either" says what the check would give, so the check has
+to say it. My first version worked it out from an export's totals. That came within a
+few points on every sample, but a model with four weeks of heavy spend in thirteen
+passes where the estimate said it fails. The exporter has the data, so it now runs the
+check itself and records the result.
+
+Follow a step that names settings too, word for word, and on a model with a setting of
+its own. PyMC-Marketing's step left out how far the regions pool, so a model that pools
+less kept its D. `test_a_named_step_is_enough_to_pass_the_check` does what each step
+says and runs the check again.
+
+## A verdict can rise because a check went missing
+
+*2026-12-30 · v0.12.4.* `rapid-mmm schedule` fits the models again when the data
+changes, but not the no-media forecast that they are compared with. The two then
+stand on different data, so the comparison is refused, which is right. But a model
+that doesn't beat the forecast is "Usable with caution", and with no comparison it
+read "Healthy". Nothing about the model was better
+([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)).
+
+A check that lowers a verdict has three answers: passed, failed, and not made. The
+third has to be said where the verdict is read, not only where the check lives: here
+in the refresh's summary and on the Model health tab. The Other evidence tab had said
+it all along, to nobody who read only the verdict.

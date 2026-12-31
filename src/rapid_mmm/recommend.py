@@ -38,6 +38,7 @@ from collections.abc import Mapping, Sequence
 from .design import (DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, models_for_design,
                      windows_text)
 from .errors import UserValueError
+from .evidence import kept_by_robyn, kept_note
 from .geo_data import GeoPanel
 
 
@@ -156,6 +157,8 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             next_step=("use \"disagreement\" to test where the models disagree most, or "
                        "\"uncertainty\" to test where they are least sure."))
     models, left_out, model_warnings = models_for_design(models)
+    if kept := kept_by_robyn(models):            # those weeks can be part of what the ranking calls disagreement
+        model_warnings.append(kept_note("robyn", kept))
     if not any(r.n_draws for r in models.values()):
         raise UserValueError(
             what="tests can't be ranked: none of the models has draws.",

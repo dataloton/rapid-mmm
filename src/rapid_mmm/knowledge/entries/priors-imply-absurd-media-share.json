@@ -1,6 +1,6 @@
 {
   "id": "priors-imply-absurd-media-share",
-  "title": "Effect priors that imply media is most of revenue",
+  "title": "Effect priors that allow media an implausible share of the outcome",
   "status": "observed",
   "status_note": "The old priors fail the gate on business D and those fits traded media against the baseline. The ROI-scaled prior passes the gate, but no fit has yet shown it improves recovery.",
   "engines": [
@@ -10,8 +10,8 @@
   "symptom": {
     "signal": "prior_gate",
     "reads": [
-      "prior_check.json (written beside every hb and PyMC-Marketing export from 0.12.1, and by the fit commands with prior_gate: true): gate.media_share.ci",
-      "rapid_mmm.priors.hb_prior_check / pymc_prior_check"
+      "prior_check.json (written beside hb and PyMC-Marketing exports from 0.12.1, from 0.12.4 for any PyMC-Marketing model with an identity link, and by the fit commands with prior_gate: true): gate.media_share.ci",
+      "rapid_mmm.priors.hb_prior_check / pymc_prior_check / draws_prior_check"
     ],
     "fires_when": "The 90% prior predictive interval of media's share of the outcome isn't inside low to high.",
     "thresholds": {
@@ -28,7 +28,7 @@
       "kind": "config",
       "built": true,
       "shown_to_work": false,
-      "where": "model_spec.effect_prior: roi"
+      "where": "model_spec.effect_prior: roi, for an outcome in money (PyMC-Marketing: with model_spec.geo_pooling). rapid-mmm init writes it from 0.12.4"
     },
     {
       "rank": 2,

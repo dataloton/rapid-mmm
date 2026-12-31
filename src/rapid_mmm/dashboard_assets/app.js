@@ -1202,9 +1202,11 @@
 
   function renderCompare(panel) {
     var c = DATA.compare;
+    // Not every model on the page: one fitted on prepared data is left out (issue 168).
+    var compared = c.models.map(function (m) { return m.model; });
     var chanRows = c.channels.map(function (r) {
       var row = [CL(r.channel), agreeBadge(r.verdict)];
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         var x = r.models[m], f = perUnit(m);
         row.push(x ? (x.roi_ci ? brackets(f(x.roi), range(x.roi_ci, f)) : f(x.roi)) : "—");
       });
@@ -1222,7 +1224,7 @@
     var opposed = c.optimizer.channels.some(function (r) { return r.verdict === "conflict"; });
     var optRows = c.optimizer.channels.map(function (r) {
       var row = [CL(r.channel), agreeBadge(r.verdict)];
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         if (!r.directions[m]) { row.push("—"); return; }     // a model without every channel (0.12.4)
         var d = r.directions[m], arrow = d === "increase" ? "▲ " : d === "decrease" ? "▼ " : "■ ";
         var said = word("direction", d);
@@ -1234,7 +1236,7 @@
     var fitRows = [];
     ["train", "test"].forEach(function (split) {
       if (!c.fit[split]) return;
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         var f = c.fit[split][m];
         var bad = (c.fit.caveats && c.fit.caveats[m]) || holdoutBad(m);
         if (f) fitRows.push([flagged(T("page.split." + split) + " · " + ML(m), bad), num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
@@ -1250,21 +1252,21 @@
       card(T("page.compare.plain"), takeaway(TK.compare), h("p", { class: "summary-text", text: S(DATA.compare_summary || c.summary) })),
       card(T("page.compare.agree"),
         h("p", { class: "note", text: T("page.compare.key") }),
-        table(heads(["channel", "verdict"]).concat(MODELS.map(function (m) {
+        table(heads(["channel", "verdict"]).concat(compared.map(function (m) {
           return flagged(T("page.compare.model_roi", { model: ML(m) }), holdoutBad(m)); })).concat(heads(["overlap", "why"])), chanRows,
-          MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),
+          compared.map(function (_, i) { return i + 2; }).concat([compared.length + 2]))),
       h("div", { class: "grid" },
         card(T("page.compare.ranking"),
-          takeaway(rank.same_order ? T("page.compare.same_order", { n: MODELS.length }) :
+          takeaway(rank.same_order ? T("page.compare.same_order", { n: compared.length }) :
             T("page.compare.other_order", { swaps: rank.swapped_pairs.length > 0,
               pairs: clauses(rank.swapped_pairs.map(function (p) { return L.join(p.map(CL)); })) })),
-          h("ol", { class: "plain" }, MODELS.map(function (m) {
+          h("ol", { class: "plain" }, compared.map(function (m) {
             return h("li", null, h("strong", { text: colon(flagged(ML(m), holdoutBad(m))) }), " ",
               rank.by_roi[m].map(CL).join(" > "));
           }))),
         card(T("page.compare.advice"),
           optRows.length ? takeaway(T(opposed ? "page.compare.opposed" : "page.compare.same_way")) : null,
-          optRows.length ? table(heads(["channel", "verdict"]).concat(MODELS.map(ML)), optRows) : null,
+          optRows.length ? table(heads(["channel", "verdict"]).concat(compared.map(ML)), optRows) : null,
           h("p", { class: "note", text: S(c.optimizer.note) }))),
       fitRows.length ? card(T("page.compare.fit"),
         h("p", { class: "note", text: c.fit.holdout_window && c.fit.holdout_window.dates
@@ -1307,7 +1309,7 @@
       rows.push([flagged(ML(m), holdoutBad(m)), a.mmm ? pct(a.mmm.mape, 1) : NA, a.mmm ? num(a.mmm.r_squared) : NA,
         a.comparable ? mediaBadge(a.verdict) : badge("neutral", "?", T("page.media.not_comparable")),
         a.comparable ? signedPct(a.mape_improvement) : "",
-        [a.text, a.weeks_compared, a.holdout_caveat].filter(Boolean).map(S).join(L.format.between_sentences)]);
+        [a.text, a.weeks_compared, a.weeks_note, a.holdout_caveat].filter(Boolean).map(S).join(L.format.between_sentences)]);
     });
     var test = b.primary.fit.test;
     rows.push([S(b.primary.label), pct(test.mape, 1), num(test.r_squared), T("page.bench.benchmark"), "", T("page.bench.controls")]);
@@ -1475,11 +1477,14 @@
               num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
           });
         });
-        var adds = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; })
-          .filter(function (a) { return a && a.comparable; }) : [];
+        var against = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; }).filter(Boolean) : [];
+        var adds = against.filter(function (a) { return a.comparable; });
         return card(ML(m), takeaway(TK.health[m]),
           h("p", null, verdictBadge(hh.verdict), " ", S(hh.explanation)),
           adds.map(function (a) { return h("p", null, mediaBadge(a.verdict), " ", flagged(S(a.text), holdoutBad(m))); }),
+          // A verdict that counts no forecast says so: it may only look better for that (issue 177).
+          against.length && !adds.length ? h("p", null, badge("neutral", "?", T("page.media.not_comparable")), " ",
+            T("page.health.not_compared", { model: ML(m), tab: T("page.tab.evidence") })) : null,
           hh.warnings.length ? h("div", null, h("strong", { text: T("page.health.warnings") }),
             plainList(PM[m].health_text.warnings.map(S))) : null,
           h("dl", { class: "meta" },

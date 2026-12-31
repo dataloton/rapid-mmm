@@ -140,6 +140,57 @@ def test_some_channels_on_one_engine_and_no_test_left(d_with_one_engine):
     assert not _offers(str(business.executive(f).headline))
 
 
+@pytest.fixture(params=["one kind of model", "three"])
+def no_step_yet(request, hb_alone):  # noqa: F811
+    """Every channel at D for its model's starting assumptions, which no step
+    lifts yet (issue 175)."""
+    folder, run = (F, "report_2026-12-23.json") if request.param == "three" else (hb_alone, "report.json")
+    inp = copy.copy(load(folder / run))
+    inp.grades = copy.deepcopy(inp.grades)
+    checked = {m: v["prior_check"] for m, v in inp.grades["models"].items() if "prior_check" in v}
+    for check in checked.values():
+        check.update(media_share_ci=[0.06, 0.42], fired=True)
+    for h in inp.grades["headline"].values():
+        h["questions"]["checks"].update(
+            letter="D", reason="effect priors that allow media an implausible share of the outcome",
+            models=list(checked), fix=grades.FIX_START_KEPT)
+        h.update(roi_grade="D", curve_grade="D", raise_grade=grades.raise_grade(h["questions"]),
+                 next_step=grades.next_step(h["questions"]))
+    return business.Facts(inp)
+
+
+def test_no_slide_promises_a_step_while_none_raises_a_grade(no_step_yet):
+    """A second kind of model wouldn't lift that D either, so nothing names one."""
+    f = no_step_yet
+    assert f.no_step() and f.no_test() and f.second_model() == []
+    for c in f.channels:
+        assert str(appendix.four_answers(f, c)["steps"][0][1]).startswith("none yet. "), c
+    page, box = business.questions(f), business.executive(f)
+    more, last = page.data["questions"][2], page.data["questions"][-1]
+    assert (str(last["q"]), str(last["a"])) == ("What should we test next?", "Not yet")
+    assert str(last["text"]) == "No channel's grade is held down by something a test can fix."
+    assert str(last["path"]) == "No step raises these grades yet. Each channel's deep dive says why."
+    assert (str(more["q"]), more["path"]) == ("Which channels deserve more budget?", None)
+    assert str(page.headline).endswith(" answered now.")
+    assert str(box.headline).endswith("Don't move budget between channels yet; build the evidence first.")
+    said = " ".join(_said(s) for s in (page, box, business.roadmap(f)))
+    assert "second kind of model" not in said and not _offers(said)
+
+
+def test_the_cross_check_still_says_what_kind_of_evidence_is_missing(no_step_yet):
+    f = no_step_yet
+    kind = "a second kind of model" if len(f.models) == 1 else "a test"
+    assert f"evidence the models don't share, such as {kind}." in _said(business.diverge(f))
+
+
+def test_one_channel_with_a_step_left_keeps_the_usual_words(no_step_yet):
+    f = no_step_yet
+    f.inp.grades["headline"][f.channels[0]]["raise_grade"] = {"action": grades.FIX_DATA, "also_needed": []}
+    page = business.questions(business.Facts(f.inp))
+    assert str(page.data["questions"][-1]["path"]) == "Each channel's own next step comes first."
+    assert str(page.headline).endswith(" answered now.")
+
+
 def test_an_engine_left_out_doesnt_bring_the_test_back():
     """Leaving an engine out can be what leaves one: the agreement answer's
     step then offered a test again."""

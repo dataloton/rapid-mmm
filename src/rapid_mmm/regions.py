@@ -22,6 +22,8 @@ server stays light.
 
 from __future__ import annotations
 
+import math
+import statistics
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
@@ -82,6 +84,47 @@ def in_file(path: str | Path, column: str) -> list[str]:
     """The regions a CSV names, as text, sorted."""
     from . import data_file         # which reads this module
     return sorted({r[column] for r in data_file.records(path) if r.get(column)})
+
+
+def flat_for_meridian(rows: Iterable[Mapping], region: str, date: str, controls: Iterable[str],
+                      media: Iterable[str], population: str | None) -> list[str]:
+    """The controls and channels that Meridian sees as the same in every region,
+    week by week, such as a national promotion. As in Meridian, a control is
+    measured by its own spread and a channel by its median spend per person,
+    and a week counts as the same below 1e-4 of that. A cell that isn't a number
+    is left to the data check. A column that never changes isn't listed: fewer
+    knots don't help it. Empty with one region."""
+    rows = list(rows)
+    if len({r.get(region) for r in rows}) < 2:
+        return []
+
+    def number(text: object) -> float | None:
+        try:
+            value = float(str(text))
+        except ValueError:
+            return None
+        return value if math.isfinite(value) else None
+
+    found = []
+    for columns, spend in ((controls, False), (media, True)):
+        for c in columns:
+            weeks: dict[str, list[float]] = {}
+            for r in rows:
+                value, people = number(r.get(c)), number(r.get(population)) if spend and population else 1.0
+                if value is not None and people:
+                    weeks.setdefault(r[date], []).append(value / people)
+            every = [v for week in weeks.values() for v in week]
+            if len(set(every)) < 2:
+                continue
+            scale = statistics.median([v for v in every if v]) if spend else statistics.pstdev(every)
+            if all(statistics.pstdev(week) < 1e-4 * abs(scale) for week in weeks.values()):
+                found.append(c)
+    return found
+
+
+def fewer_knots(weeks: int) -> int:
+    """Meridian's knots when a column is the same in every region: one for every four weeks."""
+    return max(2, weeks // 4)
 
 
 def _key(region: object) -> str:

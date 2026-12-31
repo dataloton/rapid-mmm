@@ -266,6 +266,11 @@ a national control are unidentifiable ("controls do not vary across geos").
 `"knots": 10` in `model_spec` builds (checked without sampling). It's a config
 fix in all three business C Meridian configs.
 
+*2026-12-31, v0.12.4.* `init` never got that fix, so its config for business C
+still couldn't be fitted. It now writes one knot for every four weeks when a
+column is the same in every region. On another business with 134 weeks, 33
+knots fitted and 13 didn't converge, so too few are a problem as well.
+
 ## Identification at realistic noise
 
 *2026-12-08, v0.9.*
@@ -486,6 +491,45 @@ doesn't cover writes none instead of failing the export (an hb Hill
 model raised before this was caught by its test). Grading adds the
 per-model `prior_check` and the not-assessed line only where they apply,
 so grades with no such file stay byte-identical.
+
+*2026-12-30, v0.12.4:* the numpy check knows one PyMC-Marketing model:
+regions pooled, geometric adstock, logistic saturation. Every other one was
+skipped, and its channels' grades didn't say so (issue 171). Those models are
+now read from the export's own prior draws (`prior_roi`, there since 0.10.0):
+return times spend, added up over the channels draw by draw, over the outcome.
+Business F's config gives its priors, so both ways can be compared: 3.9% to
+25.0% from the config, 3.6% to 25.7% from the draws.
+
+Four things to keep. The saved model decides which way it is, since a config
+changed after the fit describes another model and could pass one that fails.
+PyMC-Marketing saves each model's curves and priors, so build the config's
+model and compare those: in a list of settings, one is easily left out. Read
+the data and the seed from the model too: two earlier years without spend, added
+to the file after the fit, would have turned a D into a pass. Read a blank in
+that data as 0, as the fit did. Left blank, media's share was NaN to NaN, and no
+comparison with NaN is true, so a grade took the check as passed. And returns
+add up to media's total only when the link is identity.
+
+What the defaults give, on models fitted with the config `init` writes:
+
+| PyMC-Marketing model | Media's prior share of revenue |
+|---|---|
+| Business E, national totals, four of its ten channels | 155%–854% (fails) |
+| Business F, national totals | 145%–690% (fails) |
+| Business F by region, not pooled | 183%–307% (fails) |
+
+*2026-12-30, v0.12.4:* hb's check counted spend split by creative as zero
+([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)).
+`media_terms` takes the creatives' weights, and without them it took the model
+for one that has no creatives. The check never passed them. On `data/hb` with
+`effect_prior: "roi"`, only TV split, media's range was 2.6% to 24.0%, a pass;
+with the weights it is 5.7% to 37.3%, a fail. One test did run the check on that
+sample, but asked only for a range that isn't empty. The weights now have no
+default, creatives without them are an error, and the check draws them from the
+model's own priors. They average 1 over a channel's spend, so splitting it by
+creative hardly moves the range (0.3 points at most here). The new tests compare
+the range with that of one column per channel, and with draws from hb's own PyMC
+model.
 
 ## A sensible media share doesn't make sensible sales
 
@@ -1092,3 +1136,23 @@ Meridian's word and passed on ours, which its `CalibrationBuilder` refuses.
 `test_meridian_gets_a_kpi_type_it_accepts` now does. `outcomes.meridian_type`
 turns either spelling into Meridian's, so a config that `init` wrote before
 0.12.4 can be fitted as it is.
+
+## A fit that leaves rows out says so in its export
+
+*2026-12-30 · v0.12.4.* `exclude_geo_weeks` takes region-weeks out of an hb,
+PyMC-Marketing or Meridian fit. hb and Meridian wrote them in the export.
+PyMC-Marketing kept only the names of its indicator columns, inside the saved
+model. So nothing that read its export could say that Robyn and the no-media
+forecast had kept weeks it left out
+([issue 145](https://github.com/dataloton/rapid-mmm/issues/145)).
+
+A setting that changes which rows a fit learns from needs a record in every
+exporter that reads it. For PyMC-Marketing,
+`test_the_fits_indicators_and_its_record_name_the_same_weeks` holds the
+indicators and the record together, and `test_a_saved_model_knows_its_own_config`
+reads the record from the export of a real fit that was saved and loaded.
+
+An export without the record isn't one that left nothing out, so no comparison
+says anything about it. Its next export can fill the record in, but only from a
+config that gives exactly what the model kept. Otherwise the command says that
+the export can't name the weeks.

@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-31",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "0.12.4's left-out weeks changed design.py: a test's design says when Robyn kept weeks that another model left out. It only adds that sentence. The rerun below gives every figure unchanged. placebo.py and carryover.py are as in the earlier notes. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "9b1be8ed884b21d7e5aa1fad7746840abe22965f2c7b9dfb5f83eeff058186ce"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-31 on top of commit be29085 and the fixes that go in before this one",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

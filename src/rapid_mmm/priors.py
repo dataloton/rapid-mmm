@@ -14,7 +14,8 @@
   media's share of revenue under the priors must have a 90% interval inside
   1% to 30%. It also reports each channel's implied ROI prior after the
   conversion (R23 c3; reported, not a gate), from prior draws through the
-  engine's own curve.
+  engine's own curve. A PyMC-Marketing model whose priors can't be rebuilt
+  from its config is read from its export's own prior draws instead.
 - **Simulated sales** (0.12.2, a trial): can the priors produce a sales
   history like the observed one? Written to prior_check.json under
   SALES_KEY and read by nothing: its acceptance test failed
@@ -36,6 +37,13 @@ PRIORS_DOCS = ("https://github.com/dataloton/rapid-mmm/blob/main/docs/engines.md
                "#priors-and-the-prior-check")
 MEDIA_SHARE_GATE = (0.01, 0.30)         # 90% interval of media's share must sit inside
 GATE_LEVEL = 0.90
+# These engines' own defaults put media at most of revenue, or at several times
+# all of it, before they have seen any data, so every channel got D (issue 175).
+# With these settings, which init writes, each channel starts at Meridian's
+# default return, about 1.2 per 1 spent. PyMC-Marketing's needs pooling, on
+# national data too (pymc_export.one_region). Orders per 1 spent are far fewer,
+# so a count keeps the engines' defaults.
+RECOMMENDED = {"hb": {"effect_prior": "roi"}, "pymc": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}}
 
 # Beta(a, b) with 5th and 95th percentiles at Robyn's bounds (digital: lower
 # bound 0, so Beta(1, b) with the 95th at 0.3). My choice of shape,
@@ -127,7 +135,7 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
     """Draws from hb's priors for the media part (numpy, the model's own
     formulas), in the model's parameterisation."""
     import numpy as np
-    from .hb_export import EFFECT_AT_REF_SD, HALF_SAT_SDLOG
+    from .hb_export import ATTRIBUTE_SD, CREATIVE_SD, EFFECT_AT_REF_SD, HALF_SAT_SDLOG, creative_weights
 
     rng = np.random.default_rng(seed)
     C, G = len(data["channels"]), len(data["geos"])
@@ -157,6 +165,16 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
     geo_sd = np.abs(rng.normal(0, data["geo_pooling_sd"], size=(n, C)))
     geo_z = rng.normal(size=(n, G, C))
     p["beta"] = beta_ch[:, None, :] * np.exp(geo_sd[:, None, :] * geo_z)
+    if data.get("creatives"):
+        # Drawn last, so a model without creatives keeps its draws.
+        delta = np.zeros((n, len(data["creatives"])))
+        if data["attr_columns"]:
+            delta += rng.normal(0, ATTRIBUTE_SD, size=(n, len(data["attr_columns"]))) @ data["attr_rows"].T
+        if data["free_creatives"]:
+            own = [data["creatives"].index(c) for c in data["free_creatives"]]
+            tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, 1)))
+            delta[:, own] += tau * rng.normal(size=(n, len(own)))
+        p["creative_weight"] = np.array([creative_weights(np, data, d) for d in delta])
     return p
 
 
@@ -174,7 +192,7 @@ def hb_prior_check(data: Mapping, n: int = 1000, seed: int = 0) -> dict:
     for i in range(n):
         q = {"alpha": p["alpha"][i], "lam": p["lam"][i], "beta": p["beta"][i],
              "gamma": np.zeros(len(data["interactions"]))}
-        _, effects, _ = media_terms(np, data, q)
+        _, effects, _ = media_terms(np, data, q, p["creative_weight"][i] if data["creatives"] else None)
         share[i] = float((effects[:, :, train] * ym[None, :, None]).sum()) / revenue
         # Steady-state effect of the reference week (normalised adstock: the
         # adstocked level of a constant spend is that spend), through the curve.
@@ -278,16 +296,75 @@ def pymc_prior_check(spend, target, train, channels, *, mu, adstock_ab, l_max: i
     return _gate_report(share, roi_ref, list(channels), "pymc", target_sigma)
 
 
+def _draws_problem(roi: Mapping[str, Sequence[float]], spent: Mapping[str, float], outcome: float) -> str | None:
+    """Why an export's prior draws can't give media's share, or None."""
+    import numpy as np
+
+    without = [c for c in spent if not roi.get(c)]
+    if len(without) == len(spent):                                       # nothing spent has none either
+        return "this export has no prior draws."
+    if without:
+        return f"this export has no prior draws for {', '.join(without)}."
+    if len({len(roi[c]) for c in spent}) > 1:
+        return "this export's channels don't have the same number of prior draws."
+    broken = [c for c in spent if not np.isfinite(np.asarray(roi[c], float)).all()]
+    if broken:
+        return f"some prior draws for {', '.join(broken)} aren't finite numbers."
+    if not (math.isfinite(outcome) and outcome > 0):
+        return f"the outcome adds up to {outcome:g}, so nothing can be a share of it."
+    return None
+
+
+def draws_prior_check(roi: Mapping[str, Sequence[float]], spend: Mapping[str, float], outcome: float,
+                      engine: str, period: str) -> dict:
+    """The gate for a model whose priors can't be rebuilt from its config,
+    from the prior draws in its export (model_info's ``prior_roi``). Draw by
+    draw, each channel's return times its spend, added up over the channels
+    and divided by the outcome. The same draw is read in every channel: a
+    draw is one whole set of the model's priors."""
+    import numpy as np
+
+    spent = {c: float(s) for c, s in spend.items() if float(s) > 0}      # no spend, no draws and no share
+    problem = _draws_problem(roi, spent, outcome)
+    if problem:
+        raise UserValueError(
+            what=problem,
+            why=("The check adds up what every channel would bring under the model's priors, draw by draw, "
+                 "and divides it by the outcome."),
+            next_step="fit the model again, or grade it without this check.")
+    draws = {c: np.asarray(roi[c], float) for c in spent}
+    share = sum(draws[c] * s for c, s in spent.items()) / outcome
+    return {
+        "engine": engine, "draws": int(len(share)),
+        "method": "prior draws",
+        "method_note": ("From the export's own prior draws (prior_roi in model_info.json), not from the fit "
+                        "config: draw by draw, each channel's return times its spend, added up and divided by "
+                        "the total outcome. It covers the whole period the model was fitted on "
+                        f"({period.replace('/', ' to ')})."),
+        "gate": _gate(share),
+        "implied_roi_prior": {"by_channel": {c: summarise(v) for c, v in draws.items()},
+                              "note": ("each channel's return over that whole period, from the same prior "
+                                       "draws; reported, not a gate")},
+        "share_draws_mean": float(np.mean(share)),
+    }
+
+
 # ------------------------------------------------------------------- report
+
+def _gate(share) -> dict:
+    """The gate block, the same however media's share was worked out."""
+    s = summarise(share)
+    lo, hi = MEDIA_SHARE_GATE
+    return {"rule": f"media's share of revenue under the priors: {GATE_LEVEL:.0%} interval "
+                    f"inside {lo:.0%} to {hi:.0%} (fixed before any plan refit)",
+            "media_share": s, "passed": bool(lo <= s["ci"][0] and s["ci"][1] <= hi)}
+
 
 def _gate_report(share, roi_ref, channels, engine: str, target_sigma: float = ROI_PRIOR[1]) -> dict:
     """``target_sigma``: the ROI prior's log-scale sigma the fit asked for
     (a prior sensitivity refit doubles it), so the target reported is the
     one the model was given."""
     import numpy as np
-    s = summarise(share)
-    lo, hi = MEDIA_SHARE_GATE
-    passed = bool(lo <= s["ci"][0] and s["ci"][1] <= hi)
     target = target_roi_summary(sigma=target_sigma)
     implied = {}
     for j, c in enumerate(channels):
@@ -295,9 +372,7 @@ def _gate_report(share, roi_ref, channels, engine: str, target_sigma: float = RO
         implied[c] = r | {"median_vs_target": r["median"] / target["median"] - 1}
     return {
         "engine": engine, "draws": int(len(share)),
-        "gate": {"rule": f"media's share of revenue under the priors: {GATE_LEVEL:.0%} interval "
-                         f"inside {lo:.0%} to {hi:.0%} (fixed before any plan refit)",
-                 "media_share": s, "passed": passed},
+        "gate": _gate(share),
         "implied_roi_prior": {"target": target | {"distribution": f"LogNormal{(ROI_PRIOR[0], target_sigma)}"},
                               "by_channel": implied,
                               "note": "ROI at each channel's median on-air spend, from prior "
@@ -306,6 +381,27 @@ def _gate_report(share, roi_ref, channels, engine: str, target_sigma: float = RO
         "roi_draws": {c: [float(v) for v in roi_ref[:, j]] for j, c in enumerate(channels)},
         "alpha_note": "adstock priors as configured",
     } | {"share_draws_mean": float(np.mean(share))}
+
+
+def beside_recommended(report: dict, check, own_spreads: bool) -> dict:
+    """``report``, and in one that fails, what the same check gives with the
+    ``RECOMMENDED`` settings: grading reads there whether they raise the grade
+    (issue 175). ``check`` works that out on the same data with the same seed,
+    so the same numbers mean that the model already has them. ``own_spreads``:
+    the config sets how wide the model's starting assumptions are, which
+    ``check`` leaves out and a grade's next step doesn't name. When ``check``
+    stops, its answer stays open (None): the fit may not be saved yet."""
+    if report["gate"]["passed"]:
+        return report
+    in_use, gate = None, {"media_share": None, "passed": None}
+    try:
+        gate = check()["gate"]
+        in_use = gate == report["gate"]
+    except Exception as e:
+        print("Note: couldn't work out whether the recommended starting assumptions would pass the prior check "
+              f"({type(e).__name__}: {e}).")
+    return report | {"with_effect_prior_roi": {"in_use": in_use, "own_spreads": own_spreads,
+                                               "media_share": gate["media_share"], "passed": gate["passed"]}}
 
 
 class PriorGateFailed(UserFacingError, RuntimeError):
@@ -322,8 +418,8 @@ def enforce(report: Mapping) -> None:
             why=("the priors imply a media share no business would believe; the gate was "
                  "fixed before any fit, so the gate is not adjusted."),
             next_step=("this goes back to the reviewer: change the priors in the fit config, "
-                       "for example \"model_spec\": {\"effect_prior\": \"roi\"} (the ROI-scaled "
-                       "prior; valid values are \"default\" and \"roi\"), and read "
+                       "for example, for an outcome in money, \"model_spec\": {\"effect_prior\": \"roi\"} "
+                       "(the ROI-scaled prior; valid values are \"default\" and \"roi\"), and read "
                        "prior_check.json for each channel's implied ROI. The options are "
                        f"explained at {PRIORS_DOCS}"))
 

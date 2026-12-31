@@ -33,6 +33,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NoReturn
 
 from . import currencies, data_check, data_file, outcomes, regions
 from .calibrate import pull_for_fit, refuse_registered_rows, stamp
@@ -611,7 +612,9 @@ def masked_geo_weeks_from_model(mmm) -> list[list[str]]:
     inner = getattr(spec, "spec", None)
     if not isinstance(inner, (list, tuple)) or not inner or not hasattr(inner[0], "geos"):
         return []
-    return sorted([str(g), str(r.start_date)[:10]] for h in inner for g in h.geos for r in h.date_ranges)
+    weeks = [str(t)[:10] for t in mmm.input_data.time.values]        # a range has both its ends, or an open one
+    return [list(w) for w in sorted({(str(g), d) for h in inner for g in h.geos for r in h.date_ranges for d in weeks
+                                     if str(r.start_date or d)[:10] <= d <= str(r.end_date or d)[:10]})]
 
 
 def holdout_window_from_model(mmm) -> dict | None:
@@ -1115,7 +1118,35 @@ def build_model(config: dict):
     if prior_kwargs:
         from meridian.model import prior_distribution
         spec_kwargs["prior"] = prior_distribution.PriorDistribution(**prior_kwargs)
-    return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
+    try:
+        return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
+    except ValueError as e:
+        if NO_REGIONAL_DIFFERENCE not in str(e):
+            raise
+        too_many_knots(config, table, e)
+
+
+NO_REGIONAL_DIFFERENCE = "do not vary across geos"        # in Meridian's refusal
+
+
+def too_many_knots(config: dict, table: data_file.Table, refusal: ValueError) -> NoReturn:
+    """What to change when a national column meets a knot for every week.
+    Meridian's own words name a column of another kind, such as organic media."""
+    coords, date = config["coord_to_columns"], table.roles.date
+    same = regions.flat_for_meridian(table.rows, regions.column(config), date, coords.get("controls") or [],
+                                     coords.get("media") or [], coords.get("population"))
+    if config.get("seasonal_controls"):
+        same.append("the yearly terms of seasonal_controls")
+    one = len(same) == 1 and not config.get("seasonal_controls")
+    knots = regions.fewer_knots(len({r[date] for r in table.rows}))
+    raise UserValueError(
+        what=(f"{', '.join(same) or 'a column'} {'is' if one or not same else 'are'} the same in every region, and "
+              "this config gives Meridian a knot for every week."
+              + ("" if same else f" Meridian's message: {str(refusal).split('. ')[0]}.")),
+        why=("Meridian refuses that, because it can't tell what such a column does from what the week itself "
+             "does."),
+        next_step=(f'set "knots" to {knots} under model_spec in the fit config (one knot for every four weeks), '
+                   "then run this again. rapid-mmm init now writes that for such data.")) from refusal
 
 
 MERIDIAN_ALPHA_DEFAULT = (1.0, 1.0)   # Meridian 2.2.2's alpha_m default, Uniform(0, 1)

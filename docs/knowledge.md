@@ -81,7 +81,7 @@ D's and business E's plan fits show it, and none has run yet.
 | `low-osa-weeks-flagged-as-anomalies` | An anomaly rule flags stock-out weeks | observed | `anomalies_at_low_driver` | any |
 | `placebo-draw-dependent` | Placebo error that depends on which windows were drawn | observed | `placebo_draw_dependent` | any |
 | `posterior-wider-than-prior` | A posterior wider than its prior | observed | `wider_than_prior` | any |
-| `priors-imply-absurd-media-share` | Effect priors that imply media is most of revenue | observed | `prior_gate` | hb, PyMC-Marketing |
+| `priors-imply-absurd-media-share` | Effect priors that allow media an implausible share of the outcome | observed | `prior_gate` | hb, PyMC-Marketing |
 | `raw-controls-act-as-a-second-intercept` | Controls in raw units act as a second intercept | observed | `raw_controls` | PyMC-Marketing |
 | `stuck-chain-or-competing-modes` | High R-hat: a stuck chain or competing modes | observed | `split_chains` | hb, PyMC-Marketing, Meridian |
 | `vif-passes-but-pairs-are-inseparable` | VIF passes while a pair of channels can't be separated | observed | `vif_misses_pairs` | any |

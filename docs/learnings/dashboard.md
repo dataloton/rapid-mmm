@@ -172,6 +172,19 @@ every sample page's visible, hover, collapsed and chart text, and every
 report slide, for "truth" and "true lift". It failed once with the notes
 put back.
 
+## What a page mustn't show can't be in its data either
+
+*2026-12-30, v0.12.4.* The dashboard's file holds the tools' answers, and the
+page picks what it shows. I first took file names, hashes and raw errors off
+the Other evidence tab only, and left them in the data as "out of sight".
+Anyone can open a page's source, and one of those details can be the path of
+another client's folder.
+
+`dashboard.plain_data_notes` pairs each of the tools' lines with the sentence
+that a client reads, and `reworded` replaces them in the page's data too. The
+test takes the details from the tools' own answers and searches the whole HTML
+file for them, so it can't pass on a page that never had any.
+
 ## A rounded value must not cross its threshold
 
 The standard calls R-hat above 1.01 REVIEW. Business E's calibrated

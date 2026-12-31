@@ -118,14 +118,19 @@ def _q(letter, answer, reason, fix="Fix it.", question="checks"):
             "found": "", "evidence": "", "fix": fix, "models": ["m"]}
 
 
-def _block(questions, grade, next_step, limit=None, limits_from="default"):
-    h = {"roi_grade": grade, "grade_words": grades.GRADE_WORDS[grade], "models": ["m"],
+def _block(questions, grade, next_step, limit=None, limits_from="default", more=None):
+    h = {"roi_grade": grade, "grade_words": grades.GRADE_WORDS[grade], "models": list({"m": 0, **(more or {})}),
          "questions": questions, "next_step": next_step,
          "buying": {"limit_pct": limit if limit is not None else grades.DEFAULT_BUYING_LIMITS[grade]}}
     models = {"m": {"engine": "x", "predictive_check": {"level": None},
-                    "channels": {"tv": {"roi_ci": [1.0, 2.0], "components": {}}}}}
+                    "prior_check": {"fired": True, "media_share_ci": [0.06, 0.42], "low": 0.01, "high": 0.3},
+                    "channels": {"tv": {"roi_ci": [1.0, 2.0], "components": {}}}}, **(more or {})}
     return answers.answer_block(h, models, channel="tv", lab="TV", low="TV", lows=lambda cs: ", ".join(cs),
                                 engine={"m": "Hierarchical Bayesian"}, limits_from=limits_from)
+
+
+def _range(*ci, fired=True):
+    return {"prior_check": {"fired": fired, "media_share_ci": list(ci), "low": 0.01, "high": 0.3}, "channels": {}}
 
 
 def test_an_answer_above_the_grade_needs_nothing_even_with_a_fix_of_its_own():
@@ -169,6 +174,91 @@ def test_the_next_step_starts_with_the_question_grades_names():
     b = _block(q, "C", "Add a demand proxy, or run a test.")
     assert b["steps"][0] == ["Start with:", "add a measure of demand to the models, or run a test."]
     assert b["steps"][1] == ["Also needed:", "run a geo test on TV, to settle which model is closer."]
+
+
+# ---------- the starting assumptions (issue 175) ----------
+
+START_TITLE = "effect priors that allow media an implausible share of the outcome"
+OLD_TITLE = "effect priors that imply media is most of revenue"         # in a grades file from before 0.12.4
+KEPT = ("none yet. The model already has the recommended starting assumptions, and at this level of media spend they "
+        "don't pass this check.")
+REVIEW = "Review the model's setup and refit it."
+
+
+def _start_d(fix, next_step=None, reason=START_TITLE, more=None, **others):
+    qs = {k: _q("A", "Passed", "nothing found against it", "None needed.", k) for k in grades.QUESTIONS}
+    checks = {**_q("D", "Failed", reason, fix), "models": list({"m": 0, **(more or {})})}
+    return _block({**qs, "checks": checks, **others}, "D", next_step or fix, more=more)
+
+
+def _cap(text):
+    return text[0].upper() + text[1:]
+
+
+@pytest.mark.parametrize("fix", grades.NO_START)
+def test_the_next_step_says_when_no_step_raises_the_grade_yet(fix):
+    """In grades.json's own words. There is nothing to fix first, so the
+    line on spend doesn't ask for it."""
+    b = _start_d(fix)
+    assert b["rows"][0]["fix"] == fix
+    assert [[lead, _cap(said)] for lead, said in b["steps"]] == [["Next step:", fix]]
+    assert b["buying"] == "Don't move spend on this figure."
+
+
+@pytest.mark.parametrize("fix,said", [
+    (f"{grades.FIX_START} {grades.FIX_START_PYMC}", grades.START_FOR_CLIENT), (grades.FIX_START_PYMC, grades.START_FOR_CLIENT),
+    (REVIEW, REVIEW)])                                          # a file from before 0.12.4, or another curve
+def test_the_settings_are_a_step_in_client_words(fix, said):
+    b = _start_d(fix)
+    assert b["rows"][0]["fix"] == said and [[lead, _cap(x)] for lead, x in b["steps"]] == [["Next step:", said]]
+    assert b["buying"] == "Don't move spend on this figure: fix the model or the data first."
+
+
+def test_the_other_steps_come_after_the_one_that_doesnt_exist_yet():
+    data = _q("D", "Blind", "its spend barely varies within regions", grades.FIX_VARIATION, "data")
+    b = _start_d(f"{grades.FIX_START_KEPT} Refit the model before using it.", grades.FIX_START_KEPT,
+                 f"{START_TITLE}; the sampler failed", data=data)
+    assert b["rows"][0]["fix"] == f"{_cap(KEPT)} Refit the model before using it."
+    assert b["steps"] == [["Next step:", KEPT], ["Also needed:", "refit the model before using it; vary its spend more, "
+                                                                "by region or over time, or run a test."]]
+
+
+def test_data_that_block_the_grade_come_before_the_starting_assumptions():
+    """The check runs again on the mended data, so it isn't in the steps."""
+    data = _q("D", "Blind", "the data check blocks: weeks are missing", grades.FIX_DATA, "data")
+    b = _start_d(grades.FIX_START_KEPT, grades.FIX_DATA, data=data)
+    assert [lead for lead, _ in b["steps"]] == ["Next step:"] and "none yet" not in b["steps"][0][1]
+    assert b["buying"] == "Don't move spend on this figure: fix the model or the data first."
+
+
+@pytest.mark.parametrize("reason", [START_TITLE, OLD_TITLE])
+@pytest.mark.parametrize("more,fix,said", [
+    (None, REVIEW, "The model's starting assumptions put media at 6% to 42% of revenue, and this check accepts 1% to "
+     "30%."),
+    # One range for both; a model that passes the check isn't in it.
+    ({"n": _range(0.145, 3.1), "o": _range(0.001, 0.02, fired=False)}, REVIEW,
+     "The models' starting assumptions put media at 6% to 310% of revenue, and this check accepts 1% to 30%."),
+    ({"m": _range(0.0096, 0.3004)}, REVIEW,                      # never "1% to 30%" beside the same figures
+     "The model's starting assumptions put media at 0.96% to 30.04% of revenue, and this check accepts 1% to 30%."),
+    ({"m": _range(0.005, 0.300001)}, REVIEW,
+     "The model's starting assumptions put media at 0.5% to 30.0001% of revenue, and this check accepts 1% to 30%.")])
+def test_the_finding_gives_the_range_and_what_the_check_accepts(reason, more, fix, said):
+    """It said "would put media at most of revenue", which is false of a
+    range that ends at 42%."""
+    b = _start_d(fix, reason=reason, more=more)
+    assert b["rows"][0]["found"] == said
+    assert b["rows"][0]["answer"] == "Failed: the starting assumptions are out of range"      # not "its setup needs review"
+
+
+def test_the_french_line_says_it_too():
+    with i18n.use("fr"):
+        b = _start_d(grades.FIX_START_KEPT)
+    assert b["steps"] == [["Prochaine étape\u00a0:", "aucune pour l'instant. Le modèle a déjà les hypothèses de départ "
+                           "recommandées et, à ce niveau de dépenses médias, elles ne passent pas cette vérification."]]
+    assert b["buying"] == "Ne pas déplacer de dépenses sur la base de ce chiffre."
+    assert b["rows"][0]["found"] == (
+        "Les hypothèses de départ du modèle attribuent aux médias de 6\u202f% à 42\u202f% du chiffre d'affaires, alors que "
+        "cette vérification accepte de 1\u202f% à 30\u202f%.")
 
 
 # ---------- every reason grading can give has client wording ----------

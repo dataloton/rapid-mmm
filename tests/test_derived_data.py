@@ -11,14 +11,20 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from rapid_mmm import derived_data
-from rapid_mmm.compare import compare_models
+from dashboard_helpers import node, read_page  # noqa: F401  (node is a fixture)
+from rapid_mmm import dashboard, derived_data, i18n
+from rapid_mmm.compare import compare_models, data_files
 from rapid_mmm.errors import UserValueError
+from rapid_mmm.evidence import Benchmark, health_with_benchmarks, media_adds
+from rapid_mmm.export_common import data_fingerprint
+from rapid_mmm.models import ModelSet
 from rapid_mmm.results import MMMResults
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -275,3 +281,251 @@ def test_business_cs_population_note_still_checks_out_with_the_second_step_added
     assert d.fitted_on["sha256"] == MERIDIAN_WEEKLY_SHA and d.source["sha256"] == WEEKLY_SHA
     assert d.describe() == ("meridian_weekly.csv (a5d950579b22), which is weekly.csv (9646150f64c4) "
                             "plus a constant population column (= 1)")
+
+
+# ------------------------------------------------ against the no-media forecast
+
+F = ROOT / "data" / "business_f"
+
+
+@pytest.fixture
+def f_copy(tmp_path):
+    """Business F's weekly.csv, and its Meridian export, which read
+    meridian_weekly.csv: the same file with population = 1."""
+    shutil.copyfile(F / "weekly.csv", tmp_path / "weekly.csv")
+    shutil.copytree(F / "meridian_fit", tmp_path / "meridian_fit")
+    return tmp_path
+
+
+def _forecast(file: Path, mape: float = 0.077) -> Benchmark:
+    """A no-media forecast fitted on ``file``, on the weeks business F holds out."""
+    return Benchmark(model_name="arima", engine="", outcome="revenue", currency="USD",
+                     holdout_window={"dates": [["2025-10-06", "2025-12-22"]]},
+                     primary={"label": "ARIMAX", "exog": ["price"], "fit": {"test": {"mape": mape, "r_squared": 0.4}}},
+                     secondary=None, data_fingerprint=data_fingerprint(file))
+
+
+def _meridian(root: Path) -> MMMResults:
+    return MMMResults.load(root / "meridian_fit")
+
+
+def _notes_file(root: Path) -> Path:
+    return next((root / "meridian_fit").glob("data_derivation_*.json"))
+
+
+def _change_the_note(root: Path, part: str, **values) -> None:
+    rec = json.loads(_notes_file(root).read_text(encoding="utf-8"))
+    rec[part].update(values)
+    _notes_file(root).write_text(json.dumps(rec), encoding="utf-8")
+
+
+def _lock_the_note(root: Path) -> None:
+    """A folder in its place can't be opened as a file, on any system."""
+    note = _notes_file(root)
+    note.unlink()
+    note.mkdir()
+
+
+def _add_a_week(root: Path) -> None:
+    with (root / "weekly.csv").open("ab") as f:
+        f.write(b"2025-12-29,on_toronto,1,1,1,1,1,1,0\n")
+
+
+# What stops a copy from being confirmed, and the reason that is given.
+UNCONFIRMED = {
+    "another step": (lambda root: _change_the_note(root, "step", value=2),
+                     "rebuilding meridian_weekly.csv from weekly.csv gives 30ec86562ab9, not 46830dec86b9"),
+    "a step that can't be run": (lambda root: _change_the_note(root, "step", column="price"),
+                                 "the recorded step can't be run ("),
+    "the weekly file has changed": (_add_a_week, "weekly.csv has changed since the note was written ("),
+    "the weekly file is gone": (lambda root: _change_the_note(root, "derived_from", path="../../clients/acme/weekly.csv"),
+                                "the source file weekly.csv isn't there to check against"),
+    "the note is about a newer copy": (lambda root: _change_the_note(root, "fitted_on", sha256="0" * 64),
+                                       "data_derivation_2026-12-23.json describes 000000000000, but the export was "
+                                       "fitted on 46830dec86b9"),
+    "a note that can't be read": (lambda root: _notes_file(root).write_text("{", encoding="utf-8"),
+                                  "data_derivation_2026-12-23.json can't be read ("),
+    "a note that can't be opened": (_lock_the_note, "data_derivation_2026-12-23.json can't be read ("),
+}
+
+
+def test_a_copy_that_checks_out_is_set_against_the_forecast(f_copy):
+    """init adds a population column for Meridian alone, and the forecast
+    reads the original file. Meridian was never compared with it (issue 168)."""
+    got = media_adds("meridian", _meridian(f_copy), _forecast(f_copy / "weekly.csv"))
+    assert got["comparable"] and got["verdict"] == "better"
+    assert got["text"].startswith("meridian predicts held-out weeks 84% more accurately than a forecast")
+
+
+@pytest.mark.parametrize("what", UNCONFIRMED)
+def test_a_copy_that_doesnt_check_out_isnt_set_against_it(f_copy, what):
+    """Both may hold the same data, so "fitted on different data" could be
+    untrue. The reason is given, on one line and without any folder."""
+    forecast, (change, why) = _forecast(f_copy / "weekly.csv"), UNCONFIRMED[what]
+    change(f_copy)
+    model = _meridian(f_copy)
+    assert model.data_derivation.source is None
+    got = media_adds("meridian", model, forecast)
+    assert got["comparable"] is False
+    assert got["text"].startswith("meridian and the benchmark read different files (meridian_weekly.csv 46830dec86b9 vs "
+                                  "weekly.csv 3641d40ac955), and the note on meridian's copy can't show that they hold "
+                                  f"the same data: {why}")
+    assert got["text"].endswith(". So their holdout errors aren't comparable.")
+    assert not any(x in got["text"] for x in ("\n", ".)", "acme", f_copy.name))
+
+
+def _other_file(root: Path) -> Path:
+    """The weekly file with one value changed."""
+    other = root / "other.csv"
+    lines = (root / "weekly.csv").read_bytes().split(b"\n")
+    lines[1] = lines[1].replace(b",", b",9", 1)
+    other.write_bytes(b"\n".join(lines))
+    return other
+
+
+@pytest.mark.parametrize("checks_out", [True, False])
+def test_a_forecast_of_another_file_is_refused(f_copy, checks_out):
+    """Other data, whether or not the copy checks out."""
+    if not checks_out:
+        UNCONFIRMED["another step"][0](f_copy)
+    model = _meridian(f_copy)
+    assert bool(model.data_derivation.source) is checks_out
+    got = media_adds("meridian", model, _forecast(_other_file(f_copy)))
+    assert got["comparable"] is False
+    said = "were fitted on different data" if checks_out else "read different files"
+    assert f"meridian and the benchmark {said} (meridian_weekly.csv 46830dec86b9 vs other.csv " in got["text"]
+
+
+@pytest.mark.parametrize("checks_out", [True, False])
+def test_a_forecast_of_the_copy_itself_is_still_compared(f_copy, checks_out):
+    """Both read the very same file, whatever the note says about its source."""
+    copy = f_copy / "meridian_weekly.csv"
+    copy.write_bytes(derived_data.rebuild((f_copy / "weekly.csv").read_bytes(), POPULATION))
+    if not checks_out:
+        UNCONFIRMED["another step"][0](f_copy)
+    assert media_adds("meridian", _meridian(f_copy), _forecast(copy))["comparable"]
+
+
+def test_a_meridian_no_better_than_the_forecast_loses_its_healthy_verdict(f_copy):
+    """The consequence: it stayed Healthy where another engine is held at
+    "Usable with caution"."""
+    model = _meridian(f_copy)
+    healthy = replace(model, health={**model.health, "divergences": 0, "status": "PASS"})
+    assert healthy.model_health()["verdict"] == "Healthy"
+    beside = health_with_benchmarks("meridian", healthy, {"arima": _forecast(f_copy / "weekly.csv", mape=0.0126)})
+    assert beside["what_media_adds"]["verdict"] == "about the same"
+    assert any("its media effects add little to the fit" in w for w in beside["warnings"])
+    assert beside["verdict"] == "Usable with caution"
+
+
+# ------------------------------------------------ the same on the dashboard, which a client may read
+
+# A file's name with any folder before it, the first characters of a hash, or
+# the raw error of a note that isn't JSON.
+DETAIL = re.compile(r"[\w./-]+\.(?:csv|json)\b|\b[0-9a-f]{12}\b|Expecting property name[^:]*")
+
+
+def _site(root: Path, listed: dict[str, str], forecast_of: Path) -> tuple[Path, set[str]]:
+    """The dashboard of the exports in ``listed`` beside a forecast of
+    ``forecast_of``, and every detail that the tools give of their files:
+    names, folders, hashes and raw errors."""
+    shutil.copytree(ROOT / "data" / "arima_sample", root / "arima")
+    info = json.loads((root / "arima" / "model_info.json").read_text(encoding="utf-8"))
+    info["data_fingerprint"] = data_fingerprint(forecast_of)
+    (root / "arima" / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
+    source = root / "models.json"
+    source.write_text(json.dumps({**listed, "arima": "arima"}), encoding="utf-8")
+    models = ModelSet.from_env({"MMM_MODELS": str(source)})
+    told = [models.model_health(m)["what_media_adds"]["text"] for m in models.names]
+    if not data_files(models.models):
+        told += compare_models(models.models)["warnings"]
+    return dashboard.build(str(source), root / "site"), set(DETAIL.findall(" ".join(told)))
+
+
+def _nothing_of(details: set[str], page: Path) -> None:
+    """The whole file, not only what shows: anyone can open a page's source."""
+    html = page.read_text(encoding="utf-8")
+    assert not [d for d in {*details, page.parents[1].name} if d in html]
+
+
+def _as_read(key: str, **values) -> str:
+    """A text of the page as its reader returns it, with plain spaces."""
+    return " ".join(i18n.t(key, **values).split())
+
+
+@pytest.mark.parametrize("what, detail", [
+    (None, "46830dec86b9"),
+    ("another step", "30ec86562ab9"),
+    ("the weekly file is gone", "../../clients/acme/weekly.csv"),
+    ("a note that can't be read", "Expecting property name enclosed in double quotes"),
+])
+def test_before_you_compare_has_the_reports_words_for_a_copy(node, f_copy, what, detail):
+    """Two fits of the same copy are compared, whether or not the copy checks
+    out. The tab says it as the report's cross-check slide does, and the file
+    has none of what the tools say (issue 168)."""
+    if what:
+        UNCONFIRMED[what][0](f_copy)
+    page, details = _site(f_copy, {"first": "meridian_fit", "second": "meridian_fit"}, f_copy / "weekly.csv")
+    assert {detail, "meridian_weekly.csv"} <= details
+    _nothing_of(details, page)
+    for lang in i18n.LANGUAGES:
+        shown = read_page(node, page, f"?lang={lang}")["tabs"]["compare"]["visible"]
+        with i18n.use(lang):
+            for name in ("First", "Second"):
+                assert _as_read("diverge.data_unconfirmed" if what else "diverge.data_rebuilt", model=name) in shown
+
+
+def test_before_you_compare_says_why_a_model_on_prepared_data_is_missing(node, c_copy):
+    """compare_models leaves it out of every row. The note gives the changes
+    in the analyst's own words, as the report does, and says that the model
+    wasn't compared (issue 168). The tab still draws the others."""
+    folder = c_copy / "meridian_before"
+    own = json.loads((folder / "model_info.json").read_text(encoding="utf-8"))["data_fingerprint"]
+    (folder / "data_preprocessing_2026-12-30.json").write_text(json.dumps({
+        "fitted_on": own, "derived_from": {"path": "../weekly.csv", "file": "weekly.csv", "sha256": WEEKLY_SHA},
+        "changes": ["one week in Toronto left out", "awareness dropped"]}), encoding="utf-8")
+    page, details = _site(c_copy, {m: f"{m}_before" for m in ("meridian", "pymc", "robyn")}, c_copy / "weekly.csv")
+    assert {"weekly.csv", "meridian_weekly.csv"} <= details
+    _nothing_of(details, page)
+    for lang, changes in (("en", "one week in Toronto left out; awareness dropped"),
+                          ("fr", "(en anglais) one week in Toronto left out ; awareness dropped")):
+        shown = read_page(node, page, f"?lang={lang}")["tabs"]["compare"]["visible"]
+        with i18n.use(lang):
+            assert (_as_read("diverge.data_changed", model="Meridian", changes=changes) + " "
+                    + _as_read("reason.other_data")) in shown
+            assert _as_read("page.compare.model_roi", model="Robyn") in shown
+            assert not any(_as_read("page.compare.model_roi", model="Meridian") in text for text in shown)
+
+
+def _row(root: Path, forecast: Benchmark) -> dict:
+    """Meridian's row on the dashboard's Other evidence tab."""
+    page = dashboard.build_payload(ModelSet({"meridian": _meridian(root)}, {"arima": forecast}))
+    return page["evidence"]["benchmarks"][0]["models"]["meridian"]
+
+
+def test_the_dashboard_gives_the_refusal_in_plain_words(node, f_copy):
+    """One copy checks out, but the forecast read another file; the other
+    copy's note can't be read. The Other evidence tab has one sentence for
+    both. This page compares no models, since their files differ too."""
+    shutil.copytree(f_copy / "meridian_fit", f_copy / "unread")
+    next((f_copy / "unread").glob("data_derivation_*.json")).write_text("{", encoding="utf-8")
+    page, details = _site(f_copy, {"checked": "meridian_fit", "unread": "unread"}, _other_file(f_copy))
+    assert {"other.csv", "46830dec86b9", "data_derivation_2026-12-23.json"} < details
+    _nothing_of(details, page)
+    for lang in i18n.LANGUAGES:
+        tabs = read_page(node, page, f"?lang={lang}")["tabs"]
+        assert "compare" not in tabs
+        with i18n.use(lang):
+            for name in ("Checked", "Unread"):
+                assert _as_read("dash.bench_other_files", model=name) in tabs["evidence"]["visible"]
+
+
+def test_the_dashboard_keeps_every_other_reading_of_the_forecast(f_copy):
+    """Only a refusal about the data has a sentence of its own there. A
+    forecast that doesn't say which file it read isn't one."""
+    forecast, copy = _forecast(f_copy / "weekly.csv"), f_copy / "meridian_weekly.csv"
+    copy.write_bytes(derived_data.rebuild((f_copy / "weekly.csv").read_bytes(), POPULATION))
+    for same in (forecast, _forecast(copy), replace(forecast, data_fingerprint=None)):
+        assert _row(f_copy, same)["text"].startswith("Meridian predicts held-out weeks 84% more accurately than")
+    later = replace(forecast, holdout_window={"dates": [["2026-01-05", "2026-03-23"]]})
+    assert _row(f_copy, later)["text"].startswith("Meridian held out different weeks from the benchmark (")

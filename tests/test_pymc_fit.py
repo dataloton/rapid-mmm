@@ -9,6 +9,7 @@ model; the point is that every piece runs and agrees.
     pytest -m pymc
 """
 
+import json
 
 import pytest
 
@@ -19,7 +20,7 @@ from rapid_mmm import pymc_export as px  # noqa: E402
 from rapid_mmm.export_common import write_export  # noqa: E402
 from rapid_mmm.results import MMMResults  # noqa: E402
 
-from fit_data import CHANNELS, config_for, write_weekly_csv  # noqa: E402
+from fit_data import CHANNELS, config_for, perturb_holdout, write_weekly_csv  # noqa: E402
 
 pytestmark = pytest.mark.pymc
 
@@ -46,7 +47,63 @@ def test_export_loads_and_has_draws(fitted):
     assert r.n_draws == 40
     assert r.engine.startswith("PyMC-Marketing")
     assert r.period == "2025-01-06/2025-12-29"  # all weeks, not just training
+    assert r.notes["plan_options"] == {"adstock": "geometric", "saturation": "logistic", "geo_pooling": False,
+                                       "effect_prior": "default", "excluded_geo_weeks": [], "event_geo_weeks": []}
     assert export["model_info"]["regions"] == ["east", "west"]      # the model's own (issue 109)
+
+
+def test_the_prior_returns_add_up_to_what_media_brings(fitted):
+    """The check on starting assumptions adds up each channel's return times
+    its spend (issue 171): on the same prior draws, that is the model's own
+    total for media. With a log link it isn't, so the export says which."""
+    import pymc as pm
+
+    mmm, export, _ = fitted
+    names = [n for n in mmm.idata.posterior.data_vars if n in mmm.model.named_vars]
+    with mmm.model:
+        prior = pm.sample_prior_predictive(draws=30, var_names=names, random_seed=0).prior.to_dataset()
+        total = pm.compute_deterministics(prior, var_names=["total_media_contribution_original_scale"],
+                                          merge_dataset=False, progressbar=False)
+    own = total["total_media_contribution_original_scale"].stack(sample=("chain", "draw"))
+    own = own.sum([d for d in own.dims if d != "sample"]).values
+    block, spend = px.prior_roi(mmm, 30, 0), mmm.idata["fit_data"].to_dataset()
+    added = sum(np.asarray(draws) * float(spend[c].sum()) for c, draws in block["channels"].items())
+    assert added == pytest.approx(own, rel=1e-6)
+    assert "link" not in block and "link" not in export["model_info"]["prior_roi"]
+
+
+def test_a_log_link_is_recorded_with_the_prior_returns(fitted, monkeypatch):
+    mmm, _, _ = fitted
+    monkeypatch.setattr(px, "_roi_on", lambda mmm, group, channels: {c: [1.0] for c in channels})
+    monkeypatch.setattr(mmm, "link", type(mmm.link)("log"))
+    assert px.prior_roi(mmm, 5)["link"] == "log"
+
+
+def test_a_saved_model_knows_its_own_config(tmp_path):
+    """Fitted, saved and loaded again: a changed setting is noticed, so that
+    the model is checked on the priors it was fitted with (issue 171)."""
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    for key in ("holdout", "calibration"):
+        config.pop(key)
+    config["model_spec"] = {**config["model_spec"], "geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}
+    left_out, event = [["east", "2025-03-03"]], [["west", "2025-06-02"]]
+    config |= {"exclude_geo_weeks": left_out, "event_geo_weeks": event}
+    mmm = px.load_model(px.save_model(px.fit(config), tmp_path))
+    weeks = {"excluded_geo_weeks": left_out, "event_geo_weeks": event}          # it says so itself (issue 145)
+    export = px.extract(mmm, n_draws=5, multipliers=(1.0,), include_health=False, include_prior=False)
+    assert px.own_weeks(mmm) == weeks
+    assert export["model_info"]["notes"]["plan_options"] == {**px.plan_options(mmm), **weeks}
+    assert px._config_kind(mmm) and px.ATTR_SAMPLER in mmm.idata.attrs
+    assert px._is_its_config(mmm, config)
+    for change in ({"effect_prior": "default"}, {"roi_prior_sigma": 0.5}, {"geo_pooling": {"sd": 0.5}}, {"l_max": 3}):
+        assert not px._is_its_config(mmm, {**config, "model_spec": {**config["model_spec"], **change}}), change
+    at_the_fit = px.prior_check_report(config)
+    assert px.prior_check_report(config, mmm) == at_the_fit        # the same file, digit for digit
+    perturb_holdout(tmp_path / "weekly.csv", "2025-01-06")         # every week's revenue, in the file alone
+    assert px._is_its_config(mmm, config) and px.prior_check_report(config, mmm) == at_the_fit
+    tops = [r["gate"]["media_share"]["ci"][1] for r in (px.prior_check_report(config), at_the_fit)]
+    assert tops[0] < 0.9 * tops[1]
 
 
 def test_health_is_exported_with_holdout(fitted):
@@ -136,7 +193,6 @@ def test_no_holdout_leakage(tmp_path, pooling):
     the per-geo scales would show."""
     import json as _json
 
-    from fit_data import perturb_holdout
 
     preds = []
     for name, perturb in (("a", False), ("b", True)):
@@ -204,7 +260,7 @@ def test_geo_pooling_scales_each_geo_by_its_training_maximum(tmp_path):
 
     start = write_weekly_csv(tmp_path / "weekly.csv")
     config = config_for(tmp_path / "weekly.csv", start)
-    config["model_spec"]["geo_pooling"] = {"sd": 0.2}
+    config["model_spec"] |= {"geo_pooling": {"sd": 0.2}, "intercept_prior": {"mu": 0.5, "sigma": 0.5}}
     df, channels = px._read_frame(config)
     hold = config["holdout"]["dates"][0][0]
     train = df[df["week"] < pd.Timestamp(hold)]
@@ -216,7 +272,86 @@ def test_geo_pooling_scales_each_geo_by_its_training_maximum(tmp_path):
     assert got.to_dict() == pytest.approx(want.to_dict())
     dims = m.model.named_vars_to_dims
     assert dims["saturation_lam"] == ("channel",) and dims["adstock_alpha"] == ("channel",)
-    assert dims["saturation_beta"] == ("region", "channel")
+    assert dims["saturation_beta"] == ("region", "channel") and dims["intercept_contribution"] == ("region",)
     assert "saturation_beta_raw_sigma" in m.model.named_vars
-    with pytest.raises(ValueError, match="geo_column"):
-        px._build({**config, "geo_column": None}, channels)
+
+
+def _read(path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def national(tmp_path_factory):
+    """rapid-mmm-fit-pymc on one series, with what init writes (issue 175): the
+    pooling needs a region, and the data have none. With a test of each kind.
+    Returns the folder of the fit's files."""
+    import pandas as pd
+
+    from rapid_mmm.priors import RECOMMENDED
+    tmp = tmp_path_factory.mktemp("national")
+    config = config_for(tmp / "weekly.csv", write_weekly_csv(tmp / "regions.csv"))
+    del config["geo_column"], config["calibration"][0]["geo"]
+    rows = pd.read_csv(tmp / "regions.csv").groupby("week", as_index=False).agg(
+        {"price_index": "mean", "revenue": "sum", **{f"{c}_spend": "sum" for c in CHANNELS}})
+    rows.to_csv(tmp / "weekly.csv", index=False)
+    config["model_spec"] |= RECOMMENDED["pymc"] | {"intercept_prior": {"mu": 0.5, "sigma": 0.5}}
+    config["roas_calibration"] = [{"channel": "social", "roas": 1.5, "sigma": 0.4, "experiment": "t2", "revision": 1}]
+    config["experiment_calibration"] = [
+        {"channel": "tv", "start_date": "2025-04-07", "weeks": 4, "measured_weeks": 6, "experiment": "t3",
+         "delta_x": {"east": -3000, "west": -2000}, "lift": -20000, "sigma": 5000}]
+    (tmp / "fit.json").write_text(json.dumps(config), encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("MMM_RUNS", "off")
+        px.main_fit(["--config", str(tmp / "fit.json"), "--out", str(tmp / "pymc"), "--currency", "USD", "--draws", "40"])
+    return tmp
+
+
+def test_a_national_model_that_pools_stays_national(national):
+    """Nothing but the saved model knows of the region its fit added."""
+    out = national / "pymc"
+    assert px.load_model(out / "pymc_model.nc").dims == (px.ONE_REGION,)
+    assert [p.name for p in out.rglob("*") if p.is_file() and px.ONE_REGION.encode() in p.read_bytes()] == ["pymc_model.nc"]
+    info = _read(out / "model_info.json")
+    assert "regions" not in info and "geo_pooling" not in info["notes"]
+    assert info["notes"]["plan_options"] == {"adstock": "geometric", "saturation": "logistic", "geo_pooling": True,
+                                             "effect_prior": "roi", "excluded_geo_weeks": [], "event_geo_weeks": []}
+    assert {k: set(v) for k, v in info["health"]["fit"].items()} == {"national": {"all", "train", "test"}}
+    assert set(info["carryover"]) == set(CHANNELS) and all("varies_by" not in c for c in info["carryover"].values())
+
+
+def test_a_national_model_that_pools_takes_every_kind_of_test(national):
+    """A test in the model names the regions it ran in: their changes add up."""
+    import pymc as pm
+
+    cal = _read(national / "pymc" / "model_info.json")["calibration"]
+    assert "geo" not in cal["channels"]["search"][0] and "geo" not in cal["roas"]["channels"]["social"][0]
+    (row,) = cal["experiments"]
+    assert row["delta_x"] == {"east": -3000, "west": -2000}
+    mmm = px.load_model(national / "pymc" / "pymc_model.nc")
+    assert {"lift_measurements", "experiment_0"} <= set(mmm.idata["observed_data"].to_dataset())
+    assert any(name.startswith("cpt_calibration") for name in mmm.model.named_vars)
+    # What the fit expects of it: 5,000 less a week, however it is split.
+    names = px.add_experiment_likelihoods(mmm, [row, {**row, "delta_x": {"both": -5000}}], observe=False, prefix="again")
+    with mmm.model:
+        got = pm.compute_deterministics(mmm.idata["posterior"].to_dataset(), var_names=names, merge_dataset=False,
+                                        progressbar=False)
+    split, whole = (got[n].values for n in names)
+    assert split == pytest.approx(whole) and (split < 0).all()
+
+
+def test_a_national_model_that_pools_is_checked_on_its_config(national, monkeypatch, capsys):
+    """The fit's own file, one exported again with the config and one without."""
+    monkeypatch.setenv("MMM_RUNS", "off")
+    out, model = national / "pymc", str(national / "pymc" / "pymc_model.nc")
+    first = _read(out / "prior_check.json")
+    assert "method" not in first and first["prior_predictive_trial"]["regions"] == 1
+    assert first["prior_predictive_trial"]["result"] in ("pass", "fail")
+    # The model started from what the check read in the config: its own prior draws say the same.
+    drawn = px.check_from_export(out)["gate"]["media_share"]["median"]
+    assert drawn == pytest.approx(first["gate"]["media_share"]["median"], rel=0.25)
+    for more in (["--config", str(national / "fit.json")], []):
+        px.main_export(["--model", model, "--out", str(out), "--currency", "USD", "--draws", "40", *more])
+        said = capsys.readouterr().out
+        assert "doesn't describe the saved model" not in said and "weren't checked" not in said
+        again = _read(out / "prior_check.json")
+        assert again["gate"] == first["gate"] and px.ONE_REGION not in (out / "model_info.json").read_text(encoding="utf-8")

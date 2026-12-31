@@ -1,0 +1,7137 @@
+{
+ "168": [
+  {
+   "what": "a checked copy doesn't count as its source",
+   "file": "evidence.py",
+   "old": "if d is not None and getattr(d, \"source\", None):",
+   "new": "if False:",
+   "nearest": [
+    "test_derived_data|copy_that_checks_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a copy that can't be confirmed counts as its source",
+   "file": "evidence.py",
+   "old": "    if d is not None and getattr(d, \"source\", None):\n        return d.source\n",
+   "new": "    if d is not None:\n        return d.source or d.derived_from\n",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "only the file a model read is compared",
+   "file": "evidence.py",
+   "old": "for file in (mmm.data_fingerprint, same_data_fingerprint(mmm)))",
+   "new": "for file in (mmm.data_fingerprint,))",
+   "nearest": [
+    "test_derived_data|copy_that_checks_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "only its source is compared",
+   "file": "evidence.py",
+   "old": "for file in (mmm.data_fingerprint, same_data_fingerprint(mmm)))",
+   "new": "for file in (same_data_fingerprint(mmm),))",
+   "nearest": [
+    "test_derived_data|copy_itself"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "one file that differs is enough to refuse",
+   "file": "evidence.py",
+   "old": "return all(fingerprints_differ(file, bench.data_fingerprint)",
+   "new": "return any(fingerprints_differ(file, bench.data_fingerprint)",
+   "nearest": [
+    "test_derived_data|copy_that_checks_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "another file is compared",
+   "file": "evidence.py",
+   "old": "if read_other_data(mmm, bench):",
+   "new": "if False:",
+   "nearest": [
+    "test_derived_data|another_file"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a copy that can't be confirmed is called different data",
+   "file": "evidence.py",
+   "old": "if getattr(d, \"problem\", None):",
+   "new": "if False:",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a checked copy beside a forecast of another file ends in an error",
+   "file": "evidence.py",
+   "old": "if getattr(d, \"problem\", None):",
+   "new": "if d is not None:",
+   "nearest": [
+    "test_derived_data|another_file"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the source's folder is shown",
+   "file": "evidence.py",
+   "old": "why = d.problem.replace(str(d.derived_from.get(\"path\")), str(d.derived_from.get(\"file\")))",
+   "new": "why = d.problem",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the reason isn't given",
+   "file": "evidence.py",
+   "old": "f\"that they hold the same data: {why}. So their holdout errors aren't comparable.\")",
+   "new": "\"that they hold the same data. So their holdout errors aren't comparable.\")",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a step that can't be run is told in three parts",
+   "file": "derived_data.py",
+   "old": "why = str(getattr(exc, \"what\", exc)).rstrip(\".\")",
+   "new": "why = str(exc).rstrip(\".\")",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a full stop stays inside the brackets",
+   "file": "derived_data.py",
+   "old": "why = str(getattr(exc, \"what\", exc)).rstrip(\".\")",
+   "new": "why = str(getattr(exc, \"what\", exc))",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a comparison is no longer refused",
+   "file": "evidence.py",
+   "old": "out.update(comparable=False, verdict=\"not comparable\", text=_different_data(name, mmm, bench))\n        return out",
+   "new": "out.update(text=_different_data(name, mmm, bench))",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the dashboard shows the tools' sentence",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if False:",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the dashboard has one sentence for every reading",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if True:",
+   "nearest": [
+    "test_derived_data|every_other_reading"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "only a copy that can't be confirmed gets the plain sentence",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if getattr(r.data_derivation, \"problem\", None):",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "every refusal gets the plain sentence",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if not media_adds(m, r, b)[\"comparable\"]:",
+   "nearest": [
+    "test_derived_data|every_other_reading"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the export's name stands in the plain sentence",
+   "file": "dashboard.py",
+   "old": "said[media_adds(m, r, b)[\"text\"]] = t(\"dash.bench_other_files\", model=name)",
+   "new": "said[media_adds(m, r, b)[\"text\"]] = t(\"dash.bench_other_files\", model=m)",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the reason follows the plain sentence",
+   "file": "dashboard.py",
+   "old": "said[media_adds(m, r, b)[\"text\"]] = t(\"dash.bench_other_files\", model=name)",
+   "new": "said[media_adds(m, r, b)[\"text\"]] = media_adds(m, r, b)[\"text\"] + t(\"dash.bench_other_files\", model=name)",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the plain sentence is also the tools'",
+   "file": "evidence.py",
+   "old": "text=_different_data(name, mmm, bench))",
+   "new": "text=\"The two read different files.\")",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a note that can't be opened is given with its folder",
+   "file": "derived_data.py",
+   "old": "why = getattr(exc, \"strerror\", None) or exc",
+   "new": "why = exc",
+   "nearest": [
+    "test_derived_data|doesnt_check_out"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the dashboard looks only at the checked source",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if b.data_fingerprint and (getattr(r.data_derivation, \"source\", None) or r.data_fingerprint)[\"sha256\"] != b.data_fingerprint[\"sha256\"]:",
+   "nearest": [
+    "test_derived_data|every_other_reading"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a forecast that doesn't name its file counts as another file",
+   "file": "dashboard.py",
+   "old": "if read_other_data(r, b):",
+   "new": "if not b.data_fingerprint or read_other_data(r, b):",
+   "nearest": [
+    "test_derived_data|every_other_reading"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the comparison in the page's data keeps the details",
+   "file": "dashboard.py",
+   "old": "\"compare\": reworded(comparison, plain),",
+   "new": "\"compare\": comparison,",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a model's health in the page's data keeps them",
+   "file": "dashboard.py",
+   "old": "reworded(ms.model_health(name), plain)",
+   "new": "ms.model_health(name)",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a region's health in the page's data keeps them",
+   "file": "dashboard.py",
+   "old": "reworded(ms.model_health(m), plain)",
+   "new": "ms.model_health(m)",
+   "nearest": [
+    "test_derived_data|plain_words"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the tab shows the tools' lines",
+   "file": "dashboard.py",
+   "old": "notes.get(w) or say(w, payload[\"labels\"], region)",
+   "new": "say(w, payload[\"labels\"], region)",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the tab's sentences stay in English",
+   "file": "dashboard.py",
+   "old": "notes = plain_data_notes(ms, ml)",
+   "new": "notes = plain",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a copy that can't be confirmed is called checked",
+   "file": "dashboard.py",
+   "old": "t(\"diverge.data_rebuilt\" if r.data_derivation.source else \"diverge.data_unconfirmed\", model=name)",
+   "new": "t(\"diverge.data_rebuilt\", model=name)",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a checked copy is called unconfirmed",
+   "file": "dashboard.py",
+   "old": "t(\"diverge.data_rebuilt\" if r.data_derivation.source else \"diverge.data_unconfirmed\", model=name)",
+   "new": "t(\"diverge.data_unconfirmed\", model=name)",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "lists in the page's data aren't searched",
+   "file": "dashboard.py",
+   "old": "return [reworded(v, said) for v in value]",
+   "new": "return value",
+   "nearest": [
+    "test_derived_data|before_you_compare"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a prepared file's note stays the tool's",
+   "file": "dashboard.py",
+   "old": "if m in apart: ",
+   "new": "if False: ",
+   "nearest": [
+    "test_derived_data|prepared_data"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "a prepared file's note doesn't say that the model is left out",
+   "file": "dashboard.py",
+   "old": "changes=changes), t(\"reason.other_data\"))",
+   "new": "changes=changes))",
+   "nearest": [
+    "test_derived_data|prepared_data"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the changes aren't marked as the analyst's own words",
+   "file": "dashboard.py",
+   "old": "t(\"dash.own_words\", text=seq(*r.data_preprocessing.changes, sep=formats()[\"clause_break\"]))",
+   "new": "seq(*r.data_preprocessing.changes, sep=formats()[\"clause_break\"])",
+   "nearest": [
+    "test_derived_data|prepared_data"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  },
+  {
+   "what": "the tab goes through every model on the page",
+   "file": "dashboard_assets/app.js",
+   "old": "var compared = c.models.map(function (m) { return m.model; });",
+   "new": "var compared = MODELS;",
+   "nearest": [
+    "test_derived_data|prepared_data"
+   ],
+   "then": [
+    "test_derived_data"
+   ]
+  }
+ ],
+ "171": [
+  {
+   "what": "a channel is left out of the sum",
+   "file": "priors.py",
+   "old": "for c, s in spent.items()) / outcome",
+   "new": "for c, s in list(spent.items())[:-1]) / outcome",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "each channel's draws are sorted",
+   "file": "priors.py",
+   "old": "draws = {c: np.asarray(roi[c], float) for c in spent}",
+   "new": "draws = {c: np.sort(np.asarray(roi[c], float)) for c in spent}",
+   "nearest": [
+    "test_prior_check_export|same_draw"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the returns aren't multiplied by the spend",
+   "file": "priors.py",
+   "old": "share = sum(draws[c] * s for c, s in spent.items()) / outcome",
+   "new": "share = sum(draws[c] for c in spent) / outcome",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "the lower limit isn't read",
+   "file": "priors.py",
+   "old": "bool(lo <= s[\"ci\"][0] and s[\"ci\"][1] <= hi)",
+   "new": "bool(s[\"ci\"][1] <= hi)",
+   "nearest": [
+    "test_prior_check_export|the_limits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the upper limit isn't read",
+   "file": "priors.py",
+   "old": "bool(lo <= s[\"ci\"][0] and s[\"ci\"][1] <= hi)",
+   "new": "bool(lo <= s[\"ci\"][0])",
+   "nearest": [
+    "test_prior_check_export|the_limits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a channel that never spent needs draws",
+   "file": "priors.py",
+   "old": "for c, s in spend.items() if float(s) > 0}",
+   "new": "for c, s in spend.items()}",
+   "nearest": [
+    "test_prior_check_export|never_spent"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a channel without draws is skipped in silence",
+   "file": "priors.py",
+   "old": "    if without:\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "no draws at all isn't said on its own",
+   "file": "priors.py",
+   "old": "if len(without) == len(spent):",
+   "new": "if not spent:",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "nothing spent isn't refused",
+   "file": "priors.py",
+   "old": "if len(without) == len(spent):",
+   "new": "if spent and len(without) == len(spent):",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "different numbers of draws aren't refused",
+   "file": "priors.py",
+   "old": "if len({len(roi[c]) for c in spent}) > 1:",
+   "new": "if False:",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a draw that isn't a number goes through",
+   "file": "priors.py",
+   "old": "    if broken:\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an outcome of zero goes through",
+   "file": "priors.py",
+   "old": "if not (math.isfinite(outcome) and outcome > 0):",
+   "new": "if False:",
+   "nearest": [
+    "test_prior_check_export|without_usable"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the file doesn't say which way it was",
+   "file": "priors.py",
+   "old": "        \"method\": \"prior draws\",\n",
+   "new": "",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "the file doesn't say which period",
+   "file": "priors.py",
+   "old": "f\"({period.replace('/', ' to ')}).\"),",
+   "new": "\".\"),",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "the per-channel returns aren't written",
+   "file": "priors.py",
+   "old": "{\"by_channel\": {c: summarise(v) for c, v in draws.items()},",
+   "new": "{\"by_channel\": {},",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "weibull adstock counts as rebuilt from the config",
+   "file": "pymc_export.py",
+   "old": "spec.get(\"adstock\", \"geometric\") == \"geometric\"\n",
+   "new": "True\n",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "hill saturation counts as rebuilt from the config",
+   "file": "pymc_export.py",
+   "old": "            and spec.get(\"saturation\", \"logistic\") == \"logistic\")",
+   "new": "            and True)",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "a model that doesn't pool counts as rebuilt from the config",
+   "file": "pymc_export.py",
+   "old": "(spec.get(\"geo_pooling\") is not None and",
+   "new": "(True and",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "a fit never uses the draws",
+   "file": "pymc_export.py",
+   "old": "report = prior_check_report(config, mmm) if config_gives_priors(config) else check_from_export(out)",
+   "new": "report = prior_check_report(config, mmm)",
+   "nearest": [
+    "test_prior_check_export"
+   ],
+   "then": []
+  },
+  {
+   "what": "a fit always uses the draws",
+   "file": "pymc_export.py",
+   "old": "report = prior_check_report(config, mmm) if config_gives_priors(config) else check_from_export(out)",
+   "new": "report = check_from_export(out)",
+   "nearest": [
+    "test_prior_check_export",
+    "test_prior_sales"
+   ],
+   "then": []
+  },
+  {
+   "what": "a re-export without a config checks nothing",
+   "file": "pymc_export.py",
+   "old": "elif cfg is None and _config_kind(mmm) and ATTR_SAMPLER in mmm.idata.attrs:",
+   "new": "elif cfg is None:",
+   "nearest": [
+    "test_prior_check_export|a_reexport"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a saved model that doesn't pool asks for its config",
+   "file": "pymc_export.py",
+   "old": "return (_pooled(mmm) and type(mmm.adstock)",
+   "new": "return (type(mmm.adstock)",
+   "nearest": [
+    "test_prior_check_export|agree_on_how"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a saved hill model asks for its config",
+   "file": "pymc_export.py",
+   "old": "            and type(mmm.saturation).__name__ == \"LogisticSaturation\")",
+   "new": "            and True)",
+   "nearest": [
+    "test_prior_check_export|agree_on_how"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a saved weibull model asks for its config",
+   "file": "pymc_export.py",
+   "old": "(_pooled(mmm) and type(mmm.adstock).__name__ == \"GeometricAdstock\"\n            and",
+   "new": "(_pooled(mmm) and",
+   "nearest": [
+    "test_prior_check_export|agree_on_how"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "prior_gate lets a model through that it can't read",
+   "file": "pymc_export.py",
+   "old": "    if not config_gives_priors(config):\n        raise UserValueError(",
+   "new": "    if False:\n        raise UserValueError(",
+   "nearest": [
+    "test_prior_check_export|prior_gate_still"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the median is judged and not the interval",
+   "file": "priors.py",
+   "old": "bool(lo <= s[\"ci\"][0] and s[\"ci\"][1] <= hi)",
+   "new": "bool(lo <= s[\"median\"] <= hi)",
+   "nearest": [
+    "test_prior_check_export|the_limits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "returns under a log link are added up",
+   "file": "pymc_export.py",
+   "old": "if prior.get(\"link\", \"identity\") != \"identity\":",
+   "new": "if False:",
+   "nearest": [
+    "test_prior_check_export|dont_add_up"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an export without a total outcome stops the command",
+   "file": "pymc_export.py",
+   "old": "float(info.get(\"total_outcome\") or 0)",
+   "new": "float(info[\"total_outcome\"])",
+   "nearest": [
+    "test_stale_exports|stopped_before"
+   ],
+   "then": [
+    "test_stale_exports"
+   ]
+  },
+  {
+   "what": "the export doesn't record a log link",
+   "file": "pymc_export.py",
+   "old": "**({} if link == \"identity\" else {\"link\": link}),",
+   "new": "",
+   "nearest": [
+    "test_pymc_fit|log_link"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "every export records its link",
+   "file": "pymc_export.py",
+   "old": "**({} if link == \"identity\" else {\"link\": link}),",
+   "new": "\"link\": link,",
+   "nearest": [
+    "test_pymc_fit|add_up"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "with its own config, the same fit's older file is kept",
+   "file": "pymc_export.py",
+   "old": "elif kept_check is not None and not its_own:",
+   "new": "elif kept_check is not None:",
+   "nearest": [
+    "test_prior_check_export|a_reexport"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the fit's own file is replaced under another config",
+   "file": "pymc_export.py",
+   "old": "elif kept_check is not None and not its_own:",
+   "new": "elif cfg is None and kept_check is not None:",
+   "nearest": [
+    "test_prior_check_export|doesnt_replace"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "nobody hears that an older file goes",
+   "file": "pymc_export.py",
+   "old": "report = check_from_export(args.out, gone)",
+   "new": "report = check_from_export(args.out)",
+   "nearest": [
+    "test_prior_check_export|older_file_goes"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a pooled model gets a second answer",
+   "file": "pymc_export.py",
+   "old": "elif cfg is None and _config_kind(mmm) and ATTR_SAMPLER in mmm.idata.attrs:",
+   "new": "elif False:",
+   "nearest": [
+    "test_prior_check_export|without_its_config"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "someone's own pooled model is asked for a config",
+   "file": "pymc_export.py",
+   "old": " and ATTR_SAMPLER in mmm.idata.attrs:",
+   "new": ":",
+   "nearest": [
+    "test_prior_check_export|without_its_config"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the config decides, not the saved model",
+   "file": "pymc_export.py",
+   "old": "its_own = cfg is not None and _is_its_config(mmm, cfg)",
+   "new": "its_own = cfg is not None",
+   "nearest": [
+    "test_prior_check_export|changed_since"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the outcome isn't compared",
+   "file": "pymc_export.py",
+   "old": "if (config.get(\"target_column\", \"y\") != mmm.target_column\n            or set(",
+   "new": "if (set(",
+   "nearest": [
+    "test_prior_check_export|channel_or_outcome"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the channels aren't compared",
+   "file": "pymc_export.py",
+   "old": "\n            or set(config[\"channel_columns\"].values()) != set(mmm.channel_columns)):",
+   "new": "):",
+   "nearest": [
+    "test_prior_check_export|channel_or_outcome"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the channels' order counts as a change",
+   "file": "pymc_export.py",
+   "old": "set(config[\"channel_columns\"].values()) != set(mmm.channel_columns)",
+   "new": "list(config[\"channel_columns\"].values()) != list(mmm.channel_columns)",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a config that gives no model stops the export",
+   "file": "pymc_export.py",
+   "old": "    except Exception:                      # it gives no model at all\n",
+   "new": "    except UserValueError:\n",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the adstock isn't compared",
+   "file": "pymc_export.py",
+   "old": "((mmm.adstock, given.adstock), (mmm.saturation, given.saturation))",
+   "new": "((mmm.saturation, given.saturation),)",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the saturation isn't compared",
+   "file": "pymc_export.py",
+   "old": "((mmm.adstock, given.adstock), (mmm.saturation, given.saturation))",
+   "new": "((mmm.adstock, given.adstock),)",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "another kind of curve isn't noticed",
+   "file": "pymc_export.py",
+   "old": "type(a) is type(b) and _alike(a.to_dict(), b.to_dict())",
+   "new": "_alike(a.to_dict(), b.to_dict())",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a curve's settings aren't compared",
+   "file": "pymc_export.py",
+   "old": "type(a) is type(b) and _alike(a.to_dict(), b.to_dict())",
+   "new": "type(a) is type(b)",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "another computer's rounding counts as a change",
+   "file": "pymc_export.py",
+   "old": "math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9)",
+   "new": "a == b",
+   "nearest": [
+    "test_prior_check_export|last_digits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a prior 1% away counts as the same",
+   "file": "pymc_export.py",
+   "old": "rel_tol=1e-6",
+   "new": "rel_tol=1e-2",
+   "nearest": [
+    "test_prior_check_export|last_digits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a small number counts as zero",
+   "file": "pymc_export.py",
+   "old": "abs_tol=1e-9",
+   "new": "abs_tol=1e-2",
+   "nearest": [
+    "test_prior_check_export|last_digits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a setting that only one of them has isn't noticed",
+   "file": "pymc_export.py",
+   "old": "a.keys() == b.keys() and all(_alike(a[k], b[k]) for k in a)",
+   "new": "all(_alike(a[k], b[k]) for k in a if k in b)",
+   "nearest": [
+    "test_prior_check_export|last_digits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a shorter list of centres isn't noticed",
+   "file": "pymc_export.py",
+   "old": "len(a) == len(b) and all(map(_alike, a, b))",
+   "new": "all(map(_alike, a, b))",
+   "nearest": [
+    "test_prior_check_export|last_digits"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the config's way is tried on a model it can't read",
+   "file": "pymc_export.py",
+   "old": "from_config = its_own and config_gives_priors(cfg)",
+   "new": "from_config = its_own",
+   "nearest": [
+    "test_prior_check_export|a_reexport"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "nobody hears that the config isn't the model's",
+   "file": "pymc_export.py",
+   "old": "        if cfg is not None and not its_own:\n            print(",
+   "new": "        if False:\n            print(",
+   "nearest": [
+    "test_prior_check_export|changed_since"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the model's own config is said not to be",
+   "file": "pymc_export.py",
+   "old": "        if cfg is not None and not its_own:\n            print(",
+   "new": "        if cfg is not None:\n            print(",
+   "nearest": [
+    "test_prior_check_export|a_reexport"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the trial is simulated from another model's config",
+   "file": "pymc_export.py",
+   "old": "    if its_own:                            # the trial",
+   "new": "    if cfg is not None:                    # the trial",
+   "nearest": [
+    "test_prior_check_export|changed_since"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a re-export records no trial",
+   "file": "pymc_export.py",
+   "old": "    if its_own:                            # the trial",
+   "new": "    if False:                              # the trial",
+   "nearest": [
+    "test_prior_check_export|a_reexport"
+   ],
+   "then": [
+    "test_prior_check_export",
+    "test_prior_sales"
+   ]
+  },
+  {
+   "what": "the data file isn't read before anything is written",
+   "file": "pymc_export.py",
+   "old": "        _read_frame(cfg)                       # its data file has to be there: before anything is written\n",
+   "new": "",
+   "nearest": [
+    "test_stale_exports|cant_be_read"
+   ],
+   "then": [
+    "test_stale_exports"
+   ]
+  },
+  {
+   "what": "the config is compared on the data file",
+   "file": "pymc_export.py",
+   "old": "    rows, channels = _rows(config, mmm)\n    config, rows = one_region(config, rows)\n    try:",
+   "new": "    rows, channels = _rows(config)\n    config, rows = one_region(config, rows)\n    try:",
+   "nearest": [
+    "test_prior_check_export|data_file_changed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the check is worked out on the data file",
+   "file": "pymc_export.py",
+   "old": "report = _beside_recommended(prior_check_report(cfg, mmm), cfg, mmm) if from_config",
+   "new": "report = _beside_recommended(prior_check_report(cfg), cfg, mmm) if from_config",
+   "nearest": [
+    "test_prior_check_export|data_file_changed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the trial reads the data file",
+   "file": "pymc_export.py",
+   "old": "    df, channels = _rows(config, mmm)\n    config, df = one_region(config, df)\n    return prior_sales(",
+   "new": "    df, channels = _rows(config)\n    config, df = one_region(config, df)\n    return prior_sales(",
+   "nearest": [
+    "test_prior_check_export|data_file_changed"
+   ],
+   "then": [
+    "test_prior_check_export",
+    "test_prior_sales"
+   ]
+  },
+  {
+   "what": "the export doesn't pass its model to the trial",
+   "file": "pymc_export.py",
+   "old": "_record_trial(cfg, args.out, mmm)",
+   "new": "_record_trial(cfg, args.out)",
+   "nearest": [
+    "test_prior_check_export|data_file_changed"
+   ],
+   "then": [
+    "test_prior_check_export",
+    "test_prior_sales"
+   ]
+  },
+  {
+   "what": "a renamed date column isn't followed",
+   "file": "pymc_export.py",
+   "old": "    if date != mmm.date_column:                # renamed",
+   "new": "    if False:                                  # renamed",
+   "nearest": [
+    "test_prior_check_export|another_date"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the channels come in the config's order",
+   "file": "pymc_export.py",
+   "old": "_fit_frame(mmm), list(mmm.channel_columns), config.get(",
+   "new": "_fit_frame(mmm), list(config[\"channel_columns\"].values()), config.get(",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the model's own data isn't given to the comparison",
+   "file": "pymc_export.py",
+   "old": "given = _build(config, channels, rows)",
+   "new": "given = _build(config, channels, None)",
+   "nearest": [
+    "test_prior_check_export|models_own"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a blank in the fit's data stays blank",
+   "file": "pymc_export.py",
+   "old": "return rows.fillna(dict.fromkeys([*channels, mmm.target_column], 0.0)), channels",
+   "new": "return rows, channels",
+   "nearest": [
+    "test_prior_check_export|hole"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "only a blank spend counts as zero",
+   "file": "pymc_export.py",
+   "old": "[*channels, mmm.target_column], 0.0",
+   "new": "[*channels], 0.0",
+   "nearest": [
+    "test_prior_check_export|hole"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "only a blank outcome counts as zero",
+   "file": "pymc_export.py",
+   "old": "[*channels, mmm.target_column], 0.0",
+   "new": "[mmm.target_column], 0.0",
+   "nearest": [
+    "test_prior_check_export|hole"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the file's other date column stays",
+   "file": "pymc_export.py",
+   "old": "rows.drop(columns=date, errors=\"ignore\").rename(",
+   "new": "rows.rename(",
+   "nearest": [
+    "test_prior_check_export|another_date"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the config's seed draws the check",
+   "file": "pymc_export.py",
+   "old": "\"seed\": _own_seed(mmm, sampling.get(\"seed\", 0))",
+   "new": "\"seed\": sampling.get(\"seed\", 0)",
+   "nearest": [
+    "test_prior_check_export|seed_changed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model that records no seed gets 0",
+   "file": "pymc_export.py",
+   "old": ".get(\"seed\", given)",
+   "new": ".get(\"seed\", 0)",
+   "nearest": [
+    "test_prior_check_export|seed_changed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a file without a number is kept",
+   "file": "pymc_export.py",
+   "old": "    if kept_check is not None and not _has_share(kept_check):\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_prior_check_export|without_a_number"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a file without a number is said to be another fit's",
+   "file": "pymc_export.py",
+   "old": "kept_check, why_gone = None, \"media's share in it isn't a number\"",
+   "new": "kept_check = None",
+   "nearest": [
+    "test_prior_check_export|without_a_number"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "one good end of the range is enough",
+   "file": "pymc_export.py",
+   "old": "return all(map(math.isfinite, ci))",
+   "new": "return any(map(math.isfinite, ci))",
+   "nearest": [
+    "test_prior_check_export|without_a_number"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a fit's check reads the data file again",
+   "file": "pymc_export.py",
+   "old": "write_prior_check(config, args.out, mmm)",
+   "new": "write_prior_check(config, args.out)",
+   "nearest": [
+    "test_prior_sales|trial_runs_after"
+   ],
+   "then": [
+    "test_prior_sales"
+   ]
+  },
+  {
+   "what": "a saved and loaded model isn't recognised",
+   "file": "pymc_export.py",
+   "old": "return all(type(a) is type(b) and",
+   "new": "return all(a is b and",
+   "nearest": [
+    "test_pymc_fit|knows_its_own"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  }
+ ],
+ "hb": [
+  {
+   "what": "a creative's spend counts as zero",
+   "file": "priors.py",
+   "old": "media_terms(np, data, q, p[\"creative_weight\"][i] if data[\"creatives\"] else None)",
+   "new": "media_terms(np, data, q, None)",
+   "nearest": [
+    "test_hb|splitting"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "a creative keeps no part of its attributes",
+   "file": "priors.py",
+   "old": "        if data[\"attr_columns\"]:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "a creative has no part of its own",
+   "file": "priors.py",
+   "old": "        if data[\"free_creatives\"]:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "a creative with too little spend has a part of its own too",
+   "file": "priors.py",
+   "old": "            own = [data[\"creatives\"].index(c) for c in data[\"free_creatives\"]]\n",
+   "new": "            own = list(range(len(data[\"creatives\"])))\n",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "a channel's weights don't average 1",
+   "file": "priors.py",
+   "old": "np.array([creative_weights(np, data, d) for d in delta])",
+   "new": "np.exp(delta)",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "a creative's own part is drawn twice as wide",
+   "file": "priors.py",
+   "old": "tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, 1)))",
+   "new": "tau = np.abs(rng.normal(0, 2 * CREATIVE_SD, size=(n, 1)))",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "an attribute's effect is drawn twice as wide",
+   "file": "priors.py",
+   "old": "rng.normal(0, ATTRIBUTE_SD, size=",
+   "new": "rng.normal(0, 2 * ATTRIBUTE_SD, size=",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "splitting a channel changes the other draws",
+   "file": "priors.py",
+   "old": "    rng = np.random.default_rng(seed)\n    C, G = ",
+   "new": "    rng = np.random.default_rng(seed + len(data.get(\"creatives\") or []))\n    C, G = ",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "the check gives every creative a weight of 1",
+   "file": "priors.py",
+   "old": "p[\"creative_weight\"][i] if data[\"creatives\"] else None",
+   "new": "np.ones(len(data[\"creatives\"])) if data[\"creatives\"] else None",
+   "nearest": [
+    "test_hb|own_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "the check uses the first draw's weights for every draw",
+   "file": "priors.py",
+   "old": "p[\"creative_weight\"][i] if data[\"creatives\"] else None",
+   "new": "p[\"creative_weight\"][0] if data[\"creatives\"] else None",
+   "nearest": [
+    "test_hb|own_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "the scale of the creatives' own parts is fixed",
+   "file": "priors.py",
+   "old": "tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, 1)))",
+   "new": "tau = np.full((n, 1), CREATIVE_SD)",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "every creative has a scale of its own",
+   "file": "priors.py",
+   "old": "tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, 1)))",
+   "new": "tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, len(own))))",
+   "nearest": [
+    "test_hb|creatives_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "creatives without their weights count as zero again",
+   "file": "hb_export.py",
+   "old": "raise InternalError(\"the model has creatives: pass their weights\")",
+   "new": "return data[\"plain\"]",
+   "nearest": [
+    "test_hb|without_their_weights"
+   ],
+   "then": [
+    "test_hb"
+   ]
+  },
+  {
+   "what": "the fit's own prior on an attribute changes and the check doesn't",
+   "file": "hb_export.py",
+   "old": "theta = pm.Normal(\"theta\", 0, ATTRIBUTE_SD, dims=\"attribute\")",
+   "new": "theta = pm.Normal(\"theta\", 0, 1.0, dims=\"attribute\")",
+   "nearest": [
+    "test_plan_changes|with_creatives"
+   ],
+   "then": []
+  },
+  {
+   "what": "the fit's own prior on a creative changes and the check doesn't",
+   "file": "hb_export.py",
+   "old": "tau = pm.HalfNormal(\"creative_sd\", CREATIVE_SD)",
+   "new": "tau = pm.HalfNormal(\"creative_sd\", 0.6)",
+   "nearest": [
+    "test_plan_changes|with_creatives"
+   ],
+   "then": []
+  }
+ ],
+ "175": [
+  {
+   "what": "hb's config has no setting",
+   "file": "priors.py",
+   "old": "RECOMMENDED = {\"hb\": {\"effect_prior\": \"roi\"}, \"pymc\": {\"geo_pooling\": {\"sd\": 0.2}, \"effect_prior\": \"roi\"}}",
+   "new": "RECOMMENDED = {\"pymc\": {\"geo_pooling\": {\"sd\": 0.2}, \"effect_prior\": \"roi\"}}",
+   "nearest": [
+    "test_cli_init|no_settings"
+   ],
+   "then": []
+  },
+  {
+   "what": "PyMC-Marketing's config has no setting",
+   "file": "priors.py",
+   "old": "RECOMMENDED = {\"hb\": {\"effect_prior\": \"roi\"}, \"pymc\": {\"geo_pooling\": {\"sd\": 0.2}, \"effect_prior\": \"roi\"}}",
+   "new": "RECOMMENDED = {\"hb\": {\"effect_prior\": \"roi\"}}",
+   "nearest": [
+    "test_cli_init|no_settings"
+   ],
+   "then": []
+  },
+  {
+   "what": "PyMC-Marketing's config pools and starts from its own default",
+   "file": "priors.py",
+   "old": "RECOMMENDED = {\"hb\": {\"effect_prior\": \"roi\"}, \"pymc\": {\"geo_pooling\": {\"sd\": 0.2}, \"effect_prior\": \"roi\"}}",
+   "new": "RECOMMENDED = {\"pymc\": {\"geo_pooling\": {\"sd\": 0.2}}, \"hb\": {\"effect_prior\": \"roi\"}}",
+   "nearest": [
+    "test_cli_init|no_settings"
+   ],
+   "then": []
+  },
+  {
+   "what": "PyMC-Marketing's config starts from the return and doesn't pool",
+   "file": "priors.py",
+   "old": "RECOMMENDED = {\"hb\": {\"effect_prior\": \"roi\"}, \"pymc\": {\"geo_pooling\": {\"sd\": 0.2}, \"effect_prior\": \"roi\"}}",
+   "new": "RECOMMENDED = {\"pymc\": {\"effect_prior\": \"roi\"}, \"hb\": {\"effect_prior\": \"roi\"}}",
+   "nearest": [
+    "test_cli_init|no_settings"
+   ],
+   "then": []
+  },
+  {
+   "what": "a count gets the settings too",
+   "file": "cli/init.py",
+   "old": "if outcomes.of_kpi_type(kpi_type) != \"count\":",
+   "new": "if True:",
+   "nearest": [
+    "test_cli_init|counts_things"
+   ],
+   "then": []
+  },
+  {
+   "what": "national data gets no setting",
+   "file": "cli/init.py",
+   "old": "if outcomes.of_kpi_type(kpi_type) != \"count\":",
+   "new": "if outcomes.of_kpi_type(kpi_type) != \"count\" and \"geo_column\" in shared:",
+   "nearest": [
+    "test_cli_init|national_data"
+   ],
+   "then": []
+  },
+  {
+   "what": "Robyn's config gets hb's setting",
+   "file": "cli/init.py",
+   "old": "configs |= {e: {**shared, \"model_spec\": spec} for e, spec in RECOMMENDED.items()}",
+   "new": "configs |= {e: {**shared, \"model_spec\": RECOMMENDED.get(e, RECOMMENDED[\"hb\"])} for e in (\"pymc\", \"robyn\", \"hb\")}",
+   "nearest": [
+    "test_cli_init|no_settings"
+   ],
+   "then": []
+  },
+  {
+   "what": "national data that pools gets no region",
+   "file": "pymc_export.py",
+   "old": ".get(\"geo_pooling\") is None:\n        return (config, *rows)",
+   "new": ".get(\"geo_pooling\") is None or True:\n        return (config, *rows)",
+   "nearest": [
+    "test_prior_check_export|only_national"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "national data that doesn't pool gets a region",
+   "file": "pymc_export.py",
+   "old": "    if config.get(\"geo_column\") or (config.get(\"model_spec\") or {}).get(\"geo_pooling\") is None:\n",
+   "new": "    if config.get(\"geo_column\"):\n",
+   "nearest": [
+    "test_prior_check_export|only_national"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "data by region loses its regions",
+   "file": "pymc_export.py",
+   "old": "    if config.get(\"geo_column\") or (config.get(\"model_spec\") or {}).get(\"geo_pooling\") is None:\n",
+   "new": "    if (config.get(\"model_spec\") or {}).get(\"geo_pooling\") is None:\n",
+   "nearest": [
+    "test_prior_check_export|only_national"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a fit without tests ends in an error",
+   "file": "pymc_export.py",
+   "old": "*(r if r is None else r.assign(",
+   "new": "*(r.assign(",
+   "nearest": [
+    "test_prior_check_export|only_national"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the region is added before the weeks left out are read",
+   "file": "pymc_export.py",
+   "old": "def fit(config: dict):\n",
+   "new": "def fit(config: dict):\n    config = one_region(config)[0]\n",
+   "nearest": [
+    "test_prior_check_export|weeks_left_out"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the fit adds no region",
+   "file": "pymc_export.py",
+   "old": "    config, df, lift, roas = one_region(config, df, lift, roas)\n",
+   "new": "",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "a lift test gets no region",
+   "file": "pymc_export.py",
+   "old": "config, df, lift, roas = one_region(config, df, lift, roas)",
+   "new": "config, df, roas = one_region(config, df, roas)",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "a test of the return gets no region",
+   "file": "pymc_export.py",
+   "old": "config, df, lift, roas = one_region(config, df, lift, roas)",
+   "new": "config, df, lift = one_region(config, df, lift)",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "a test in the model still names its regions",
+   "file": "pymc_export.py",
+   "old": "            if geo_dim == ONE_REGION:\n",
+   "new": "            if False:\n",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "only one region's change counts",
+   "file": "pymc_export.py",
+   "old": "{ONE_REGION: sum(t[\"delta_x\"].values())}",
+   "new": "{ONE_REGION: next(iter(t[\"delta_x\"].values()))}",
+   "nearest": [
+    "test_pymc_fit|every_kind_of_test"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the config is compared without the region",
+   "file": "pymc_export.py",
+   "old": "    rows, channels = _rows(config, mmm)\n    config, rows = one_region(config, rows)\n    try:",
+   "new": "    rows, channels = _rows(config, mmm)\n    try:",
+   "nearest": [
+    "test_pymc_fit|checked_on_its_config",
+    "test_prior_check_export|agree"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the trial is simulated without the region",
+   "file": "pymc_export.py",
+   "old": "    df, channels = _rows(config, mmm)\n    config, df = one_region(config, df)\n",
+   "new": "    df, channels = _rows(config, mmm)\n",
+   "nearest": [
+    "test_pymc_fit|checked_on_its_config"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the export lists the region",
+   "file": "pymc_export.py",
+   "old": "return () if dims == (ONE_REGION,) else dims",
+   "new": "return dims",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the fit is judged by region too",
+   "file": "pymc_export.py",
+   "old": "    if dims and tuple(dims) != (ONE_REGION,):\n",
+   "new": "    if dims:\n",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the export says that regions are pooled",
+   "file": "pymc_export.py",
+   "old": "if _pooled(mmm) and _region_dims(mmm) else {})",
+   "new": "if _pooled(mmm) else {})",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "a test's record names the region",
+   "file": "pymc_export.py",
+   "old": "            for d in _region_dims(mmm):\n                if d in r:",
+   "new": "            for d in _custom_dims(mmm):\n                if d in r:",
+   "nearest": [
+    "test_pymc_fit|every_kind_of_test",
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the intercept's setting needs a region column called geo",
+   "file": "pymc_export.py",
+   "old": "dims=config.get(\"geo_column\"))\n    adstock",
+   "new": "dims=\"geo\")\n    adstock",
+   "nearest": [
+    "test_pymc_fit|geo_pooling_scales"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "the export doesn't say what the fit started from",
+   "file": "pymc_export.py",
+   "old": "            **({\"plan_options\": plan} if (plan := {**(plan_options(mmm) or {}), **(own_weeks(mmm) or {})}) else {}),\n",
+   "new": "            **({\"plan_options\": plan} if (plan := {**(own_weeks(mmm) or {})}) else {}),\n",
+   "nearest": [
+    "test_pymc_fit|stays_national"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "every export says that it pools",
+   "file": "pymc_export.py",
+   "old": "\"geo_pooling\": _pooled(mmm), \"effect_prior\"",
+   "new": "\"geo_pooling\": True, \"effect_prior\"",
+   "nearest": [
+    "test_prior_check_export|started_from"
+   ],
+   "then": []
+  },
+  {
+   "what": "every export says that it started from the return",
+   "file": "pymc_export.py",
+   "old": "\"effect_prior\": plan.get(\"effect_prior\", \"default\")}",
+   "new": "\"effect_prior\": \"roi\"}",
+   "nearest": [
+    "test_prior_check_export|started_from"
+   ],
+   "then": []
+  },
+  {
+   "what": "someone's own model says that it started from the default",
+   "file": "pymc_export.py",
+   "old": "    if not isinstance(plan, dict):\n        return None\n\n    def name",
+   "new": "    if not isinstance(plan, dict):\n        plan = {}\n\n    def name",
+   "nearest": [
+    "test_prior_check_export|started_from"
+   ],
+   "then": []
+  },
+  {
+   "what": "a count is told to use the settings",
+   "file": "grading.py",
+   "old": "    if outcomes.says_count(results):\n        return grades.FIX_START_COUNT\n",
+   "new": "",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an outcome that may be money or not is told to use the settings",
+   "file": "grading.py",
+   "old": "    if not results.money_outcome:\n        return None\n    pymc = ",
+   "new": "    pymc = ",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an outcome that may be money or not is called a count",
+   "file": "grading.py",
+   "old": "    if outcomes.says_count(results):\n",
+   "new": "    if not results.money_outcome:\n",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model that has the settings is told that they don't pass either",
+   "file": "grading.py",
+   "old": "return grades.FIX_START_KEPT if with_them[\"in_use\"] else grades.FIX_START_EITHER",
+   "new": "return grades.FIX_START_EITHER",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a return with its own spread counts as the recommended one",
+   "file": "grading.py",
+   "old": "return grades.FIX_START_KEPT if with_them[\"in_use\"] else grades.FIX_START_EITHER",
+   "new": "return grades.FIX_START_KEPT if plan.get(\"effect_prior\") == \"roi\" else grades.FIX_START_EITHER",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "no step is left where the settings would pass",
+   "file": "grading.py",
+   "old": "        if not with_them[\"passed\"]:\n",
+   "new": "        if True:\n",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the settings are advised where they fail too",
+   "file": "grading.py",
+   "old": "        if not with_them[\"passed\"]:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an export that doesn't say is told to use it",
+   "file": "grading.py",
+   "old": "    if plan.get(\"effect_prior\") != \"default\":\n",
+   "new": "    if plan.get(\"effect_prior\", \"default\") != \"default\":\n",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model with its own spread is told to use it",
+   "file": "grading.py",
+   "old": "    if plan.get(\"effect_prior\") != \"default\":\n",
+   "new": "    if not plan.get(\"effect_prior\"):\n",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the step is worked out for a model that has no check",
+   "file": "grading.py",
+   "old": " if gate and gate[\"fired\"] else {}",
+   "new": "",
+   "nearest": [
+    "test_prior_check_export|is_not_assessed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a check that passes says it too",
+   "file": "priors.py",
+   "old": "    if report[\"gate\"][\"passed\"]:\n        return report\n    in_use, gate",
+   "new": "    in_use, gate",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model with the settings isn't recognised",
+   "file": "priors.py",
+   "old": "in_use = gate == report[\"gate\"]",
+   "new": "in_use = False",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "every model that fails with the settings has them",
+   "file": "priors.py",
+   "old": "in_use = gate == report[\"gate\"]",
+   "new": "in_use = gate[\"passed\"] == report[\"gate\"][\"passed\"]",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the file says that the settings pass",
+   "file": "priors.py",
+   "old": "\"passed\": gate[\"passed\"]}}\n",
+   "new": "\"passed\": True}}\n",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the file gives the model's own range",
+   "file": "priors.py",
+   "old": "\"media_share\": gate[\"media_share\"],",
+   "new": "\"media_share\": report[\"gate\"][\"media_share\"],",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb's exporter works it out once",
+   "file": "hb_export.py",
+   "old": "        report = beside_recommended(hb_prior_check(data, seed=seed),\n                                    lambda: hb_prior_check(_recommended(data), seed=seed),\n                                    any(data.get(k, v) != v for k, v in SPREADS.items()))\n",
+   "new": "        report = hb_prior_check(data, seed=seed)\n",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb works it out with another seed",
+   "file": "hb_export.py",
+   "old": "lambda: hb_prior_check(_recommended(data), seed=seed)",
+   "new": "lambda: hb_prior_check(_recommended(data), seed=seed + 1)",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb keeps its own default",
+   "file": "hb_export.py",
+   "old": "return {**data, **RECOMMENDED[\"hb\"], **SPREADS,",
+   "new": "return {**data, **SPREADS,",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb keeps the model's own spread between regions",
+   "file": "hb_export.py",
+   "old": "\"geo_pooling_sd\": GEO_POOLING_SD, \"roi_prior_sigma\": ROI_PRIOR_SIGMA}",
+   "new": "\"roi_prior_sigma\": ROI_PRIOR_SIGMA}",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb keeps the model's own spread on the return",
+   "file": "hb_export.py",
+   "old": "\"geo_pooling_sd\": GEO_POOLING_SD, \"roi_prior_sigma\": ROI_PRIOR_SIGMA}",
+   "new": "\"geo_pooling_sd\": GEO_POOLING_SD}",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb keeps the model's own spread on the curve",
+   "file": "hb_export.py",
+   "old": "SPREADS = {\"half_saturation_sdlog\": HALF_SAT_SDLOG, ",
+   "new": "SPREADS = {",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing's fit works it out once",
+   "file": "pymc_export.py",
+   "old": "    return _save_prior_check(_beside_recommended(report, config, mmm), out)\n",
+   "new": "    return _save_prior_check(report, out)\n",
+   "nearest": [
+    "test_prior_check_export|inits_configs_pass"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing keeps the model's own spreads",
+   "file": "pymc_export.py",
+   "old": "if k not in (\"roi_prior_sigma\", \"lam_prior\")}",
+   "new": "}",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing keeps the model's own pooling",
+   "file": "pymc_export.py",
+   "old": "{**config, \"model_spec\": {**kept, **RECOMMENDED[\"pymc\"]}}",
+   "new": "{**config, \"model_spec\": {**RECOMMENDED[\"pymc\"], **kept}}",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "another curve gets an answer too",
+   "file": "pymc_export.py",
+   "old": "    if not report or not config_gives_priors(config):\n        return report\n    sigma",
+   "new": "    if not report:\n        return report\n    sigma",
+   "nearest": [
+    "test_prior_check_export|settings_arent_for"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a pooled model exported again gets no answer",
+   "file": "pymc_export.py",
+   "old": "report = _beside_recommended(prior_check_report(cfg, mmm), cfg, mmm) if from_config else None",
+   "new": "report = prior_check_report(cfg, mmm) if from_config else None",
+   "nearest": [
+    "test_prior_check_export|checked_as_it_was_fitted"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model without pooling exported again gets no answer",
+   "file": "pymc_export.py",
+   "old": "report = _beside_recommended(report, cfg, mmm) | record",
+   "new": "report = report | record",
+   "nearest": [
+    "test_prior_check_export|reexport_checks_the_model"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a config that isn't the model's gives an answer",
+   "file": "pymc_export.py",
+   "old": "            if report and its_own:",
+   "new": "            if report and cfg:",
+   "nearest": [
+    "test_prior_check_export|doesnt_decide_the_check"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the answer comes from the file and not from the model's data",
+   "file": "pymc_export.py",
+   "old": "lambda: prior_check_report(config, mmm), own_spreads)",
+   "new": "lambda: prior_check_report(config), own_spreads)",
+   "nearest": [
+    "test_prior_check_export|checked_as_it_was_fitted"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb's other curves are told to use it",
+   "file": "grading.py",
+   "old": "return grades.FIX_START if curve == \"half_saturation\" else None",
+   "new": "return grades.FIX_START",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the grade doesn't take the step",
+   "file": "grading.py",
+   "old": "entry_fix=own_fix)",
+   "new": "entry_fix=None)",
+   "nearest": [
+    "test_prior_check_export|c_to_d"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "every entry takes the step",
+   "file": "grades.py",
+   "old": "fix = (entry_fix or {}).get(eid) or ENTRY_FIX.get(eid, QUESTION_FIX[q])",
+   "new": "fix = next(iter((entry_fix or {}).values()), None) or ENTRY_FIX.get(eid, QUESTION_FIX[q])",
+   "nearest": [
+    "test_grades_questions|own_step"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "the steps aren't listed",
+   "file": "grades.py",
+   "old": "    FIX_START, *_sentences(FIX_START_PYMC),\n",
+   "new": "",
+   "nearest": [
+    "test_grades"
+   ],
+   "then": []
+  },
+  {
+   "what": "the new steps aren't listed",
+   "file": "grades.py",
+   "old": "    *(s for f in NO_START for s in _sentences(f)),\n",
+   "new": "",
+   "nearest": [
+    "test_grades"
+   ],
+   "then": []
+  },
+  {
+   "what": "another entry's step comes before it",
+   "file": "grades.py",
+   "old": "sorted((c[2] for c in binding), key=lambda f: f not in NO_START)",
+   "new": "[c[2] for c in binding]",
+   "nearest": [
+    "test_grades_questions|without_a_step_yet"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "the settings another model lacks are offered beside it",
+   "file": "grades.py",
+   "old": "said = [no_start, *(s for s in said if s not in starts)]",
+   "new": "said = [no_start, *(s for s in said if s not in _sentences(no_start))]",
+   "nearest": [
+    "test_grades_questions|doesnt_offer_settings"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "the models' steps aren't put in order",
+   "file": "grades.py",
+   "old": "    if no_start:\n        starts",
+   "new": "    if False:\n        starts",
+   "nearest": [
+    "test_grades_questions|doesnt_offer_settings"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "a count's reason comes before a model of money's",
+   "file": "grades.py",
+   "old": "NO_START = (FIX_START_KEPT, FIX_START_EITHER, FIX_START_COUNT)",
+   "new": "NO_START = (FIX_START_COUNT, FIX_START_KEPT, FIX_START_EITHER)",
+   "nearest": [
+    "test_grades_questions|doesnt_offer_settings"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "the settings' own failure comes last",
+   "file": "grades.py",
+   "old": "NO_START = (FIX_START_KEPT, FIX_START_EITHER, FIX_START_COUNT)",
+   "new": "NO_START = (FIX_START_EITHER, FIX_START_KEPT, FIX_START_COUNT)",
+   "nearest": [
+    "test_grades_questions|doesnt_offer_settings"
+   ],
+   "then": [
+    "test_grades_questions"
+   ]
+  },
+  {
+   "what": "it takes the other steps with it",
+   "file": "grades.py",
+   "old": "    if no_start:                          # an answer",
+   "new": "    if False:                          # an answer",
+   "nearest": [
+    "test_grades|doesnt_exist_yet"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "blocked data come after it",
+   "file": "grades.py",
+   "old": "        blocked = any(FIX_DATA in f for f in fixes)\n",
+   "new": "        blocked = False\n",
+   "nearest": [
+    "test_grades|blocked_data_is_fixed"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "a second kind of model comes before it",
+   "file": "grades.py",
+   "old": "key=lambda f: (FIX_DATA not in f, f not in NO_START, not f.startswith(SECOND_ENGINE))",
+   "new": "key=lambda f: (FIX_DATA not in f, not f.startswith(SECOND_ENGINE))",
+   "nearest": [
+    "test_grades|doesnt_exist_yet"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "a test is still planned for the channel",
+   "file": "grades.py",
+   "old": "    if NO_STEP in sentences:\n        return set()\n",
+   "new": "",
+   "nearest": [
+    "test_grades|doesnt_exist_yet"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "a test is still said to raise it",
+   "file": "grades.py",
+   "old": "FIX_DATA in steps or no_step(raise_grade) or",
+   "new": "FIX_DATA in steps or",
+   "nearest": [
+    "test_grades|doesnt_exist_yet"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "the line on spend asks to fix something first",
+   "file": "grades.py",
+   "old": "BUYING_NO_STEP if no_step(raise_grade) else BUYING_ACTIONS[grade]",
+   "new": "BUYING_ACTIONS[grade]",
+   "nearest": [
+    "test_grades|doesnt_exist_yet",
+    "test_prior_check_export|no_setting_lifts"
+   ],
+   "then": [
+    "test_grades"
+   ]
+  },
+  {
+   "what": "grades.json's line on spend doesn't know it",
+   "file": "grading.py",
+   "old": "grades.buying(h[\"roi_grade\"], limits, h[\"raise_grade\"])",
+   "new": "grades.buying(h[\"roi_grade\"], limits)",
+   "nearest": [
+    "test_prior_check_export|no_setting_lifts"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the page says that it raises the grade",
+   "file": "dashboard.py",
+   "old": "t(\"dash.raise_none\" if none else \"dash.raise\"",
+   "new": "t(\"dash.raise\"",
+   "nearest": [
+    "test_dashboard_grades|no_step_raises"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the page says None yet twice",
+   "file": "dashboard.py",
+   "old": "say(said.removeprefix(NO_STEP).strip(), labels)",
+   "new": "say(said, labels)",
+   "nearest": [
+    "test_dashboard_grades|no_step_raises"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the report says to review the setup",
+   "file": "report/answers.py",
+   "old": "return \"start\" if any(s in (fix or \"\") for s in START_SETTINGS) else START.action",
+   "new": "return START.action",
+   "nearest": [
+    "test_report_answers|settings_are_a_step"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "only hb's settings are known",
+   "file": "report/answers.py",
+   "old": "START_SETTINGS = (grades.FIX_START, grades.FIX_START_PYMC)",
+   "new": "START_SETTINGS = (grades.FIX_START,)",
+   "nearest": [
+    "test_report_answers|settings_are_a_step"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the report doesn't know that the settings fail too",
+   "file": "report/answers.py",
+   "old": "grades.FIX_START_EITHER: \"start_either\",\n",
+   "new": "\"\": \"start_either\",\n",
+   "nearest": [
+    "test_report_answers|says_when_no_step"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the row's fix loses the other steps",
+   "file": "report/answers.py",
+   "old": "for x in (none and _action([none], low), action) if x))",
+   "new": "for x in (_action([none], low) if none else action,) if x))",
+   "nearest": [
+    "test_report_answers|other_steps_come_after"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the other steps come under Start with",
+   "file": "report/answers.py",
+   "old": "t(\"ans.next_step\" if none else \"ans.start_with\")",
+   "new": "t(\"ans.start_with\")",
+   "nearest": [
+    "test_report_answers|other_steps_come_after"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the steps leave it out",
+   "file": "report/answers.py",
+   "old": "{_action([none], \"\"): []} if none else {}",
+   "new": "{}",
+   "nearest": [
+    "test_report_answers|other_steps_come_after",
+    "test_report_answers|says_when_no_step"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "an answer without an action stops the report",
+   "file": "report/answers.py",
+   "old": "    fixes = {q: f for q, f in fixes.items() if f[0]}\n",
+   "new": "",
+   "nearest": [
+    "test_report_answers|says_when_no_step",
+    "test_report_answers|data_that_block"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the report's line on spend asks to fix something first",
+   "file": "report/answers.py",
+   "old": "no_step=_no_step(h.get(\"next_step\")) is not None)",
+   "new": "no_step=False)",
+   "nearest": [
+    "test_report_answers|says_when_no_step"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "blocked data lose the line on spend",
+   "file": "report/answers.py",
+   "old": "no_step=_no_step(h.get(\"next_step\")) is not None)",
+   "new": "no_step=any(_no_step(qs[q].get(\"fix\")) for q in qs))",
+   "nearest": [
+    "test_report_answers|data_that_block"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the range is the first model's",
+   "file": "report/answers.py",
+   "old": "hi=_beside(max(pc[\"media_share_ci\"][1] for pc in seen), high)",
+   "new": "hi=_beside(seen[0][\"media_share_ci\"][1], high)",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the range takes in a model that passes",
+   "file": "report/answers.py",
+   "old": "model_info[m].get(\"prior_check\")) and pc[\"fired\"]]",
+   "new": "model_info[m].get(\"prior_check\"))]",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "a share just over the limit reads as the limit",
+   "file": "report/answers.py",
+   "old": "for d in range(9) if",
+   "new": "for d in range(1) if",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "a share just over the limit reads as 30.000%",
+   "file": "report/answers.py",
+   "old": "for d in range(9) if",
+   "new": "for d in range(4) if",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "the answer says that the setup needs review",
+   "file": "report/answers.py",
+   "old": "Piece(\"start_share\", _start_share, \"setup\")",
+   "new": "Piece(\"setup_review\", _start_share, \"setup\")",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "a grades file with the former name stops the report",
+   "file": "report/answers.py",
+   "old": "FORMER_TITLES = {\"effect priors that imply media is most of revenue\": \"priors-imply-absurd-media-share\"}",
+   "new": "FORMER_TITLES = {}",
+   "nearest": [
+    "test_report_answers|gives_the_range"
+   ],
+   "then": [
+    "test_report_answers"
+   ]
+  },
+  {
+   "what": "a second kind of model is still named for the channel",
+   "file": "report/business.py",
+   "old": "\n                and not grades.no_step(self.inp.headline(c).get(\"raise_grade\"))]",
+   "new": "]",
+   "nearest": [
+    "test_one_engine_advice|no_slide_promises"
+   ],
+   "then": [
+    "test_one_engine_advice"
+   ]
+  },
+  {
+   "what": "the cross-check slide says that a test is missing",
+   "file": "report/business.py",
+   "old": "second=f.one_kind())]]",
+   "new": "second=f.only_second_model())]]",
+   "nearest": [
+    "test_one_engine_advice|cross_check_still_says"
+   ],
+   "then": [
+    "test_one_engine_advice"
+   ]
+  },
+  {
+   "what": "the questions slide promises the channels' own steps",
+   "file": "report/business.py",
+   "old": "t(\"q.next_no_step\" if f.no_step() else f\"{k}_path\")",
+   "new": "t(f\"{k}_path\")",
+   "nearest": [
+    "test_one_engine_advice|no_slide_promises"
+   ],
+   "then": [
+    "test_one_engine_advice"
+   ]
+  },
+  {
+   "what": "the headline promises a path to yes",
+   "file": "report/business.py",
+   "old": "t(\"q.count_only\", yes=yes, n=len(qs)) if f.no_step()\n            else t(\"q.count\"",
+   "new": "t(\"q.count\"",
+   "nearest": [
+    "test_one_engine_advice|no_slide_promises"
+   ],
+   "then": [
+    "test_one_engine_advice"
+   ]
+  },
+  {
+   "what": "one channel without a step is enough",
+   "file": "report/business.py",
+   "old": "return all(grades.no_step(",
+   "new": "return any(grades.no_step(",
+   "nearest": [
+    "test_one_engine_advice|one_channel_with_a_step"
+   ],
+   "then": [
+    "test_one_engine_advice"
+   ]
+  },
+  {
+   "what": "init says nothing",
+   "file": "cli/init.py",
+   "old": "    if got.restarted:\n        print(new_start(got.restarted))\n",
+   "new": "",
+   "nearest": [
+    "test_cli_init|says_the_next_fit"
+   ],
+   "then": [
+    "test_cli_init"
+   ]
+  },
+  {
+   "what": "init says it of a config that has the settings",
+   "file": "cli/init.py",
+   "old": "        if not _from_its_return(before):\n            found.append(engine)\n",
+   "new": "        found.append(engine)\n",
+   "nearest": [
+    "test_cli_init|says_the_next_fit"
+   ],
+   "then": [
+    "test_cli_init"
+   ]
+  },
+  {
+   "what": "init says it of a count",
+   "file": "cli/init.py",
+   "old": "if not path.is_file() or not _from_its_return(json.loads(files[path])):",
+   "new": "if not path.is_file():",
+   "nearest": [
+    "test_cli_init|nothing_is_said"
+   ],
+   "then": [
+    "test_cli_init"
+   ]
+  },
+  {
+   "what": "init says it of a file it can't read",
+   "file": "cli/init.py",
+   "old": "        except ValueError:                      # no fit has read it either\n            continue\n",
+   "new": "        except ValueError:                      # no fit has read it either\n            before = {}\n",
+   "nearest": [
+    "test_cli_init|nothing_is_said"
+   ],
+   "then": [
+    "test_cli_init"
+   ]
+  },
+  {
+   "what": "one engine is spoken of as two",
+   "file": "cli/init.py",
+   "old": "    if len(engines) == 1:\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_cli_init|says_the_next_fit"
+   ],
+   "then": [
+    "test_cli_init"
+   ]
+  },
+  {
+   "what": "the dashboard names the settings",
+   "file": "grades.py",
+   "old": "        text = text.replace(settings, START_FOR_CLIENT)\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the dashboard names one engine's settings",
+   "file": "grades.py",
+   "old": "for settings in (FIX_START_PYMC, FIX_START):",
+   "new": "for settings in (FIX_START,):",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the step is said once per engine",
+   "file": "grades.py",
+   "old": "return before + step + after.replace(\" \" + START_FOR_CLIENT, \"\")",
+   "new": "return text",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the French page names the settings",
+   "file": "dashboard.py",
+   "old": "    text = for_client(text)\n    shown = minus_signs(relabel(text, labels))\n",
+   "new": "    shown = minus_signs(relabel(for_client(text), labels))\n",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the page's data names the settings",
+   "file": "dashboard.py",
+   "old": "\"raise\": raise_ and for_client(raise_),",
+   "new": "\"raise\": raise_,",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "the step for PyMC-Marketing names hb's config",
+   "file": "grading.py",
+   "old": "return grades.FIX_START_PYMC",
+   "new": "return grades.FIX_START",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the settings are named to a model with spreads of its own",
+   "file": "grading.py",
+   "old": "if with_them[\"own_spreads\"] or with_them[\"passed\"] is None:",
+   "new": "if with_them[\"passed\"] is None:",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a model with spreads of its own reads none yet when the settings fail",
+   "file": "grading.py",
+   "old": "if with_them[\"own_spreads\"] or with_them[\"passed\"] is None:",
+   "new": "if with_them[\"own_spreads\"] and with_them[\"passed\"] or with_them[\"passed\"] is None:",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a second calculation that stopped counts as one that failed",
+   "file": "grading.py",
+   "old": "if with_them[\"own_spreads\"] or with_them[\"passed\"] is None:",
+   "new": "if with_them[\"own_spreads\"]:",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing's settings are named without an answer",
+   "file": "grading.py",
+   "old": "    if with_them is None and pymc:",
+   "new": "    if False:",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb's setting isn't named for an older export",
+   "file": "grading.py",
+   "old": "    if with_them is None and pymc:",
+   "new": "    if with_them is None:",
+   "nearest": [
+    "test_prior_check_export|names_the_settings"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the file doesn't say that the second calculation stopped",
+   "file": "priors.py",
+   "old": "              f\"({type(e).__name__}: {e}).\")\n    return report | ",
+   "new": "              f\"({type(e).__name__}: {e}).\")\n        return report\n    return report | ",
+   "nearest": [
+    "test_prior_check_export|that_stops"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an export whose check gives nothing stops there",
+   "file": "pymc_export.py",
+   "old": "_save_prior_check(report and report | record, args.out)",
+   "new": "_save_prior_check(report | record, args.out)",
+   "nearest": [
+    "test_prior_sales|trial_last"
+   ],
+   "then": [
+    "test_prior_sales"
+   ]
+  },
+  {
+   "what": "hb never says that a model has spreads of its own",
+   "file": "hb_export.py",
+   "old": "any(data.get(k, v) != v for k, v in SPREADS.items())",
+   "new": "False",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing never says that a model has spreads of its own",
+   "file": "pymc_export.py",
+   "old": "own_spreads = (sigma, *(lam or PYMC_LAM_PRIOR)) != (ROI_PRIOR[1], *PYMC_LAM_PRIOR)",
+   "new": "own_spreads = False",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing's step leaves out how far the regions pool",
+   "file": "grades.py",
+   "old": "'\"geo_pooling\", \"sd\" to 0.2. Then refit the model.')",
+   "new": "'\"geo_pooling\", \"sd\" to 0.6. Then refit the model.')",
+   "nearest": [
+    "test_prior_check_export|named_step_is_enough"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "hb's second check has another seed than the fit",
+   "file": "hb_export.py",
+   "old": "lambda: hb_prior_check(_recommended(data), seed=seed),",
+   "new": "lambda: hb_prior_check(_recommended(data)),",
+   "nearest": [
+    "test_prior_check_export|settings_and_nothing_else",
+    "test_prior_check_export|with_creatives"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing's second check forgets the model's own carryover",
+   "file": "pymc_export.py",
+   "old": "if k not in (\"roi_prior_sigma\", \"lam_prior\")}",
+   "new": "if k not in (\"roi_prior_sigma\", \"lam_prior\", \"adstock_prior\")}",
+   "nearest": [
+    "test_prior_check_export|settings_and_nothing_else"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a second calculation that stops takes the fit with it",
+   "file": "priors.py",
+   "old": "    except Exception as e:\n        print(\"Note: couldn't work out whether",
+   "new": "    except KeyError as e:\n        print(\"Note: couldn't work out whether",
+   "nearest": [
+    "test_prior_check_export|that_stops"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "a fit without one seed stops in its check",
+   "file": "pymc_export.py",
+   "old": "seed=int(seed) if isinstance(seed, (int, float, str)) else 0)",
+   "new": "seed=int(seed))",
+   "nearest": [
+    "test_prior_check_export|without_one_seed"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "an export with --config of a model that doesn't pool keeps no record of the fit",
+   "file": "pymc_export.py",
+   "old": "report = _beside_recommended(report, cfg, mmm) | record",
+   "new": "report = _beside_recommended(report, cfg, mmm)",
+   "nearest": [
+    "test_prior_check_export|reexport_checks_the_model"
+   ],
+   "then": [
+    "test_prior_check_export"
+   ]
+  },
+  {
+   "what": "the page's data holds the models' notes",
+   "file": "dashboard.py",
+   "old": "{k: v for k, v in r.summary().items() if k != \"notes\"}",
+   "new": "r.summary()",
+   "nearest": [
+    "test_dashboard_grades|without_its_settings"
+   ],
+   "then": [
+    "test_dashboard_grades"
+   ]
+  },
+  {
+   "what": "a ROAS test doesn't reach a national model that pools",
+   "file": "pymc_export.py",
+   "old": "        if roas is not None:\n            m.add_cost_per_target_calibration(",
+   "new": "        if roas is not None and config.get(\"geo_column\") != ONE_REGION:\n            m.add_cost_per_target_calibration(",
+   "nearest": [
+    "test_pymc_fit|every_kind_of_test"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "a national model that pools starts from the default",
+   "file": "pymc_export.py",
+   "old": "        if effect == \"roi\":\n            priors[\"saturation\"][\"beta\"]",
+   "new": "        if effect == \"roi\" and geo != ONE_REGION:\n            priors[\"saturation\"][\"beta\"]",
+   "nearest": [
+    "test_pymc_fit|checked_on_its_config"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  }
+ ],
+ "145": [
+  {
+   "what": "Meridian's weeks aren't read",
+   "file": "evidence.py",
+   "old": "health.get(\"masked_geo_weeks\", plan.get(\"excluded_geo_weeks\") if isinstance(plan, dict) else None)",
+   "new": "plan.get(\"excluded_geo_weeks\") if isinstance(plan, dict) else None",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "hb's and PyMC-Marketing's weeks aren't read",
+   "file": "evidence.py",
+   "old": "health.get(\"masked_geo_weeks\", plan.get(\"excluded_geo_weeks\") if isinstance(plan, dict) else None)",
+   "new": "health.get(\"masked_geo_weeks\")",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a damaged list stops the tools",
+   "file": "evidence.py",
+   "old": "    if isinstance(listed, (list, tuple)) and all(\n            isinstance(w, (list, tuple)) and [type(x) for x in w] == [str, str] for w in listed):\n        return {tuple(w) for w in listed}\n    return None\n",
+   "new": "    return None if listed is None else {tuple(w) for w in listed}\n",
+   "nearest": [
+    "test_left_out_weeks|cant_be_read"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a pair that isn't two texts is read",
+   "file": "evidence.py",
+   "old": "[type(x) for x in w] == [str, str]",
+   "new": "len(w) == 2",
+   "nearest": [
+    "test_left_out_weeks|cant_be_read"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "national data names a region",
+   "file": "evidence.py",
+   "old": "\"\" if one or g in NATIONAL else g",
+   "new": "\"\" if one else g",
+   "nearest": [
+    "test_left_out_weeks|one_series"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a region column with one name is named",
+   "file": "evidence.py",
+   "old": "\"\" if one or g in NATIONAL else g",
+   "new": "\"\" if g in NATIONAL else g",
+   "nearest": [
+    "test_left_out_weeks|one_series"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "data with one series gets empty brackets",
+   "file": "evidence.py",
+   "old": "sorted({g for g, _ in every} - {\"\"})",
+   "new": "sorted({g for g, _ in every})",
+   "nearest": [
+    "test_left_out_weeks|one_series"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a week in two regions counts twice",
+   "file": "evidence.py",
+   "old": "\"weeks\": len({day for _, day in every})",
+   "new": "\"weeks\": len(every)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model that left nothing out is named",
+   "file": "evidence.py",
+   "old": "left = {m: weeks for m, weeks in left.items() if weeks}",
+   "new": "left = dict(left)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "models that left other weeks out read as the same",
+   "file": "evidence.py",
+   "old": "all(weeks == every for weeks in left.values())",
+   "new": "True",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the forecast's own held-out weeks count",
+   "file": "evidence.py",
+   "old": "return {w for w in _weeks(r) if w[1] < start}",
+   "new": "return _weeks(r)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "its first held-out week counts",
+   "file": "evidence.py",
+   "old": "if w[1] < start}",
+   "new": "if w[1] <= start}",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model that isn't compared with the forecast counts",
+   "file": "evidence.py",
+   "old": "if media_adds(m, r, b).get(\"comparable\"):",
+   "new": "if True:",
+   "nearest": [
+    "test_left_out_weeks|same_data"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the weeks Robyn models aren't read",
+   "file": "evidence.py",
+   "old": "any(_in_period(w[1], x.period) for x in beside)",
+   "new": "bool(beside)",
+   "nearest": [
+    "test_left_out_weeks|doesnt_model"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the first week Robyn models doesn't count",
+   "file": "evidence.py",
+   "old": "return not end or start <= day <= end",
+   "new": "return not end or start < day <= end",
+   "nearest": [
+    "test_left_out_weeks|doesnt_model"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the last week Robyn models doesn't count",
+   "file": "evidence.py",
+   "old": "return not end or start <= day <= end",
+   "new": "return not end or start <= day < end",
+   "nearest": [
+    "test_left_out_weeks|doesnt_model"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a Robyn export without a period kept no week",
+   "file": "evidence.py",
+   "old": "return not end or start <= day <= end",
+   "new": "return start <= day <= end",
+   "nearest": [
+    "test_left_out_weeks|doesnt_model"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model's own held-out weeks count for Robyn",
+   "file": "evidence.py",
+   "old": "return \"pymc-marketing\" not in (r.engine or \"\").lower() and any(a <= day <= b for a, b in held)",
+   "new": "return False",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "its first held-out week counts for Robyn",
+   "file": "evidence.py",
+   "old": "any(a <= day <= b for a, b in held)",
+   "new": "any(a < day <= b for a, b in held)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "its last held-out week counts for Robyn",
+   "file": "evidence.py",
+   "old": "any(a <= day <= b for a, b in held)",
+   "new": "any(a <= day < b for a, b in held)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "PyMC-Marketing's held-out weeks don't count",
+   "file": "evidence.py",
+   "old": "\"pymc-marketing\" not in (r.engine or \"\").lower() and any(",
+   "new": "any(",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "hb is taken for PyMC-Marketing",
+   "file": "evidence.py",
+   "old": "\"pymc-marketing\" not in (r.engine",
+   "new": "\"pymc\" not in (r.engine",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "fits of other data count beside Robyn",
+   "file": "evidence.py",
+   "old": "if not fingerprints_differ(same_data_fingerprint(r), same_data_fingerprint(x))]",
+   "new": "]",
+   "nearest": [
+    "test_left_out_weeks|same_data"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "one Robyn fit of other data is enough to say nothing",
+   "file": "evidence.py",
+   "old": "any(_in_period(w[1], x.period) for x in beside)",
+   "new": "len(beside) == len(robyn) and any(_in_period(w[1], x.period) for x in beside)",
+   "nearest": [
+    "test_left_out_weeks|same_data"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a checked copy counts as other data",
+   "file": "evidence.py",
+   "old": "fingerprints_differ(same_data_fingerprint(r), same_data_fingerprint(x))",
+   "new": "fingerprints_differ(r.data_fingerprint, x.data_fingerprint)",
+   "nearest": [
+    "test_left_out_weeks|which_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "two models that differ are joined with and",
+   "file": "evidence.py",
+   "old": "\"and\" if kept[\"same\"] else \"or\"",
+   "new": "\"and\"",
+   "nearest": [
+    "test_left_out_weeks|the_sentences"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "no region is named",
+   "file": "evidence.py",
+   "old": "named=\"many\" if places > MOST_NAMED else bool(places)",
+   "new": "named=False",
+   "nearest": [
+    "test_left_out_weeks|the_sentences"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the tools answer in the page's language",
+   "file": "evidence.py",
+   "old": "with i18n.use(i18n.DEFAULT, i18n.currency()):",
+   "new": "with i18n.use(i18n.active(), i18n.currency()):",
+   "nearest": [
+    "test_left_out_weeks|the_sentences"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the page keeps the tools' names",
+   "file": "evidence.py",
+   "old": "return kept_text(kind, text.params[\"kept\"], model, region)",
+   "new": "return kept_text(kind, text.params[\"kept\"])",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "two forecasts say it twice in a model's health",
+   "file": "evidence.py",
+   "old": "*kept[-1:]]",
+   "new": "*kept]",
+   "nearest": [
+    "test_left_out_weeks|doesnt_beat"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model's health tells the shorter list",
+   "file": "evidence.py",
+   "old": "*kept[-1:]]",
+   "new": "*kept[:1]]",
+   "nearest": [
+    "test_left_out_weeks|doesnt_beat"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model's health tells the last forecast's list",
+   "file": "evidence.py",
+   "old": "sorted((a[\"weeks_note\"] for a in weak if \"weeks_note\" in a), key=lambda note: note.params[\"weeks\"])",
+   "new": "[a[\"weeks_note\"] for a in weak if \"weeks_note\" in a]",
+   "nearest": [
+    "test_left_out_weeks|doesnt_beat"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model that beats the forecast is warned",
+   "file": "evidence.py",
+   "old": "a[\"weeks_note\"] for a in weak if \"weeks_note\" in a",
+   "new": "a[\"weeks_note\"] for a in ([adds] if isinstance(adds, dict) else adds or []) if \"weeks_note\" in a",
+   "nearest": [
+    "test_left_out_weeks|doesnt_beat"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the comparison doesn't carry the sentence",
+   "file": "evidence.py",
+   "old": "        out[\"weeks_note\"] = kept_note(\"forecast\", kept)\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_left_out_weeks|doesnt_beat"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "health without a forecast stops",
+   "file": "evidence.py",
+   "old": "else adds or [])",
+   "new": "else adds)",
+   "nearest": [
+    "test_cli_wrappers|health_for_one"
+   ],
+   "then": [
+    "test_cli_wrappers"
+   ]
+  },
+  {
+   "what": "compare_models says nothing about Robyn",
+   "file": "compare.py",
+   "old": "    if kept := kept_by_robyn(models):\n        warnings.append(kept_note(\"robyn\", kept))\n",
+   "new": "",
+   "nearest": [
+    "test_left_out_weeks|compare_models"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "compare_models says nothing about the forecast",
+   "file": "compare.py",
+   "old": "            warnings.append(kept_note(\"forecast\", kept))\n",
+   "new": "            pass\n",
+   "nearest": [
+    "test_left_out_weeks|compare_models"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "two forecasts say it twice",
+   "file": "compare.py",
+   "old": "        if kept := kept_by_forecast(models, benchmarks):\n            warnings.append(kept_note(\"forecast\", kept))\n",
+   "new": "        for b, bm in benchmarks.items():\n            if kept := kept_by_forecast(models, {b: bm}):\n                warnings.append(kept_note(\"forecast\", kept))\n",
+   "nearest": [
+    "test_left_out_weeks|compare_models"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a budget answer says nothing",
+   "file": "every_model.py",
+   "old": "        text += f\" {kept_note('robyn', kept)}\"\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_left_out_weeks|budget_answer"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a budget answer counts models it left out",
+   "file": "every_model.py",
+   "old": "kept_by_robyn({m: r for m, (r, _) in counted.items()})",
+   "new": "kept_by_robyn(models)",
+   "nearest": [
+    "test_left_out_weeks|budget_answer"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "an answer about no change says it",
+   "file": "every_model.py",
+   "old": "if verdict not in (\"not comparable\", \"no change\") and (kept",
+   "new": "if verdict != \"not comparable\" and (kept",
+   "nearest": [
+    "test_left_out_weeks|budget_answer"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "answers that can't be compared say it",
+   "file": "every_model.py",
+   "old": "if verdict not in (\"not comparable\", \"no change\") and (kept",
+   "new": "if verdict != \"no change\" and (kept",
+   "nearest": [
+    "test_left_out_weeks|budget_answer"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the ranking of tests says nothing",
+   "file": "recommend.py",
+   "old": "        model_warnings.append(kept_note(\"robyn\", kept))\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_left_out_weeks|next_test"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the ranking counts models it left out",
+   "file": "recommend.py",
+   "old": "    models, left_out, model_warnings = models_for_design(models)\n    model_warnings += [*one_outcome(models), *regional_outcome(models, panel)]\n    if kept := kept_by_robyn(models):",
+   "new": "    everyone = models\n    models, left_out, model_warnings = models_for_design(models)\n    model_warnings += [*one_outcome(models), *regional_outcome(models, panel)]\n    if kept := kept_by_robyn(everyone):",
+   "nearest": [
+    "test_left_out_weeks|next_test"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the grades say nothing",
+   "file": "grading.py",
+   "old": "            **_weeks_note(loaded, agreeing, excluded),\n",
+   "new": "",
+   "nearest": [
+    "test_left_out_weeks|say_it_beside"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the grades count models that fail their health check",
+   "file": "grading.py",
+   "old": "_weeks_note(loaded, agreeing, excluded)",
+   "new": "_weeks_note(loaded, list(loaded), excluded)",
+   "nearest": [
+    "test_left_out_weeks|say_it_beside"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the grades count a model that an analyst left out",
+   "file": "grading.py",
+   "old": "if ch in models[m].channels and m not in excluded.get(ch, {})}\n        together",
+   "new": "if ch in models[m].channels}\n        together",
+   "nearest": [
+    "test_left_out_weeks|count_on_some"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the grades count models that share no channel with Robyn",
+   "file": "grading.py",
+   "old": "for m in agreeing if m in together})",
+   "new": "for m in agreeing})",
+   "nearest": [
+    "test_left_out_weeks|count_on_some"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the grades' summary leaves it out",
+   "file": "grades.py",
+   "old": "        lines += [g[\"weeks_note\"], \"\"]\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_left_out_weeks|say_it_beside"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "health for one model leaves the forecast out",
+   "file": "cli/wrappers.py",
+   "old": "for line in (health[\"explanation\"], *forecast_warnings(health.get(\"what_media_adds\"))):",
+   "new": "for line in (health[\"explanation\"],):",
+   "nearest": [
+    "test_left_out_weeks|health_command"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the forecast's row isn't in the page's language",
+   "file": "dashboard.py",
+   "old": "(\"text\", \"weeks_compared\", \"weeks_note\", \"holdout_caveat\")",
+   "new": "(\"text\", \"weeks_compared\", \"holdout_caveat\")",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the forecast's row has the file's region names",
+   "file": "dashboard.py",
+   "old": "say(a[k], labels, region) for k in",
+   "new": "say(a[k], labels) for k in",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the comparison's notes have the file's region names",
+   "file": "dashboard.py",
+   "old": "say(w, payload[\"labels\"], region) for w in comparison",
+   "new": "say(w, payload[\"labels\"]) for w in comparison",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model's health has the file's region names",
+   "file": "dashboard.py",
+   "old": "say(w, labels, region) for w in h.get(\"warnings\")",
+   "new": "say(w, labels) for w in h.get(\"warnings\")",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the returns have the file's region names",
+   "file": "dashboard.py",
+   "old": "kept_text(\"robyn\", kept, L, region)",
+   "new": "kept_text(\"robyn\", kept, L)",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the returns say nothing",
+   "file": "dashboard.py",
+   "old": "seq(sentence(*roi), kept_text(\"robyn\", kept, L, region)) if kept else sentence(*roi)",
+   "new": "sentence(*roi)",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the forecast's row says nothing",
+   "file": "dashboard_assets/app.js",
+   "old": "[a.text, a.weeks_compared, a.weeks_note, a.holdout_caveat]",
+   "new": "[a.text, a.weeks_compared, a.holdout_caveat]",
+   "nearest": [
+    "test_left_out_weeks|wherever_it_compares"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a week with an effect of its own counts as left out",
+   "file": "pymc_export.py",
+   "old": "\"event_geo_weeks\": [list(w) for w in _geo_weeks(config, \"event_geo_weeks\")]}",
+   "new": "\"event_geo_weeks\": []}",
+   "nearest": [
+    "test_left_out_weeks|same_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "an older model with indicators says it left nothing out",
+   "file": "pymc_export.py",
+   "old": "if not isinstance(plan, dict) or \"excluded_geo_weeks\" not in plan and plan.get(\"anomaly_controls\"):",
+   "new": "if not isinstance(plan, dict):",
+   "nearest": [
+    "test_left_out_weeks|says_it_left_out"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "any config gives an older model its weeks",
+   "file": "pymc_export.py",
+   "old": "    if sorted(_indicator(g, d) for listed in weeks.values() for g, d in listed) == sorted(plan[\"anomaly_controls\"]):\n",
+   "new": "    if True:\n",
+   "nearest": [
+    "test_left_out_weeks|older_models_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the config's weeks have to be in the fit's order",
+   "file": "pymc_export.py",
+   "old": "sorted(_indicator(g, d) for listed in weeks.values() for g, d in listed) == sorted(plan[\"anomaly_controls\"])",
+   "new": "[_indicator(g, d) for listed in weeks.values() for g, d in listed] == plan[\"anomaly_controls\"]",
+   "nearest": [
+    "test_left_out_weeks|older_models_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a week listed twice since stops the export",
+   "file": "pymc_export.py",
+   "old": "    try:\n        weeks = config_weeks(config)\n    except UserValueError:                 # lists changed since: no fit takes them\n        return\n",
+   "new": "    weeks = config_weeks(config)\n",
+   "nearest": [
+    "test_left_out_weeks|older_models_weeks"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a config replaces a model's own record",
+   "file": "pymc_export.py",
+   "old": "if own_weeks(mmm) is not None or not isinstance(plan, dict):",
+   "new": "if not isinstance(plan, dict):",
+   "nearest": [
+    "test_left_out_weeks|never_replaced"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model without a plan stops the export",
+   "file": "pymc_export.py",
+   "old": "if own_weeks(mmm) is not None or not isinstance(plan, dict):",
+   "new": "if own_weeks(mmm) is not None:",
+   "nearest": [
+    "test_left_out_weeks|never_replaced"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the export command doesn't ask the config",
+   "file": "pymc_export.py",
+   "old": "    if its_own:\n        recall_weeks(mmm, cfg)\n",
+   "new": "",
+   "nearest": [
+    "test_left_out_weeks|its_config_is_given"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a config that describes another model gives its weeks",
+   "file": "pymc_export.py",
+   "old": "    if its_own:\n        recall_weeks(mmm, cfg)\n",
+   "new": "    if cfg is not None:\n        recall_weeks(mmm, cfg)\n",
+   "nearest": [
+    "test_left_out_weeks|its_config_is_given"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the next export without the config loses them",
+   "file": "export_common.py",
+   "old": "if set(was) - set(has):",
+   "new": "if False:",
+   "nearest": [
+    "test_left_out_weeks|keeps_them"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the replaced export's record comes before the model's own",
+   "file": "export_common.py",
+   "old": "{**was, **has}",
+   "new": "{**has, **was}",
+   "nearest": [
+    "test_left_out_weeks|keeps_them"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a record of other things counts as one of the weeks",
+   "file": "export_common.py",
+   "old": "if set(was) - set(has):",
+   "new": "if was and not has:",
+   "nearest": [
+    "test_left_out_weeks|keeps_them"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "only the first week of a longer range is recorded",
+   "file": "meridian_export.py",
+   "old": "<= str(r.end_date or d)[:10]})]",
+   "new": "<= str(r.start_date or d)[:10]})]",
+   "nearest": [
+    "test_left_out_weeks|week_by_week"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a range open at its start has no weeks",
+   "file": "meridian_export.py",
+   "old": "if str(r.start_date or d)[:10] <= d",
+   "new": "if str(r.start_date)[:10] <= d",
+   "nearest": [
+    "test_left_out_weeks|week_by_week"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a fit doesn't record its weeks",
+   "file": "pymc_export.py",
+   "old": "\"anomaly_controls\": names, **config_weeks(config),",
+   "new": "\"anomaly_controls\": names,",
+   "nearest": [
+    "test_pymc_fit|knows_its_own"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "an export doesn't record its model's weeks",
+   "file": "pymc_export.py",
+   "old": "{**(plan_options(mmm) or {}), **(own_weeks(mmm) or {})}",
+   "new": "plan_options(mmm)",
+   "nearest": [
+    "test_pymc_fit|loads_and_has_draws"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "every export says that nothing was left out",
+   "file": "pymc_export.py",
+   "old": "**(own_weeks(mmm) or {})}",
+   "new": "**config_weeks({})}",
+   "nearest": [
+    "test_pymc_fit|knows_its_own"
+   ],
+   "then": [],
+   "needs": "pymc-marketing"
+  },
+  {
+   "what": "nobody hears that an export can't name its weeks",
+   "file": "pymc_export.py",
+   "old": "    say(unnamed_weeks(mmm, info))\n",
+   "new": "",
+   "nearest": [
+    "test_left_out_weeks|its_config_is_given"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model with its own record is said to have none",
+   "file": "pymc_export.py",
+   "old": "if own_weeks(mmm) is not None or not isinstance(plan, dict) or \"excluded_geo_weeks\" in kept",
+   "new": "if not isinstance(plan, dict) or \"excluded_geo_weeks\" in kept",
+   "nearest": [
+    "test_left_out_weeks|cant_name"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a model without a plan is said to have left weeks out",
+   "file": "pymc_export.py",
+   "old": "if own_weeks(mmm) is not None or not isinstance(plan, dict) or \"excluded_geo_weeks\" in kept",
+   "new": "if own_weeks(mmm) is not None or \"excluded_geo_weeks\" in kept",
+   "nearest": [
+    "test_left_out_weeks|cant_name"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a record kept from the export before isn't seen",
+   "file": "pymc_export.py",
+   "old": "not isinstance(plan, dict) or \"excluded_geo_weeks\" in kept:",
+   "new": "not isinstance(plan, dict):",
+   "nearest": [
+    "test_left_out_weeks|cant_name"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a record of other things hides the note",
+   "file": "pymc_export.py",
+   "old": "\"excluded_geo_weeks\" in kept",
+   "new": "kept",
+   "nearest": [
+    "test_left_out_weeks|cant_name"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "an export without the list of regions loses the names it has",
+   "file": "evidence.py",
+   "old": "one = len(getattr(r, \"data_regions\", ())) == 1",
+   "new": "one = len(getattr(r, \"data_regions\", ())) <= 1",
+   "nearest": [
+    "test_left_out_weeks|list_the_datas"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the forecast's held-out weeks are said to be left out",
+   "file": "arima_benchmark.py",
+   "old": "so the benchmark held out the last",
+   "new": "so the benchmark left out the last",
+   "nearest": [
+    "test_data_check|benchmark"
+   ],
+   "then": [
+    "test_data_check"
+   ]
+  },
+  {
+   "what": "a sixth region is still named",
+   "file": "evidence.py",
+   "old": "places > MOST_NAMED",
+   "new": "places > MOST_NAMED + 1",
+   "nearest": [
+    "test_left_out_weeks|the_sentences"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "five regions are a number",
+   "file": "evidence.py",
+   "old": "places > MOST_NAMED",
+   "new": "places >= MOST_NAMED",
+   "nearest": [
+    "test_left_out_weeks|the_sentences"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a week with an effect of its own counts",
+   "file": "evidence.py",
+   "old": "plan.get(\"excluded_geo_weeks\") if isinstance(plan, dict) else None)",
+   "new": "[*plan.get(\"excluded_geo_weeks\", ()), *plan.get(\"event_geo_weeks\", ())] if isinstance(plan, dict) else None)",
+   "nearest": [
+    "test_left_out_weeks|effect_of_its_own"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a design says nothing",
+   "file": "design.py",
+   "old": "if weeks_kept := kept_by_robyn({n: models[n] for n in per_model}):",
+   "new": "if weeks_kept := None:",
+   "nearest": [
+    "test_left_out_weeks|test_design"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a design goes by models that aren't in its effect",
+   "file": "design.py",
+   "old": "if weeks_kept := kept_by_robyn({n: models[n] for n in per_model}):",
+   "new": "if weeks_kept := kept_by_robyn(models):",
+   "nearest": [
+    "test_left_out_weeks|test_design"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a design's warnings leave it out",
+   "file": "design.py",
+   "old": "        warnings.append(model_warnings[-1])\n",
+   "new": "",
+   "nearest": [
+    "test_left_out_weeks|test_design"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "a design's summary leaves it out",
+   "file": "design.py",
+   "old": "        model_warnings.append(kept_note(\"robyn\", weeks_kept))\n        warnings.append(model_warnings[-1])\n",
+   "new": "        warnings.append(kept_note(\"robyn\", weeks_kept))\n",
+   "nearest": [
+    "test_left_out_weeks|test_design"
+   ],
+   "then": [
+    "test_left_out_weeks"
+   ]
+  },
+  {
+   "what": "the other note counts a week once for each region",
+   "file": "dashboard.py",
+   "old": "weeks=len({day for _, day in extra})",
+   "new": "weeks=len(extra)",
+   "nearest": [
+    "test_dashboard_header|several_regions"
+   ],
+   "then": [
+    "test_dashboard_header"
+   ]
+  },
+  {
+   "what": "the other note names every region",
+   "file": "dashboard.py",
+   "old": "_join(regions) if len(regions) <= MOST_NAMED else t(",
+   "new": "_join(regions) if True else t(",
+   "nearest": [
+    "test_dashboard_header|several_regions"
+   ],
+   "then": [
+    "test_dashboard_header"
+   ]
+  },
+  {
+   "what": "the other note gives five regions as a number",
+   "file": "dashboard.py",
+   "old": "if len(regions) <= MOST_NAMED else t(",
+   "new": "if len(regions) < MOST_NAMED else t(",
+   "nearest": [
+    "test_dashboard_header|several_regions"
+   ],
+   "then": [
+    "test_dashboard_header"
+   ]
+  }
+ ],
+ "176": [
+  {
+   "what": "sales is taken for money",
+   "file": "design.py",
+   "old": "if not getattr(r, \"money_outcome\", True)",
+   "new": "if outcomes.says_count(r)",
+   "nearest": [
+    "test_planner_counts|goes_by"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "only the first model is asked",
+   "file": "design.py",
+   "old": "for r in models.values() if not getattr",
+   "new": "for r in [*models.values()][:1] if not getattr",
+   "nearest": [
+    "test_planner_counts|one_model"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a design of orders has a net figure",
+   "file": "design.py",
+   "old": "    if no_net:\n        return {**out, \"text\"",
+   "new": "    if False:\n        return {**out, \"text\"",
+   "nearest": [
+    "test_planner_counts|each_on_its_own"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a synergy test leaves the channels' own effects out",
+   "file": "design.py",
+   "old": "((main_change or 0.0) if design == \"factorial\" else 0.0)",
+   "new": "0.0",
+   "nearest": [
+    "test_planner_counts|each_on_its_own"
+   ],
+   "then": [
+    "test_planner_counts",
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "a scale-up returns euros",
+   "file": "design.py",
+   "old": "(\" of outcome\" if no_net else \"\")",
+   "new": "\"\"",
+   "nearest": [
+    "test_planner_counts|each_on_its_own"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a creative swap changes the spend",
+   "file": "design.py",
+   "old": "return {**out, \"spend_change\": 0.0, \"text\": \"A creative swap",
+   "new": "return {**out, \"text\": \"A creative swap",
+   "nearest": [],
+   "then": [
+    "test_planner_counts",
+    "test_experiments",
+    "test_design_inputs"
+   ]
+  },
+  {
+   "what": "the design doesn't ask why",
+   "file": "design.py",
+   "old": "main_change if design == \"factorial\" else None, no_net=why_no_net(averaged))",
+   "new": "main_change if design == \"factorial\" else None)",
+   "nearest": [
+    "test_planner_counts|each_on_its_own"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a column that looks like a count isn't said to",
+   "file": "outcomes.py",
+   "old": "why = LOOKS if says_count(model) == \"column\" else \"isn't recorded as revenue\"",
+   "new": "why = \"isn't recorded as revenue\"",
+   "nearest": [
+    "test_planner_counts|goes_by"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a count without a name has none",
+   "file": "outcomes.py",
+   "old": "name = name_of(model) or str(model.outcome or \"\").strip() or \"not named\"",
+   "new": "name = name_of(model) or \"not named\"",
+   "nearest": [
+    "test_planner_counts|goes_by"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "tests on orders are ranked",
+   "file": "recommend.py",
+   "old": "    if not no_net:\n        cands.sort",
+   "new": "    if True:\n        cands.sort",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "each test has a rank",
+   "file": "recommend.py",
+   "old": "c[\"rank\"] = None if no_net else i",
+   "new": "c[\"rank\"] = i",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "each test has a cost",
+   "file": "recommend.py",
+   "old": "cost = None if no_net else max(",
+   "new": "cost = max(",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a test doesn't give what it changes",
+   "file": "recommend.py",
+   "old": "**({k: d[\"cost\"][k] for k in (\"spend_change\", \"expected_outcome_change\")} if no_net else {}),",
+   "new": "",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "money's tests give it too",
+   "file": "recommend.py",
+   "old": "(\"spend_change\", \"expected_outcome_change\")} if no_net else {}),",
+   "new": "(\"spend_change\", \"expected_outcome_change\")}),",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a best test is named",
+   "file": "recommend.py",
+   "old": "top = cands[0] if cands and not no_net else None",
+   "new": "top = cands[0] if cands else None",
+   "nearest": [
+    "test_planner_counts|arent_ranked or best or ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "one test is said to be several",
+   "file": "recommend.py",
+   "old": "several = len(cands) > 1",
+   "new": "several = True",
+   "nearest": [
+    "test_planner_counts|called_the_best"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "nobody hears that fixed_cost isn't used",
+   "file": "recommend.py",
+   "old": "(\" fixed_cost isn't used.\" if fixed_cost else \"\")",
+   "new": "\"\"",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "fixed_cost is mentioned when nobody gave one",
+   "file": "recommend.py",
+   "old": "(\" fixed_cost isn't used.\" if fixed_cost else \"\")",
+   "new": "\" fixed_cost isn't used.\"",
+   "nearest": [
+    "test_planner_counts|called_the_best"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a test without draws is not ranked",
+   "file": "recommend.py",
+   "old": "dropped = \"left out\" if no_net else \"not ranked\"",
+   "new": "dropped = \"not ranked\"",
+   "nearest": [
+    "test_planner_counts|called_the_best"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a model without draws isn't counted in a rank",
+   "file": "recommend.py",
+   "old": "(\".\" if no_net else \" in its rank.\")",
+   "new": "\" in its rank.\"",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the bias check speaks of the ranking",
+   "file": "recommend.py",
+   "old": "(\"all be wrong, which their disagreement doesn't show. \" if no_net else",
+   "new": "(\"all be wrong, which their disagreement doesn't show. \" if False else",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the bias check has a rank",
+   "file": "recommend.py",
+   "old": "where = (\"\" if no_net else",
+   "new": "where = (\"\" if False else",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the curve's test has a rank",
+   "file": "recommend.py",
+   "old": "c[\"test\"] + (\"\" if no_net else f\" (rank {c['rank']})\")",
+   "new": "c[\"test\"] + (f\" (rank {c['rank']})\")",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the curve's note speaks of the ranking",
+   "file": "recommend.py",
+   "old": "(\"its reduction leaves out: that\" if no_net else \"the ranking doesn't score: it\")",
+   "new": "\"the ranking doesn't score: it\"",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the method says ranked",
+   "file": "recommend.py",
+   "old": "(\"not ranked, because the tests have no cost figure. \" if no_net else",
+   "new": "(\"not ranked, because the tests have no cost figure. \" if False else",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "orders have a chance above 1",
+   "file": "results.py",
+   "old": "if not outcomes.says_count(self):      # 1 isn't",
+   "new": "if True:      # 1 isn't",
+   "nearest": [
+    "test_planner_counts|chance"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "sales has none",
+   "file": "results.py",
+   "old": "if not outcomes.says_count(self):      # 1 isn't",
+   "new": "if self.money_outcome:      # 1 isn't",
+   "nearest": [
+    "test_planner_counts|goes_by"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a count's returns keep four decimals",
+   "file": "recommend.py",
+   "old": "float(three_digits(v)) if no_net else round(v, 4)",
+   "new": "round(v, 4)",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "money's returns get three digits",
+   "file": "recommend.py",
+   "old": "float(three_digits(v)) if no_net else round(v, 4)",
+   "new": "float(three_digits(v))",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the returns of sales keep four decimals",
+   "file": "recommend.py",
+   "old": "float(three_digits(v)) if no_net else round(v, 4)",
+   "new": "float(three_digits(v)) if no_net and \"sales\" not in no_net else round(v, 4)",
+   "nearest": [
+    "test_planner_counts|one_model"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a small reduction rounds to nothing",
+   "file": "recommend.py",
+   "old": "\"reduction\": rounded(gain)",
+   "new": "\"reduction\": round(gain, 4)",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a test's error keeps four decimals",
+   "file": "recommend.py",
+   "old": "\"test_se_per_unit_spend\": rounded(se_test)",
+   "new": "\"test_se_per_unit_spend\": round(se_test, 4)",
+   "nearest": [
+    "test_planner_counts|arent_ranked"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the average behind a bias check keeps four decimals",
+   "file": "recommend.py",
+   "old": "\"models_average_roi\": rounded(avg)",
+   "new": "\"models_average_roi\": round(avg, 4)",
+   "nearest": [
+    "test_planner_counts|speaks_of_a_ranking"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a model left out of the average takes the net figure away",
+   "file": "design.py",
+   "old": "no_net=why_no_net(averaged))",
+   "new": "no_net=why_no_net(models))",
+   "nearest": [
+    "test_planner_counts|left_out_of_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a count's return doesn't say what it counts",
+   "file": "results.py",
+   "old": "        if not said:\n            return {}\n        name = outcomes.name_of(self)",
+   "new": "        if True:\n            return {}\n        name = outcomes.name_of(self)",
+   "nearest": [
+    "test_planner_counts|says_what_it_counts"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a column that looks like a count is said to be one",
+   "file": "results.py",
+   "old": "what = f\"The outcome column, {name}, {outcomes.LOOKS}\" if said == \"column\" else",
+   "new": "what = f\"The outcome column, {name}, {outcomes.LOOKS}\" if False else",
+   "nearest": [
+    "test_planner_counts|says_what_it_counts"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a return in a go-dark test has a minus",
+   "file": "recommend.py",
+   "old": "change if d[\"design_type\"] == \"factorial\" else spent)",
+   "new": "change)",
+   "nearest": [
+    "test_experiments|same_sign or loses_money"
+   ],
+   "then": [
+    "test_experiments",
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a synergy takes the sign of the spend",
+   "file": "recommend.py",
+   "old": "change if d[\"design_type\"] == \"factorial\" else spent)",
+   "new": "spent)",
+   "nearest": [
+    "test_experiments|same_sign"
+   ],
+   "then": [
+    "test_experiments",
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a return's spread takes the sign of the spend",
+   "file": "recommend.py",
+   "old": "max((hi - lo) / (2 * 1.645), 0.0) / abs(scale))",
+   "new": "max((hi - lo) / (2 * 1.645), 0.0) / scale)",
+   "nearest": [
+    "test_experiments|same_sign"
+   ],
+   "then": [
+    "test_experiments",
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "no effect is a minus",
+   "file": "recommend.py",
+   "old": "q[\"mean\"] / scale + 0.0,",
+   "new": "q[\"mean\"] / scale,",
+   "nearest": [
+    "test_experiments|does_nothing"
+   ],
+   "then": [
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "a return that rounds to nothing keeps its minus",
+   "file": "recommend.py",
+   "old": "else round(v, 4)) + 0.0",
+   "new": "else round(v, 4))",
+   "nearest": [
+    "test_experiments|loses_money"
+   ],
+   "then": [
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "a wide split leaves the minus out",
+   "file": "recommend.py",
+   "old": "{vals[hi]:.2f} per unit of spend, {lo} at {vals[lo]:.2f}",
+   "new": "{mag[hi]:.2f} per unit of spend, {lo} at {mag[lo]:.2f}",
+   "nearest": [
+    "test_experiments|model_split"
+   ],
+   "then": [
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "the average behind a bias check has no minus",
+   "file": "recommend.py",
+   "old": "\"models_average_roi\": rounded(avg)",
+   "new": "\"models_average_roi\": rounded(abs(avg))",
+   "nearest": [
+    "test_experiments|loses_money"
+   ],
+   "then": [
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "the bias check's sentence leaves the minus out",
+   "file": "recommend.py",
+   "old": "({avg * BIAS_SHARE:.2f} against {avg:.2f})",
+   "new": "({abs(avg) * BIAS_SHARE:.2f} against {abs(avg):.2f})",
+   "nearest": [
+    "test_experiments|loses_money"
+   ],
+   "then": [
+    "test_experiments"
+   ]
+  },
+  {
+   "what": "money's return gets the note too",
+   "file": "results.py",
+   "old": "        said = outcomes.says_count(self)\n        if not said:",
+   "new": "        said = outcomes.says_count(self) or \"label\"\n        if not said:",
+   "nearest": [
+    "test_planner_counts|says_what_it_counts"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  }
+ ],
+ "185": [
+  {
+   "what": "models of revenue and of orders are averaged",
+   "file": "design.py",
+   "old": "    if \"different\" in found:\n        cure = next(",
+   "new": "    if False:\n        cure = next(",
+   "nearest": [
+    "test_planner_counts|different_outcomes"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "only neighbours are compared",
+   "file": "design.py",
+   "old": "itertools.combinations(models.values(), 2)",
+   "new": "zip([*models.values()], [*models.values()][1:])",
+   "nearest": [
+    "test_planner_counts|different_outcomes"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "outcomes nobody can tell apart stop it",
+   "file": "design.py",
+   "old": "    if \"different\" in found:\n        cure = next(",
+   "new": "    if found - {\"same\"}:\n        cure = next(",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "nobody hears that they can't be told apart",
+   "file": "design.py",
+   "old": "    if \"unknown\" not in found:\n        return []\n",
+   "new": "    return []\n",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "orders that Meridian fitted as revenue are only to be exported again",
+   "file": "design.py",
+   "old": "if outcomes.as_revenue(r)), _wrong_label(models))",
+   "new": "if False), _wrong_label(models))",
+   "nearest": [
+    "test_planner_counts|orders_that_meridian_fitted"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the way out for money under a count's name is missing",
+   "file": "design.py",
+   "old": "f\"again. If it is money, {outcomes.if_money(r.outcome_column)}\"",
+   "new": "\"again\"",
+   "nearest": [
+    "test_planner_counts|orders_that_meridian_fitted"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "Meridian's own cure is missing",
+   "file": "design.py",
+   "old": "in its config and fit it again)' if meridian else \"\")",
+   "new": "in its config and fit it again)' if False else \"\")",
+   "nearest": [
+    "test_planner_counts|different_outcomes"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "Meridian's cure is given without Meridian",
+   "file": "design.py",
+   "old": "in its config and fit it again)' if meridian else \"\")",
+   "new": "in its config and fit it again)' if True else \"\")",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a stand-in without an outcome stops a design",
+   "file": "design.py",
+   "old": "return {n: r for n, r in models.items() if hasattr(r, \"outcome\")}",
+   "new": "return dict(models)",
+   "nearest": [],
+   "then": [
+    "test_planner_counts",
+    "test_experiments",
+    "test_design_inputs"
+   ]
+  },
+  {
+   "what": "a doubt that no export can end names none, half a sentence",
+   "file": "design.py",
+   "old": "f\"{doubt}. If they do, {again}. Then {RESTART}\" if again else",
+   "new": "f\"{doubt}. If they do, {again}. Then {RESTART}\" if True else",
+   "nearest": [
+    "test_planner_counts|way_out_of_a_doubt"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a label of two words loses its quotes",
+   "file": "design.py",
+   "old": "quoted = label if re.fullmatch(r\"[\\w.-]+\", label) else f'\"{label}\"'",
+   "new": "quoted = label",
+   "nearest": [
+    "test_planner_counts|way_out_of_a_doubt"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "every label gets quotes",
+   "file": "design.py",
+   "old": "quoted = label if re.fullmatch(r\"[\\w.-]+\", label) else f'\"{label}\"'",
+   "new": "quoted = f'\"{label}\"'",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "models in different currencies are averaged",
+   "file": "design.py",
+   "old": "    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n",
+   "new": "",
+   "nearest": [
+    "test_planner_counts|different_currencies"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "currencies are only asked where the outcomes are clear",
+   "file": "design.py",
+   "old": "    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n    if \"unknown\" not in found:\n        return []\n",
+   "new": "    if \"unknown\" not in found:\n        currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n        return []\n",
+   "nearest": [
+    "test_planner_counts|different_currencies"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a model without a currency is in another one",
+   "file": "design.py",
+   "old": "    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n",
+   "new": "    currencies.of_run(\"\", {n: r.currency or \"none\" for n, r in models.items()}, \"test planner\")\n",
+   "nearest": [
+    "test_planner_counts|names_no_currency"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the planner speaks of the report",
+   "file": "design.py",
+   "old": "    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n",
+   "new": "    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"report\")\n",
+   "nearest": [
+    "test_planner_counts|different_currencies"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a table without the planner",
+   "file": "currencies.py",
+   "old": "    \"test planner\": (",
+   "new": "    \"a plan\": (",
+   "nearest": [
+    "test_planner_counts|different_currencies"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "currencies are asked first, so models of two outcomes hear of their currencies",
+   "file": "design.py",
+   "old": "    models = _with_an_outcome(models)\n    found, keep",
+   "new": "    models = _with_an_outcome(models)\n    currencies.of_run(\"\", {n: r.currency for n, r in models.items()}, \"test planner\")\n    found, keep",
+   "nearest": [
+    "test_planner_counts|different_outcomes"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the report says the planner's way out",
+   "file": "currencies.py",
+   "old": "    who, does, apart = PLACES[page]",
+   "new": "    who, does, apart = *PLACES[page][:2], PLACES[\"test planner\"][2]",
+   "nearest": [
+    "test_run_currency|currenc"
+   ],
+   "then": [
+    "test_run_currency"
+   ]
+  },
+  {
+   "what": "the regional data isn't compared",
+   "file": "design.py",
+   "old": "    column = getattr(panel, \"outcome_column\", \"\")\n    return {",
+   "new": "    column = \"\"\n    return {",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "data of another outcome gives rates",
+   "file": "design.py",
+   "old": "    if \"different\" in found:\n        if outcomes.kind(column)",
+   "new": "    if False:\n        if outcomes.kind(column)",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a doubt about the data's outcome stops the ranking",
+   "file": "design.py",
+   "old": "    if \"different\" in found:\n        if outcomes.kind(column)",
+   "new": "    if found - {None}:\n        if outcomes.kind(column)",
+   "nearest": [
+    "test_planner_counts|could_be_another"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "nobody hears that the data could count something else",
+   "file": "design.py",
+   "old": "    if None in found or \"unknown\" not in found:\n        return []\n",
+   "new": "    return []\n",
+   "nearest": [
+    "test_planner_counts|could_be_another"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the same doubt is said twice",
+   "file": "design.py",
+   "old": "    if None in found or \"unknown\" not in found:\n        return []\n",
+   "new": "    if \"unknown\" not in found:\n        return []\n",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a doubt about the models hides one about the data",
+   "file": "design.py",
+   "old": "    if None in found or \"unknown\" not in found:\n        return []\n",
+   "new": "    if \"unknown\" in _between(models) or \"unknown\" not in found:\n        return []\n",
+   "nearest": [
+    "test_planner_counts|could_be_another"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "one model reads as several",
+   "file": "design.py",
+   "old": "(\"the model\", \"doesn't\", \"counts\") if len(models) == 1 else",
+   "new": "(\"the model\", \"doesn't\", \"counts\") if False else",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "money under a count's name has no way out",
+   "file": "design.py",
+   "old": "if outcomes.kind(column) == \"count\" and not all(map(outcomes.says_count, models.values())):",
+   "new": "if False:",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "models of a count are told to rename the data's column",
+   "file": "design.py",
+   "old": "if outcomes.kind(column) == \"count\" and not all(map(outcomes.says_count, models.values())):",
+   "new": "if outcomes.kind(column) == \"count\":",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "any column of the data is to be renamed",
+   "file": "design.py",
+   "old": "if outcomes.kind(column) == \"count\" and not all(",
+   "new": "if not all(",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the data's doubt names the models' own label",
+   "file": "design.py",
+   "old": "again = _export_again(models, column)",
+   "new": "again = _export_again(models)",
+   "nearest": [
+    "test_planner_counts|could_be_another"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the data forgets its column",
+   "file": "geo_data.py",
+   "old": "source=path.name, outcome_column=outcome_column)",
+   "new": "source=path.name)",
+   "nearest": [
+    "test_planner_counts|keeps_the_name"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a shorter history forgets it",
+   "file": "geo_data.py",
+   "old": "self.source, self.outcome_column)",
+   "new": "self.source)",
+   "nearest": [
+    "test_planner_counts|keeps_the_name"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a model that isn't in the average is compared",
+   "file": "design.py",
+   "old": "one_outcome({} if effect_prior and design != \"factorial\" else averaged)",
+   "new": "one_outcome({} if effect_prior and design != \"factorial\" else models)",
+   "nearest": [
+    "test_planner_counts|left_out_of_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the data is compared with it too",
+   "file": "design.py",
+   "old": "regional_outcome({} if effect_prior else in_effect, panel)",
+   "new": "regional_outcome({} if effect_prior else models, panel)",
+   "nearest": [
+    "test_planner_counts|left_out_of_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the data is compared with a model without the synergy",
+   "file": "design.py",
+   "old": "regional_outcome({} if effect_prior else in_effect, panel)",
+   "new": "regional_outcome({} if effect_prior else averaged, panel)",
+   "nearest": [
+    "test_planner_counts|dont_rest_on_the_models"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a 2x2 test asks only the models with a synergy",
+   "file": "design.py",
+   "old": "averaged = in_effect if design != \"factorial\" and per_model else models",
+   "new": "averaged = in_effect if per_model else models",
+   "nearest": [
+    "test_planner_counts|in_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "an effect given by hand is refused for the models' sake",
+   "file": "design.py",
+   "old": "one_outcome({} if effect_prior and design != \"factorial\" else averaged)",
+   "new": "one_outcome(averaged)",
+   "nearest": [
+    "test_planner_counts|in_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the cost of a 2x2 test mixes outcomes",
+   "file": "design.py",
+   "old": "one_outcome({} if effect_prior and design != \"factorial\" else averaged)",
+   "new": "one_outcome({} if effect_prior else averaged)",
+   "nearest": [
+    "test_planner_counts|in_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "an effect given by hand is compared through the models",
+   "file": "design.py",
+   "old": "regional_outcome({} if effect_prior else in_effect, panel)",
+   "new": "regional_outcome(in_effect, panel)",
+   "nearest": [
+    "test_planner_counts|dont_rest_on_the_models"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "models of two outcomes are told apart by a test",
+   "file": "design.py",
+   "old": "if len(per_model) > 1 and _in_one_unit(in_effect, panel) else None)",
+   "new": "if len(per_model) > 1 else None)",
+   "nearest": [
+    "test_planner_counts|in_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "models of another outcome than the data's are too",
+   "file": "design.py",
+   "old": "        one_outcome(models)\n        regional_outcome(models, panel)\n",
+   "new": "        one_outcome(models)\n",
+   "nearest": [
+    "test_planner_counts|dont_rest_on_the_models"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "no models are told apart",
+   "file": "design.py",
+   "old": "    except UserValueError:\n        return False\n    return True\n",
+   "new": "    except UserValueError:\n        return False\n    return False\n",
+   "nearest": [
+    "test_planner_counts|in_the_average"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the rates stay beside the reason",
+   "file": "design.py",
+   "old": "        if unlike:\n            raise unlike\n",
+   "new": "",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the reason is given twice",
+   "file": "design.py",
+   "old": "if e is not unlike:",
+   "new": "if True:",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "its sentences start in lower case",
+   "file": "design.py",
+   "old": "part[:1].upper() + part[1:] for part in (e.why, e.next_step)",
+   "new": "part for part in (e.why, e.next_step)",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a design's warnings leave it out",
+   "file": "design.py",
+   "old": "    warnings += doubts\n",
+   "new": "",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "a design's summary leaves it out",
+   "file": "design.py",
+   "old": "    model_warnings += doubts\n",
+   "new": "",
+   "nearest": [
+    "test_planner_counts|cant_be_told_apart"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the ranking averages any outcome",
+   "file": "recommend.py",
+   "old": "[*one_outcome(models), *regional_outcome(models, panel)]",
+   "new": "regional_outcome(models, panel)",
+   "nearest": [
+    "test_planner_counts|different_outcomes"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "the ranking doesn't look at its data's outcome",
+   "file": "recommend.py",
+   "old": "[*one_outcome(models), *regional_outcome(models, panel)]",
+   "new": "one_outcome(models)",
+   "nearest": [
+    "test_planner_counts|another_outcome_says_nothing"
+   ],
+   "then": [
+    "test_planner_counts"
+   ]
+  },
+  {
+   "what": "orders fitted as revenue are orders",
+   "file": "outcomes.py",
+   "old": "    if as_revenue(a) != as_revenue(b):\n        return \"different\"\n",
+   "new": "",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "any engine's default label makes orders revenue",
+   "file": "outcomes.py",
+   "old": "return says_count(model) == \"column\" and _by_meridian(model.engine)",
+   "new": "return says_count(model) == \"column\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "one column is one outcome whatever two exports say",
+   "file": "outcomes.py",
+   "old": "return \"unknown\" if one_column and \"column\" in (says_count(a), says_count(b)) else \"different\"",
+   "new": "return \"unknown\" if one_column else \"different\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a column's name is an export's word",
+   "file": "outcomes.py",
+   "old": "return \"unknown\" if one_column and \"column\" in (says_count(a), says_count(b)) else \"different\"",
+   "new": "return \"different\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "one column says nothing",
+   "file": "outcomes.py",
+   "old": "return \"same\" if one_column and not (named_counts and how == \"different\") else how",
+   "new": "return how",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "two counts of one column are one",
+   "file": "outcomes.py",
+   "old": "return \"same\" if one_column and not (named_counts and how == \"different\") else how",
+   "new": "return \"same\" if one_column else how",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "two empty columns are one",
+   "file": "outcomes.py",
+   "old": "return a == b != \"\"",
+   "new": "return a == b",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a capital letter makes another column",
+   "file": "outcomes.py",
+   "old": "str(name or \"\")).casefold())",
+   "new": "str(name or \"\")))",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "symbols and other alphabets don't count",
+   "file": "outcomes.py",
+   "old": "r\"[\\s_.'’-]+\"",
+   "new": "r\"[^a-z0-9]+\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a mark between two words makes another column",
+   "file": "outcomes.py",
+   "old": "r\"[\\s_.'’-]+\"",
+   "new": "r\"\\s+\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a default label is somebody's word for money",
+   "file": "outcomes.py",
+   "old": "if by_default and said.strip().lower() == \"revenue\" and column and kind(column) is None:",
+   "new": "if False:",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a label someone gave is dropped",
+   "file": "outcomes.py",
+   "old": "by_default = model.outcome_from == \"default\" or not (model.outcome_from or _by_meridian(model.engine))",
+   "new": "by_default = True",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "an older export's revenue is somebody's word",
+   "file": "outcomes.py",
+   "old": "by_default = model.outcome_from == \"default\" or not (model.outcome_from or _by_meridian(model.engine))",
+   "new": "by_default = model.outcome_from == \"default\"",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "an older Meridian export goes by its column",
+   "file": "outcomes.py",
+   "old": "by_default = model.outcome_from == \"default\" or not (model.outcome_from or _by_meridian(model.engine))",
+   "new": "by_default = model.outcome_from == \"default\" or not model.outcome_from",
+   "nearest": [
+    "test_outcomes|count_the_same"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "an older export's own label is dropped",
+   "file": "outcomes.py",
+   "old": "if by_default and said.strip().lower() == \"revenue\" and column and kind(column) is None:",
+   "new": "if by_default and column and kind(column) is None:",
+   "nearest": [
+    "test_outcomes|counts_in_a_list"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a Meridian export is to be exported again",
+   "file": "outcomes.py",
+   "old": "return None if any(_by_meridian(models[n].engine) for n in again) else (label, again)",
+   "new": "return label, again",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "the first name counts, not Meridian's",
+   "file": "outcomes.py",
+   "old": "key=lambda n: (not _by_meridian(models[n].engine), says_count(models[n]) == \"column\")",
+   "new": "key=lambda n: 0",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a count that only a column shows comes first",
+   "file": "outcomes.py",
+   "old": "key=lambda n: (not _by_meridian(models[n].engine), says_count(models[n]) == \"column\")",
+   "new": "key=lambda n: not _by_meridian(models[n].engine)",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "the data's name isn't asked",
+   "file": "outcomes.py",
+   "old": "names = [(column, kind(column))] if column else [said[n] for n in order]",
+   "new": "names = [said[n] for n in order]",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "money keeps its own name",
+   "file": "outcomes.py",
+   "old": "label = \"revenue\" if is_a == \"money\" else name",
+   "new": "label = name",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a revenue counted by hand names a count",
+   "file": "outcomes.py",
+   "old": "if is_a and kind(name) == is_a), (",
+   "new": "if is_a), (",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "every model is to be exported again",
+   "file": "outcomes.py",
+   "old": "if its != is_a or compare(theirs, label) != \"same\"]",
+   "new": "]",
+   "nearest": [
+    "test_outcomes|label_that_ends"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a label decides about the model's own column",
+   "file": "outcomes.py",
+   "old": "    if _one_name(model.outcome_column, column):\n        return \"unknown\" if is_a == \"money\" and theirs == \"count\" and _by_meridian(model.engine) else None\n",
+   "new": "",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "Meridian can't have priced its orders",
+   "file": "outcomes.py",
+   "old": "return \"unknown\" if is_a == \"money\" and theirs == \"count\" and _by_meridian(model.engine) else None",
+   "new": "return None",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "any engine can have priced them",
+   "file": "outcomes.py",
+   "old": "return \"unknown\" if is_a == \"money\" and theirs == \"count\" and _by_meridian(model.engine) else None",
+   "new": "return \"unknown\" if is_a == \"money\" and theirs == \"count\" else None",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "data of another outcome is only a doubt",
+   "file": "outcomes.py",
+   "old": "if is_a and theirs and is_a != theirs:\n        return \"different\"",
+   "new": "if is_a and theirs and is_a != theirs:\n        return \"unknown\"",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "two names for money are two outcomes",
+   "file": "outcomes.py",
+   "old": "    how = compare(name, column)\n",
+   "new": "    how = \"unknown\"\n",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "an old export without a column gets a warning",
+   "file": "outcomes.py",
+   "old": "return None if how == \"same\" or how == \"unknown\" and not model.outcome_column else how",
+   "new": "return None if how == \"same\" else how",
+   "nearest": [
+    "test_outcomes|regional_data_holds"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "nothing says that Meridian fitted them as revenue",
+   "file": "outcomes.py",
+   "old": "    if as_revenue(model):\n        return label_of(model)\n",
+   "new": "",
+   "nearest": [
+    "test_outcomes|counts_in_a_list"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a model without a name counts nothing",
+   "file": "outcomes.py",
+   "old": "_says(model)[0].strip() or str(model.outcome or \"\").strip() or \"not named\"",
+   "new": "_says(model)[0].strip() or str(model.outcome or \"\").strip()",
+   "nearest": [
+    "test_outcomes|counts_in_a_list"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "revenue counted by hand reads as revenue",
+   "file": "outcomes.py",
+   "old": "return f\"{name} as a count\" if says_count(model) and kind(name) == \"money\" else name",
+   "new": "return name",
+   "nearest": [
+    "test_outcomes|counts_in_a_list"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  },
+  {
+   "what": "a count goes by its label",
+   "file": "outcomes.py",
+   "old": "    if says_count(model):\n        return name_of(model), \"count\"\n    said",
+   "new": "    if says_count(model):\n        return str(model.outcome), \"count\"\n    said",
+   "nearest": [
+    "test_outcomes|counts_in_a_list"
+   ],
+   "then": [
+    "test_outcomes"
+   ]
+  }
+ ],
+ "177": [
+  {
+   "what": "the run file's own forecast isn't known as its own",
+   "file": "cli/refresh.py",
+   "old": "[(run_file.parent, run[\"benchmark\"], True)] if run.get(\"benchmark\") else []",
+   "new": "[]",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast listed beside the run file isn't read",
+   "file": "cli/refresh.py",
+   "old": "([run_file.parent] if run_file and \"benchmark\" not in run else [])",
+   "new": "[]",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "one listed beside the models isn't read",
+   "file": "cli/refresh.py",
+   "old": "if run_file and \"benchmark\" not in run else []) + [models]:",
+   "new": "if run_file and \"benchmark\" not in run else []):",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a truth folder is read",
+   "file": "cli/refresh.py",
+   "old": "{} if is_truth_path(folder, root) else _json(folder / \"model_info.json\")",
+   "new": "_json(folder / \"model_info.json\")",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a folder that can't be read stops the refresh",
+   "file": "cli/refresh.py",
+   "old": "        except (OSError, ValueError):\n            continue\n        if info.get(\"kind\")",
+   "new": "        except OSError:\n            continue\n        if info.get(\"kind\")",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "any export is a forecast",
+   "file": "cli/refresh.py",
+   "old": "if info.get(\"kind\") == \"benchmark\":\n            found",
+   "new": "if info:\n            found",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast named twice is said twice",
+   "file": "cli/refresh.py",
+   "old": "found.setdefault(os.path.realpath(folder), (folder, info, named))",
+   "new": "found.setdefault(str(name), (folder, info, named))",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--outcome isn't repeated",
+   "file": "cli/refresh.py",
+   "old": "info.get(\"outcome\") if info.get(\"outcome_from\") == \"option\" else None",
+   "new": "None",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--outcome is given although nobody gave it",
+   "file": "cli/refresh.py",
+   "old": "info.get(\"outcome\") if info.get(\"outcome_from\") == \"option\" else None",
+   "new": "info.get(\"outcome\")",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--currency isn't repeated",
+   "file": "cli/refresh.py",
+   "old": "None if config.get(\"currency\") else info.get(\"currency\")",
+   "new": "None",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--currency is given beside the config's",
+   "file": "cli/refresh.py",
+   "old": "None if config.get(\"currency\") else info.get(\"currency\")",
+   "new": "info.get(\"currency\")",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--model-name isn't repeated",
+   "file": "cli/refresh.py",
+   "old": "None if info.get(\"model_name\") == \"arima-benchmark\" else info.get(\"model_name\")",
+   "new": "None",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "the usual model name is given",
+   "file": "cli/refresh.py",
+   "old": "None if info.get(\"model_name\") == \"arima-benchmark\" else info.get(\"model_name\")",
+   "new": "info.get(\"model_name\")",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "--skip-check isn't repeated",
+   "file": "cli/refresh.py",
+   "old": "(info.get(\"data_check\") or {}).get(\"reason\")}\n    command",
+   "new": "None}\n    command",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "held-out weeks that have to move aren't said",
+   "file": "cli/refresh.py",
+   "old": "arima_benchmark.split_holdout(config.get(\"holdout\"), dates)",
+   "new": "pass",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "the fits aren't forced after the move",
+   "file": "cli/refresh.py",
+   "old": "{again} and: {then} --force",
+   "new": "{again} and: {then}",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "it's said of models without held-out weeks",
+   "file": "cli/refresh.py",
+   "old": "Path(self.spec[\"models\"])) if held_out else []:",
+   "new": "Path(self.spec[\"models\"])):",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast on the file is old beside a copy of it",
+   "file": "cli/refresh.py",
+   "old": "read |= {fit[\"data\"], of.get(\"sha256\")}",
+   "new": "read |= {of.get(\"sha256\")}",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast on the copy is old",
+   "file": "cli/refresh.py",
+   "old": "read |= {fit[\"data\"], of.get(\"sha256\")}",
+   "new": "read |= {fit[\"data\"]}",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast that says no data stops the refresh",
+   "file": "cli/refresh.py",
+   "old": "if not of.get(\"sha256\") or of[\"sha256\"] in read",
+   "new": "if of[\"sha256\"] in read",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast on the same data is called old",
+   "file": "cli/refresh.py",
+   "old": "if not of.get(\"sha256\") or of[\"sha256\"] in read or not (named",
+   "new": "if not of.get(\"sha256\") or not (named",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "another brand's forecast is called old",
+   "file": "cli/refresh.py",
+   "old": "of[\"sha256\"] in read or not (named or of.get(\"file\") in names):",
+   "new": "of[\"sha256\"] in read:",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a forecast on another file is called a version of it",
+   "file": "cli/refresh.py",
+   "old": "(\"another version of \" if of[\"file\"] in names else \"\") + of[\"file\"]",
+   "new": "\"another version of \" + of[\"file\"]",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "the forecast is given Meridian's config",
+   "file": "cli/refresh.py",
+   "old": "(f[\"config\"] for f in fits if f[\"engine\"] != \"meridian\")",
+   "new": "(f[\"config\"] for f in fits)",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "a refresh says nothing",
+   "file": "cli/refresh.py",
+   "old": "        self.old_forecasts(fits)\n",
+   "new": "",
+   "nearest": [
+    "test_cli_refresh|forecast"
+   ],
+   "then": [
+    "test_cli_refresh"
+   ]
+  },
+  {
+   "what": "the health tab says it without a forecast",
+   "file": "dashboard_assets/app.js",
+   "old": "against.length && !adds.length ?",
+   "new": "!adds.length ?",
+   "nearest": [
+    "test_dashboard_takeaways|leaves_the_forecast_out"
+   ],
+   "then": [
+    "test_dashboard_takeaways"
+   ]
+  },
+  {
+   "what": "the health tab says it of a model that was compared",
+   "file": "dashboard_assets/app.js",
+   "old": "against.length && !adds.length ?",
+   "new": "against.length ?",
+   "nearest": [
+    "test_dashboard_takeaways|leaves_the_forecast_out"
+   ],
+   "then": [
+    "test_dashboard_takeaways"
+   ]
+  }
+ ],
+ "wizard": [
+  {
+   "what": "it listens on another address",
+   "file": "wizard/door.py",
+   "old": "HOST = \"127.0.0.1\"",
+   "new": "HOST = \"127.0.0.2\"",
+   "nearest": [
+    "test_wizard_door|listens_on"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "any Host is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Host\") != self.server.host:",
+   "new": "if False:",
+   "nearest": [
+    "test_wizard_door|right_address"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "localhost is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Host\") != self.server.host:",
+   "new": "if (self._one(\"Host\") or \"\").replace(\"localhost\", HOST) != self.server.host:",
+   "nearest": [
+    "test_wizard_door|right_address"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a Host without its port is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Host\") != self.server.host:",
+   "new": "if self._one(\"Host\") not in (HOST, self.server.host):",
+   "nearest": [
+    "test_wizard_door|right_address"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the first of two headers counts",
+   "file": "wizard/door.py",
+   "old": "return given[0].strip() if len(given) == 1 else None",
+   "new": "return given[0].strip() if given else None",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the last of two headers counts",
+   "file": "wizard/door.py",
+   "old": "return given[0].strip() if len(given) == 1 else None",
+   "new": "return given[-1].strip() if given else None",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "any Origin is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Origin\") != self.server.origin:",
+   "new": "if False:",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "no Origin is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Origin\") != self.server.origin:",
+   "new": "if self._one(\"Origin\") not in (None, self.server.origin):",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "Origin null is let in",
+   "file": "wizard/door.py",
+   "old": "if self._one(\"Origin\") != self.server.origin:",
+   "new": "if self._one(\"Origin\") not in (\"null\", self.server.origin):",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "no token is asked for",
+   "file": "wizard/door.py",
+   "old": "            self.server.access.check(self._one(TOKEN_HEADER))\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "only upload asks for the token",
+   "file": "wizard/door.py",
+   "old": "if self.path != \"/api/session\":",
+   "new": "if self.path == \"/api/upload\":",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a token that starts right is let in",
+   "file": "wizard/door.py",
+   "old": "given.encode(\"utf-8\", \"surrogatepass\"), secret.encode(\"ascii\"))",
+   "new": "given.encode(\"utf-8\", \"surrogatepass\")[:len(secret)], secret.encode(\"ascii\"))",
+   "nearest": [
+    "test_wizard_door|every_part"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "before the key is used, a token is compared with nothing",
+   "file": "wizard/door.py",
+   "old": "if self._token is None or not _same(token, self._token):",
+   "new": "if not _same(token, self._token):",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a key that isn't text ends in a bug",
+   "file": "wizard/door.py",
+   "old": "return isinstance(given, str) and secrets",
+   "new": "return secrets",
+   "nearest": [
+    "test_wizard_door|wrong_key"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "half a character ends in a bug",
+   "file": "wizard/door.py",
+   "old": "given.encode(\"utf-8\", \"surrogatepass\")",
+   "new": "given.encode(\"utf-8\")",
+   "nearest": [
+    "test_wizard_door|wrong_key"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "an action opened as a page isn't refused as one",
+   "file": "wizard/door.py",
+   "old": "        if self.path in ACTIONS:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_wizard_door|only_ever_a_post"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "any key gets in",
+   "file": "wizard/door.py",
+   "old": "            if not _same(key, self.key):",
+   "new": "            if False:",
+   "nearest": [
+    "test_wizard_door|wrong_key"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the key works twice",
+   "file": "wizard/door.py",
+   "old": "self.key, self._token = None, secrets.token_urlsafe(32)",
+   "new": "self._token = secrets.token_urlsafe(32)",
+   "nearest": [
+    "test_wizard_door|works_once"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a wrong key uses it up",
+   "file": "wizard/door.py",
+   "old": "            if not _same(key, self.key):\n",
+   "new": "            if not _same(key, self.key):\n                self.key = None\n",
+   "nearest": [
+    "test_wizard_door|wrong_key"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "two at once can both use the key",
+   "file": "wizard/door.py",
+   "old": "        with self._one_at_a_time:\n",
+   "new": "        if True:\n",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the key is short",
+   "file": "wizard/door.py",
+   "old": "self.key: str | None = secrets.token_urlsafe(32)",
+   "new": "self.key: str | None = secrets.token_urlsafe(8)",
+   "nearest": [
+    "test_wizard_door|key_sits"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a browser sends the key",
+   "file": "wizard/door.py",
+   "old": "return f\"{self.origin}/#key={self.access.key}\"",
+   "new": "return f\"{self.origin}/?key={self.access.key}\"",
+   "nearest": [
+    "test_wizard_door|key_sits"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a question mark is dropped from the address",
+   "file": "wizard/door.py",
+   "old": "        if self.path not in FILES:\n            self._nothing_here()\n        path, kind = FILES[self.path]",
+   "new": "        self.path = self.path.split(\"?\")[0]\n        if self.path not in FILES:\n            self._nothing_here()\n        path, kind = FILES[self.path]",
+   "nearest": [
+    "test_wizard_door|off_the_list"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file beside the page is served",
+   "file": "wizard/door.py",
+   "old": "        if self.path not in FILES:\n            self._nothing_here()\n        path, kind = FILES[self.path]",
+   "new": "        path, kind = FILES.get(self.path) or (PAGE / self.path.lstrip(\"/\"), \"text/plain\")\n        if not path.is_file():\n            self._nothing_here()",
+   "nearest": [
+    "test_wizard_door|off_the_list"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "an unknown action ends in a bug",
+   "file": "wizard/door.py",
+   "old": "        if self.path not in ACTIONS:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_wizard_door|off_the_list"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the page policy allows code in the page",
+   "file": "wizard/door.py",
+   "old": "script-src 'self';",
+   "new": "script-src 'self' 'unsafe-inline';",
+   "nearest": [
+    "test_wizard_door|page_policy"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the page may ask other computers",
+   "file": "wizard/door.py",
+   "old": "\"connect-src 'self';",
+   "new": "\"connect-src *;",
+   "nearest": [
+    "test_wizard_door|page_policy"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "another site may frame the page (policy)",
+   "file": "wizard/door.py",
+   "old": "frame-ancestors 'none'",
+   "new": "frame-ancestors 'self'",
+   "nearest": [
+    "test_wizard_door|page_policy"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a form may be sent",
+   "file": "wizard/door.py",
+   "old": "form-action 'none';",
+   "new": "form-action 'self';",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "no Referrer-Policy",
+   "file": "wizard/door.py",
+   "old": "    \"Referrer-Policy\": \"no-referrer\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "answers may be kept by the browser",
+   "file": "wizard/door.py",
+   "old": "    \"Cache-Control\": \"no-store\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the browser may guess a file's kind",
+   "file": "wizard/door.py",
+   "old": "    \"X-Content-Type-Options\": \"nosniff\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "another site may frame the page (header)",
+   "file": "wizard/door.py",
+   "old": "    \"X-Frame-Options\": \"DENY\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "another site may load its files",
+   "file": "wizard/door.py",
+   "old": "    \"Cross-Origin-Resource-Policy\": \"same-origin\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "another site may hold on to its window",
+   "file": "wizard/door.py",
+   "old": "    \"Cross-Origin-Opener-Policy\": \"same-origin\",\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the headers aren't sent",
+   "file": "wizard/door.py",
+   "old": "            self.send_header(name, value)\n        self.send_header(\"Content-Type\", kind)",
+   "new": "            pass\n        self.send_header(\"Content-Type\", kind)",
+   "nearest": [
+    "test_wizard_door|protective_headers"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "it says which Python runs",
+   "file": "wizard/door.py",
+   "old": "self.send_response_only(status)",
+   "new": "self.send_response(status)",
+   "nearest": [
+    "test_wizard_door|protective_headers"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "http.server answers a method it doesn't know",
+   "file": "wizard/door.py",
+   "old": "    def send_error(self, code, message=None, explain=None) -> None:",
+   "new": "    def send_error_unused(self, code, message=None, explain=None) -> None:",
+   "nearest": [
+    "test_wizard_door|protective_headers"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file of any size",
+   "file": "wizard/door.py",
+   "old": "        if size > LARGEST_UPLOAD:",
+   "new": "        if False:",
+   "nearest": [
+    "test_wizard_door|over_the_limit"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file of exactly the limit is refused",
+   "file": "wizard/door.py",
+   "old": "        if size > LARGEST_UPLOAD:",
+   "new": "        if size >= LARGEST_UPLOAD:",
+   "nearest": [
+    "test_wizard_door|over_the_limit"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the limit is 5 MB",
+   "file": "wizard/door.py",
+   "old": "LARGEST_UPLOAD = 50 * MB",
+   "new": "LARGEST_UPLOAD = 5 * MB",
+   "nearest": [
+    "test_wizard_door|over_the_limit"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "an answer from the page has no limit",
+   "file": "wizard/door.py",
+   "old": "        if size > LARGEST_JSON:",
+   "new": "        if False:",
+   "nearest": [
+    "test_wizard_door|has_a_limit_too"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a page's answer of exactly the limit is refused",
+   "file": "wizard/door.py",
+   "old": "        if size > LARGEST_JSON:",
+   "new": "        if size >= LARGEST_JSON:",
+   "nearest": [
+    "test_wizard_door|has_a_limit_too"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a request in pieces is read",
+   "file": "wizard/door.py",
+   "old": "self.headers.get(\"Transfer-Encoding\") is not None or ",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|size_and_kind"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a request of any kind is read",
+   "file": "wizard/door.py",
+   "old": " or self._one(\"Content-Type\") != kind\n",
+   "new": "\n",
+   "nearest": [
+    "test_wizard_door|size_and_kind"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a size with a sign is read",
+   "file": "wizard/door.py",
+   "old": "r\"[0-9]{1,15}\"",
+   "new": "r\"[+-]?[0-9]{1,15}\"",
+   "nearest": [
+    "test_wizard_door|size_and_kind"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a list is taken for an answer",
+   "file": "wizard/door.py",
+   "old": "        if not isinstance(body, dict):",
+   "new": "        if body is None:",
+   "nearest": [
+    "test_wizard_door|must_be_its_json"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "brackets without end stop in a bug",
+   "file": "wizard/door.py",
+   "old": "except (ValueError, RecursionError):",
+   "new": "except ValueError:",
+   "nearest": [
+    "test_wizard_door|must_be_its_json"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a refusal closes on unread bytes",
+   "file": "wizard/door.py",
+   "old": "        self._read_the_rest()\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|still_being_sent"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a name that isn't text is patched up",
+   "file": "wizard/door.py",
+   "old": "errors=\"strict\")",
+   "new": "errors=\"replace\")",
+   "nearest": [
+    "test_wizard_door|not_text"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the page isn't told which file was chosen",
+   "file": "wizard/door.py",
+   "old": "            self.server.csv = stored.path\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a file chosen twice is named twice at the end",
+   "file": "wizard/door.py",
+   "old": "            if stored.path not in self.server.stored:\n",
+   "new": "            if True:\n",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "no copy is named at the end",
+   "file": "wizard/door.py",
+   "old": "                self.server.stored.append(stored.path)\n",
+   "new": "                pass\n",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "two files are saved at once",
+   "file": "wizard/door.py",
+   "old": "        with self.server.saving:\n",
+   "new": "        if True:\n",
+   "nearest": [
+    "test_wizard_door|being_saved"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "closing cuts a copy off",
+   "file": "wizard/door.py",
+   "old": "saved = self.saving.acquire(timeout=self.copy_seconds)",
+   "new": "saved = False",
+   "nearest": [
+    "test_wizard_door|being_saved"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "anybody keeps the wizard open",
+   "file": "wizard/door.py",
+   "old": "            work()\n        except (ConnectionError",
+   "new": "            self.server.used()\n            work()\n        except (ConnectionError",
+   "nearest": [
+    "test_wizard_door|connected_page"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a refused token keeps it open",
+   "file": "wizard/door.py",
+   "old": "            self.server.access.check(self._one(TOKEN_HEADER))\n            self.server.used()\n",
+   "new": "            self.server.used()\n            self.server.access.check(self._one(TOKEN_HEADER))\n",
+   "nearest": [
+    "test_wizard_door|connected_page"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the page doesn't keep it open",
+   "file": "wizard/door.py",
+   "old": "TOKEN_HEADER))\n            self.server.used()\n",
+   "new": "TOKEN_HEADER))\n",
+   "nearest": [
+    "test_wizard_door|connected_page"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "it never stops by itself",
+   "file": "wizard/door.py",
+   "old": "if time.monotonic() - self._last_used > self.idle_seconds:",
+   "new": "if False:",
+   "nearest": [
+    "test_wizard_door|two_hours"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "it stops after ten minutes",
+   "file": "wizard/door.py",
+   "old": "IDLE_SECONDS = 2 * 60 * 60",
+   "new": "IDLE_SECONDS = 10 * 60",
+   "nearest": [
+    "test_wizard_door|two_hours"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "Finish doesn't stop it",
+   "file": "wizard/door.py",
+   "old": "        self.last = True\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|finish_is_answered"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "an idle connection keeps the command alive",
+   "file": "wizard/door.py",
+   "old": "    daemon_threads = True ",
+   "new": "    daemon_threads = False",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a bug isn't told apart from a refusal",
+   "file": "wizard/door.py",
+   "old": "self._refuse(500 if isinstance(told, BugReport) else 400, told)",
+   "new": "self._refuse(400, told)",
+   "nearest": [
+    "test_wizard_door|a_bug_is_logged"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the page isn't told where the log is",
+   "file": "wizard/door.py",
+   "old": "\"log\": str(exc.log) if exc.log else None",
+   "new": "\"log\": None",
+   "nearest": [
+    "test_wizard_door|a_bug_is_logged"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a browser that hangs up is logged as a bug",
+   "file": "wizard/door.py",
+   "old": "if exc is not None and not isinstance(exc, (ConnectionError, TimeoutError)):",
+   "new": "if exc is not None:",
+   "nearest": [
+    "test_wizard_door|hangs_up"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a browser that hangs up gets an answer",
+   "file": "wizard/door.py",
+   "old": "        except (ConnectionError, TimeoutError):\n            raise                         # nobody is there to read an answer\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "every request is printed",
+   "file": "wizard/door.py",
+   "old": "    def log_message(self, format, *args) -> None:\n        \"\"\"No request log.\"\"\"\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "Excel gets the words for any other file",
+   "file": "wizard/uploads.py",
+   "old": "    if name.lower().endswith((\".xlsx\", \".xls\", \".xlsm\", \".xlsb\")):\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a name that doesn't end in .csv is kept",
+   "file": "wizard/uploads.py",
+   "old": "    if not name.lower().endswith(\".csv\") or name.lower() == \".csv\":\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a long name is kept",
+   "file": "wizard/uploads.py",
+   "old": "(len(name) > LONGEST_NAME or name != name.strip()",
+   "new": "(name != name.strip()",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a name of exactly the limit is refused",
+   "file": "wizard/uploads.py",
+   "old": "(len(name) > LONGEST_NAME or",
+   "new": "(len(name) >= LONGEST_NAME or",
+   "nearest": [
+    "test_wizard_door|ordinary_name"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a name that starts with a space is kept",
+   "file": "wizard/uploads.py",
+   "old": " or name != name.strip() or",
+   "new": " or",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a name that starts with a dot is kept",
+   "file": "wizard/uploads.py",
+   "old": " or name.startswith(\".\") or",
+   "new": " or",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a device's name is kept",
+   "file": "wizard/uploads.py",
+   "old": " or device in RESERVED\n",
+   "new": "\n",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a device's name with a space is kept",
+   "file": "wizard/uploads.py",
+   "old": "name.split(\".\")[0].rstrip(\" \").upper()",
+   "new": "name.split(\".\")[0].upper()",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a device's name in small letters is kept",
+   "file": "wizard/uploads.py",
+   "old": "name.split(\".\")[0].rstrip(\" \").upper()",
+   "new": "name.split(\".\")[0].rstrip(\" \")",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a folder in the name is followed",
+   "file": "wizard/uploads.py",
+   "old": "re.search(r'[<>:\"/\\\\|?*]', name)",
+   "new": "re.search(r'[<>:\"|?*]', name)",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "an invisible character is kept",
+   "file": "wizard/uploads.py",
+   "old": "            or any(unicodedata.category(c).startswith(\"C\") for c in name)):",
+   "new": "            ):",
+   "nearest": [
+    "test_wizard_door|could_do_harm"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "an accent can be stored in two ways",
+   "file": "wizard/uploads.py",
+   "old": "name = unicodedata.normalize(\"NFC\", given)",
+   "new": "name = given",
+   "nearest": [
+    "test_wizard_door|ordinary_name"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "an empty file is kept",
+   "file": "wizard/uploads.py",
+   "old": "    if size == 0:\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_wizard_door|empty_file"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file that stops arriving is kept",
+   "file": "wizard/uploads.py",
+   "old": "                if not chunk:\n                    raise UserValueError(",
+   "new": "                if not chunk:\n                    break\n                    raise UserValueError(",
+   "nearest": [
+    "test_wizard_door|stops_arriving"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the copy isn't read back",
+   "file": "wizard/uploads.py",
+   "old": "        if _sha256(temp) != digest:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_wizard_door|reads_back"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "the same file again is copied again",
+   "file": "wizard/uploads.py",
+   "old": "        if path.is_file() and _sha256(path) == digest:\n            return path\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|same_name"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file already there is taken for the copy",
+   "file": "wizard/uploads.py",
+   "old": "        if path.is_file() and _sha256(path) == digest:\n",
+   "new": "        if path.is_file():\n",
+   "nearest": [
+    "test_wizard_door|same_name"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a half-written copy stays",
+   "file": "wizard/uploads.py",
+   "old": "        temp.unlink(missing_ok=True)\n",
+   "new": "        pass\n",
+   "nearest": [
+    "test_wizard_door|stops_arriving"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a failed move leaves an empty file",
+   "file": "wizard/uploads.py",
+   "old": "            path.unlink(missing_ok=True)     # not an empty file under the data's name\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a broken list of copies is started again",
+   "file": "wizard/uploads.py",
+   "old": "    except (ValueError, KeyError, TypeError):\n        pass\n",
+   "new": "    except (ValueError, KeyError, TypeError):\n        return []\n",
+   "nearest": [
+    "test_wizard_door|broken_list"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a list of something else is read",
+   "file": "wizard/uploads.py",
+   "old": "        if isinstance(listed, list) and all(isinstance(r, dict) for r in listed):\n",
+   "new": "        if isinstance(listed, list):\n",
+   "nearest": [
+    "test_wizard_door|broken_list"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a file is listed each time it is chosen",
+   "file": "wizard/uploads.py",
+   "old": "    if not any(r.get(\"file\") == path.name and r.get(\"sha256\") == digest for r in known):\n",
+   "new": "    if True:\n",
+   "nearest": [
+    "test_wizard_door|same_name"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "a new file under a freed name isn't listed",
+   "file": "wizard/uploads.py",
+   "old": "r.get(\"file\") == path.name and r.get(\"sha256\") == digest for r in known",
+   "new": "r.get(\"file\") == path.name for r in known",
+   "nearest": [
+    "test_wizard_door"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the copy isn't listed",
+   "file": "wizard/uploads.py",
+   "old": "        os.replace(draft, folder / RECORDS)\n",
+   "new": "",
+   "nearest": [
+    "test_wizard_door|byte_for_byte"
+   ],
+   "then": [
+    "test_wizard_door"
+   ],
+   "seconds": 150
+  },
+  {
+   "what": "--no-open opens a browser",
+   "file": "cli/wizard.py",
+   "old": "        if not a.no_open:\n",
+   "new": "        if True:\n",
+   "nearest": [
+    "test_cli_wizard|no_open_only"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "no browser is opened",
+   "file": "cli/wizard.py",
+   "old": "        if not a.no_open:\n",
+   "new": "        if False:\n",
+   "nearest": [
+    "test_cli_wizard|prints_the_address"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a browser that won't start stops the wizard",
+   "file": "cli/wizard.py",
+   "old": "    except Exception:                        # a browser that won't start never stops the wizard\n",
+   "new": "    except KeyError:\n",
+   "nearest": [
+    "test_cli_wizard|no_browser"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "nobody hears that no browser opened",
+   "file": "cli/wizard.py",
+   "old": "    if not opened:\n",
+   "new": "    if False:\n",
+   "nearest": [
+    "test_cli_wizard|no_browser"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the port stays open after the end",
+   "file": "cli/wizard.py",
+   "old": "    with server:\n",
+   "new": "    if server:\n",
+   "nearest": [
+    "test_cli_wizard|normal_end"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "Ctrl+C is told as Finish",
+   "file": "cli/wizard.py",
+   "old": "            ended = \"stopped\"\n",
+   "new": "            ended = \"finished\"\n",
+   "nearest": [
+    "test_cli_wizard|normal_end"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the copies aren't named at the end",
+   "file": "cli/wizard.py",
+   "old": "for path in server.stored]",
+   "new": "for path in []]",
+   "nearest": [
+    "test_cli_wizard|named_at_the_end"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the file isn't given by its full path",
+   "file": "cli/wizard.py",
+   "old": "csv = Path(a.csv).resolve() if a.csv else None",
+   "new": "csv = Path(a.csv) if a.csv else None",
+   "nearest": [
+    "test_cli_wizard|where_it_is"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the models folder isn't a full path",
+   "file": "cli/wizard.py",
+   "old": "server = door.Server(Path(a.out).resolve(), csv)",
+   "new": "server = door.Server(Path(a.out), csv)",
+   "nearest": [
+    "test_cli_wizard|where_it_is or prints_the_address"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a folder is taken for the file",
+   "file": "cli/wizard.py",
+   "old": "if csv is not None and not csv.is_file():",
+   "new": "if csv is not None and not csv.exists():",
+   "nearest": [
+    "test_cli_wizard|not_there"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "a port that can't be opened ends in a bug",
+   "file": "cli/wizard.py",
+   "old": "    except OSError as e:\n",
+   "new": "    except KeyError as e:\n",
+   "nearest": [
+    "test_cli_wizard|cannot_be_opened"
+   ],
+   "then": [],
+   "seconds": 150
+  },
+  {
+   "what": "the address waits in a buffer",
+   "file": "cli/wizard.py",
+   "old": "press Finish in the page or Ctrl+C here.\", flush=True)",
+   "new": "press Finish in the page or Ctrl+C here.\")",
+   "nearest": [
+    "test_cli_wizard|start_to_finish"
+   ],
+   "then": [],
+   "seconds": 150
+  }
+ ]
+}

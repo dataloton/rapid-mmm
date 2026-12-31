@@ -18,6 +18,7 @@ import pytest
 np = pytest.importorskip("numpy")
 pytest.importorskip("pandas")
 
+from engine_commands import saved_pymc
 from rapid_mmm import priors, regions
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -287,6 +288,11 @@ def test_the_fit_gate_ignores_a_failing_trial():
                         "prior_predictive_trial": priors.sales_check(*_panel())})
 
 
+def _f_model(path):
+    """Business F's saved PyMC-Marketing model, as a re-export reads it."""
+    return saved_pymc(json.loads((F / "configs" / "pymc.json").read_text(encoding="utf-8")))
+
+
 def _f_regions(mmm, dim=None) -> list[str]:
     """Business F's regions, which a saved model of it holds."""
     return regions.in_file(F / "weekly.csv", "geo")
@@ -337,7 +343,7 @@ def test_a_reexport_without_config_keeps_only_the_same_fits_check(tmp_path, monk
     (export / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
     if record:
         (tmp_path / "m.nc.fit_identity.json").write_text(json.dumps(record), encoding="utf-8")
-    monkeypatch.setattr(px, "load_model", lambda path: None)
+    monkeypatch.setattr(px, "load_model", _f_model)
     monkeypatch.setattr(px, "fitted_regions", _f_regions)
     monkeypatch.setattr(px, "_export", lambda mmm, args, fit_seed=None: _small_export(Path(args.out)))
     px.main_export(["--model", str(tmp_path / "m.nc"), "--out", str(export)])
@@ -371,10 +377,12 @@ def test_a_reexport_that_fails_part_way_leaves_the_fits_own_check(tmp_path, monk
         _small_export(Path(args.out))
         if fails_in == "_export":
             broken()
-    monkeypatch.setattr(px, "load_model", lambda path: None)
+    monkeypatch.setattr(px, "load_model", _f_model)
     monkeypatch.setattr(px, "fitted_regions", _f_regions)
     monkeypatch.setattr(px, "_export", exports)
-    monkeypatch.setattr(px, "prior_check_report", lambda config: {})
+    monkeypatch.setattr(px, "_read_frame", lambda config: (None, []))
+    monkeypatch.setattr(px, "_is_its_config", lambda *a: True)
+    monkeypatch.setattr(px, "prior_check_report", lambda *a: {})
     monkeypatch.setattr(px, "_save_prior_check", broken)
     config = ["--config", str(F / "configs" / "pymc.json")] if fails_in == "_save_prior_check" else []
     with pytest.raises(FileNotFoundError):
@@ -418,18 +426,23 @@ def test_every_command_records_the_trial_last(tmp_path, monkeypatch, engine, com
         monkeypatch.setattr(mod, "load_saved", lambda path: ("the fit's data", "posterior", "meta", "spec"))
         monkeypatch.setattr(mod, "prior_sales", lambda data: data)
     else:
-        monkeypatch.setattr(mod, "_read_frame", lambda config: ("the fit's data", "channels"))
+        monkeypatch.setattr(mod, "_read_frame", lambda config: ("the file's data", "channels"))
+        monkeypatch.setattr(mod, "_rows", lambda config, mmm=None: (
+            "the file's data" if mmm is None else "the fit's data", "channels"))
         monkeypatch.setattr(mod, "prior_sales", lambda df, config, channels: df)
-        for name in ("load_model", "write_prior_check", "prior_check_report", "stamp", "stamp_fingerprint",
+        for name in ("write_prior_check", "prior_check_report", "stamp", "stamp_fingerprint",
                      "stamp_spend_range", "save_model", "record_fit_identity"):
             monkeypatch.setattr(mod, name, note(name))
+        monkeypatch.setattr(mod, "load_model", _f_model)
+        monkeypatch.setattr(mod, "_is_its_config", lambda *a: True)
         monkeypatch.setattr(mod, "fitted_regions", _f_regions)
         monkeypatch.setattr(mod, "register_export", note("register_export", ""))
     config = ["--config", str(F / "configs" / f"{engine}.json")] if (engine, command) != ("hb", "export") else []
     model = ["--model", str(tmp_path / "m")] if command == "export" else []
     getattr(mod, f"main_{command}")([*config, *model, "--out", str(tmp_path / "out")])
     assert done.count("record_trial") == 1 and done[-1] == "record_trial", done
-    assert trials == ["the fit's data"]
+    # A PyMC-Marketing fit reads the file it was just fitted on; an export, the data kept with the model.
+    assert trials == ["the file's data" if (engine, command) == ("pymc", "fit") else "the fit's data"]
     if command == "fit":                                           # the check is on disk before the fit's record goes in it
         assert done.index("write_prior_check" if engine == "pymc" else "_export") < done.index("record_fit_identity")
     assert {"_export", "register_export"} <= set(done)
@@ -470,7 +483,7 @@ def test_the_trial_runs_after_the_pymc_fit_is_saved(tmp_path, monkeypatch):
         return lambda *a, **k: (done.append(name), value)[1]
     monkeypatch.setattr(checkout, "require_checkout", note("checkout"))
     monkeypatch.setattr(px, "pull_for_fit", lambda engine, config, *a: (config, {"notes": []}))
-    monkeypatch.setattr(px, "write_prior_check", lambda config, out: Path(out, "prior_check.json").write_text(
+    monkeypatch.setattr(px, "write_prior_check", lambda config, out, mmm: Path(out, "prior_check.json").write_text(
         '{"gate": {"passed": true}}', encoding="utf-8"))
     for name in ("fit", "_export", "stamp", "stamp_fingerprint", "stamp_spend_range", "save_model",
                  "record_fit_identity", "record_run"):

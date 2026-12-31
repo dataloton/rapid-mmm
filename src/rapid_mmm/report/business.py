@@ -228,12 +228,23 @@ class Facts:
 
     def second_model(self) -> list[str]:
         """Channels whose grade rests on one engine: a second kind of model
-        raises it, and no test does (docs/DECISIONS.md, 2026-12-24)."""
-        return [c for c in self.channels if grades.needs_second_engine(self.inp.headline(c))]
+        raises it, and no test does (docs/DECISIONS.md, 2026-12-24). Not a
+        channel that no step raises yet."""
+        return [c for c in self.channels if grades.needs_second_engine(self.inp.headline(c))
+                and not grades.no_step(self.inp.headline(c).get("raise_grade"))]
 
     def only_second_model(self) -> bool:
         """Whether that holds for every channel, not only for some."""
         return len(self.second_model()) == len(self.channels)
+
+    def one_kind(self) -> bool:
+        """Whether every channel's grade rests on one engine, whatever its steps."""
+        return all(grades.needs_second_engine(self.inp.headline(c)) for c in self.channels)
+
+    def no_step(self) -> bool:
+        """Whether no step raises any channel's grade yet: each channel's
+        page says so and why (issue 175), so no slide may promise one."""
+        return all(grades.no_step(self.inp.headline(c).get("raise_grade")) for c in self.channels)
 
     def second_model_first(self) -> bool:
         """Whether a second kind of model comes before any test: it is a
@@ -932,10 +943,11 @@ def questions(f: Facts) -> Slide:
                                          share=fmt.pct(f.share[nx.waits_for])), seq(*f.refits("step.refit_missing")))
     else:
         k = ("q.next_second" if f.only_second_model() else "q.next_no") if f.graded else "q.next_ungraded"
-        ask("q.next", "not_yet", t(k), t(f"{k}_path"))
+        ask("q.next", "not_yet", t(k), t("q.next_no_step" if f.no_step() else f"{k}_path"))
     yes = sum(q["a"].key == "answer.yes" for q in qs)
-    head = (t("q.all_answered", n=len(qs)) if yes == len(qs) else
-            t("q.count", yes=yes, n=len(qs), rest=len(qs) - yes))
+    # While no step raises any grade, not every question has a path to a yes.
+    head = (t("q.all_answered", n=len(qs)) if yes == len(qs) else t("q.count_only", yes=yes, n=len(qs)) if f.no_step()
+            else t("q.count", yes=yes, n=len(qs), rest=len(qs) - yes))
     return Slide("questions", "business", t("q.kicker"), head, "questions.count_yes",
                  data={"questions": qs},
                  footnotes=[t("q.rules" if f.graded else "q.rules_ungraded")]
@@ -1438,7 +1450,7 @@ def diverge(f: Facts) -> Slide:
         for m in ((f.inp.grades or {}).get("models") or {}).values())]
     side = [[t("diverge.why"), t("diverge.why_text")],
             [t("diverge.proof"), t("diverge.proof_text", flagged=bool(blind), names=f.lows(blind),
-                                   second=f.only_second_model())]]
+                                   second=f.one_kind())]]
     if f.missing:
         side.insert(0, ["", f.missing_note()])
     ticks = [v for v in (0.5, 1, 2, 5, 10, 30)]

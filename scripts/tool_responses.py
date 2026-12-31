@@ -36,6 +36,7 @@ import copy
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -76,6 +77,25 @@ def _one_fitted(work: Path) -> str:
     return str(root)
 
 
+def _orders(work: Path) -> str:
+    """Business F as if its outcome were orders. No bundled sample explains a
+    count, whose answers leave out what needs money (issue 176). Only names and
+    types are read here, so the figures stay as they are."""
+    root, sample = work / "orders", ROOT / "data" / "business_f"
+    for name in ("hb_fit", "pymc_fit"):
+        shutil.copytree(sample / name, root / name, dirs_exist_ok=True)
+        path = root / name / "model_info.json"
+        info = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**info, "outcome": "kpi", "outcome_column": "orders", "outcome_from": "name"}),
+                        encoding="utf-8")
+    header, weeks = (sample / "weekly.csv").read_text(encoding="utf-8").split("\n", 1)
+    (root / "weekly.csv").write_text(header.replace("revenue", "orders") + "\n" + weeks, encoding="utf-8")
+    space = json.loads((sample / "workspace.json").read_text(encoding="utf-8"))["geo_data"]
+    (root / "workspace.json").write_text(json.dumps({"geo_data": {**space, "outcome_column": "orders"}}), encoding="utf-8")
+    (root / "models.json").write_text(json.dumps({m: m for m in ("hb_fit", "pymc_fit")}), encoding="utf-8")
+    return str(root)
+
+
 def calls(work: Path) -> list[Call]:
     """The calls, in order: business F unless an env says otherwise. None asks
     for the returns of a Robyn model or of one model alone, and the schemas
@@ -83,6 +103,7 @@ def calls(work: Path) -> list[Call]:
     sample_a = str(ROOT / "data")
     creative = "hb=" + str(ROOT / "data" / "hb" / "hb_sample")
     diag = str(ROOT / "data" / "business_f" / "diagnosis" / "config.json")
+    orders = {"label": "on a model of orders", "env": {"MMM_DATA_DIR": _orders(work)}}
     return [
         Call("list_models"),
         Call("list_models", label="with an engine set up and not fitted yet", env={"MMM_DATA_DIR": _one_fitted(work)}),
@@ -91,8 +112,10 @@ def calls(work: Path) -> list[Call]:
         Call("list_channels"),
         Call("get_model_summary"),
         Call("get_model_summary", {"model": "pymc_fit"}),
+        Call("get_model_summary", **orders),
         Call("get_channel_roi", {"channel": "tv"}),
         Call("get_channel_roi", {"channel": "olv", "model": "pymc_fit"}),
+        Call("get_channel_roi", {"channel": "tv"}, **orders),
         Call("get_model_health"),
         Call("get_model_health", {"model": "hb_fit"}),
         Call("get_channel_contribution"),
@@ -100,8 +123,10 @@ def calls(work: Path) -> list[Call]:
         Call("get_creative_effectiveness"),
         Call("get_creative_effectiveness", label="on hb_sample", env={"MMM_MODELS": creative}),
         Call("run_budget_scenario", {"budget": "$50k from tv to search"}),
+        Call("run_budget_scenario", {"budget": "$50k more on search"}, **orders),
         Call("optimize_budget"),
         Call("optimize_budget", {"objective": "p10", "min_prob_gain": 0.8, "model": "pymc_fit"}),
+        Call("optimize_budget", {"total_budget": 45_800_000}, **orders),
         Call("compare_models"),
         Call("compare_models", {"curves_only": True}),
         Call("get_mta_crosscheck", label="on sample A", env={"MMM_DATA_DIR": sample_a}),
@@ -113,6 +138,7 @@ def calls(work: Path) -> list[Call]:
         Call("grade_models", {"out_dir": str(work / "home" / "grades")}),
         Call("design_experiment", {"design": "scale_up", "channel": "search", "spend_change_pct": 0.5,
                                    "fold_strategy": "random"}),
+        Call("design_experiment", {"channel": "tv", "fold_strategy": "random"}, **orders),
         Call("list_experiments"),
         Call("get_experiment", {"experiment_id": "planned-tv"}),
         # A test with a result and earlier revisions: business F's registry
@@ -132,16 +158,19 @@ def calls(work: Path) -> list[Call]:
                                     "end_date": "2025-06-30", "methods": ["pyfixest"]},
              label="as an early read, 5 of the 8 weeks", needs="pyfixest"),
         Call("recommend_next_measurement", {"fold_strategy": "random"}),
+        Call("recommend_next_measurement", {"fold_strategy": "random", "channels": ["tv"]}, **orders),
         Call("get_run_history"),
     ]
 
 
 def _budget(text: str) -> dict:
-    """The README's example: every channel's spend, with $50k moved from TV to search."""
+    """Every channel's spend with the README's example, $50k moved from TV to
+    search, or with $50k more on search and none taken from TV."""
     from rapid_mmm import server
     spend = {ch: server.get_channel_roi(ch)["spend"] for ch in server.list_channels()}
-    spend["tv"] -= 50_000
     spend["search"] += 50_000
+    if "from tv" in text:
+        spend["tv"] -= 50_000
     return spend
 
 
@@ -438,7 +467,8 @@ def _section(tool, seen, rows, schema, kept=None) -> str:
     for c in seen:
         args = ", ".join(f"{k}={show(v)}" for k, v in c.args.items() if k != "out_dir")
         if c.tool == "run_budget_scenario":
-            args = "budget=every channel's spend, with $50k moved from tv to search"
+            args = "budget=every channel's spend, with " + (
+                "$50k moved from tv to search" if "from tv" in c.args["budget"] else c.args["budget"])
         labels.append(f"`{tool}({args})`" + (f" {c.label}" if c.label else ""))
     top = schema["type"] if isinstance(schema["type"], str) else " or ".join(schema["type"])
     lines = [f"## `{tool}`", "", schema.get("description", ""), "",

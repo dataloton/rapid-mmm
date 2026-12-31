@@ -36,9 +36,11 @@ import math
 from collections.abc import Mapping, Sequence
 
 from .design import (DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, models_for_design,
-                     windows_text)
+                     one_outcome, regional_outcome, why_no_net, windows_text)
 from .errors import UserValueError
+from .evidence import kept_by_robyn, kept_note
 from .geo_data import GeoPanel
+from .results import three_digits
 
 
 def _ms(xs):
@@ -48,14 +50,16 @@ def _ms(xs):
 
 
 def _models_normal(d: dict, per_model: Mapping[str, list[float]] | None, scale: float):
-    """{model: (mean, sd)} per unit of spend. A model that gives this effect
-    as one number is left out: an sd of 0 would score it as certain."""
+    """{model: (mean, sd)} per unit of spend. ``scale``: the spend changed,
+    with its sign, so that outcome lost over spend saved is the positive
+    return it is. A model that gives this effect as one number is left out:
+    an sd of 0 would score it as certain."""
     out = {}
     for name, q in d["expected_effect"]["by_model"].items():
         if q["ci90"] is None:
             continue
         lo, hi = q["ci90"]
-        out[name] = (q["mean"] / scale, max((hi - lo) / (2 * 1.645), 0.0) / scale)
+        out[name] = (q["mean"] / scale + 0.0, max((hi - lo) / (2 * 1.645), 0.0) / abs(scale))   # + 0.0: no "-0.0"
     return out
 
 
@@ -87,8 +91,8 @@ def model_split(channel: str, means: Mapping[str, float]) -> str | None:
     """A note when models split widely on a channel's expected effect per unit
     of spend changed: opposite signs always (the strongest disagreement);
     with the same sign, when the largest magnitude is at least SPLIT_RATIO
-    times the smallest. Go-dark effects are negative (outcome lost), scale-up
-    effects positive, so magnitudes are compared, not signed values."""
+    times the smallest. Models can agree that a channel loses money, so
+    magnitudes are compared, not signed values."""
     vals = {n: m for n, m in means.items() if m}
     if len(vals) < 2:
         return None
@@ -102,7 +106,7 @@ def model_split(channel: str, means: Mapping[str, float]) -> str | None:
     hi, lo = max(mag, key=mag.get), min(mag, key=mag.get)
     if mag[hi] >= SPLIT_RATIO * mag[lo]:
         return (f"The models split widely on {channel}: {hi} puts its return at "
-                f"{mag[hi]:.2f} per unit of spend, {lo} at {mag[lo]:.2f}. Averaging them "
+                f"{vals[hi]:.2f} per unit of spend, {lo} at {vals[lo]:.2f}. Averaging them "
                 "wouldn't settle which is right; a test would.")
     return None
 
@@ -156,6 +160,9 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             next_step=("use \"disagreement\" to test where the models disagree most, or "
                        "\"uncertainty\" to test where they are least sure."))
     models, left_out, model_warnings = models_for_design(models)
+    model_warnings += [*one_outcome(models), *regional_outcome(models, panel)]
+    if kept := kept_by_robyn(models):            # those weeks can be part of what the ranking calls disagreement
+        model_warnings.append(kept_note("robyn", kept))
     if not any(r.n_draws for r in models.values()):
         raise UserValueError(
             what="tests can't be ranked: none of the models has draws.",
@@ -173,6 +180,12 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
     chans = [c for c in (channels or sorted(common)) if c in common and c in panel.spend]
     skipped = sorted(set(channels or common) - set(chans))
     cands, notes = [], list(model_warnings)
+    no_net = why_no_net(models)
+
+    def rounded(v: float | None) -> float | None:
+        """Four decimals for money. Three digits otherwise, since a return in orders is small."""
+        return None if v is None else (float(three_digits(v)) if no_net else round(v, 4)) + 0.0    # no "-0.0"
+    dropped = "left out" if no_net else "not ranked"
     if skipped:
         notes.append(f"No candidates for {', '.join(skipped)}: not in every model and the geo data.")
     specs = [dict(design="go_dark", channel=c) for c in chans]
@@ -194,19 +207,22 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             continue
         rel = d["reliability"]
         if not rel:
-            notes.append(f"{_label(d)}: reliability couldn't be assessed; not ranked.")
+            notes.append(f"{_label(d)}: reliability couldn't be assessed; {dropped}.")
             continue
-        change = abs(d["cost"]["spend_change"]) or 1.0
+        spent = d["cost"]["spend_change"] or 1.0
+        change = abs(spent)
         nm = rel["null_model"]
         fold_var = sum(f["sd"] ** 2 for f in rel["folds"]) / len(rel["folds"])
         se_test = math.sqrt(fold_var + nm["tau"]["mean"] ** 2) / change
-        mods = _models_normal(d, None, change)
+        # A 2x2 test's figure is the synergy, whose own sign says whether two channels help each other.
+        mods = _models_normal(d, None, change if d["design_type"] == "factorial" else spent)
         points = [n for n in d["expected_effect"]["by_model"] if n not in mods]
         if points:
             notes.append(f"{_label(d)}: {', '.join(points)} {'gives' if len(points) == 1 else 'give'} this effect "
-                         "without draws, so how sure it is isn't known; not counted in its rank.")
+                         "without draws, so how sure it is isn't known; not counted"
+                         + ("." if no_net else " in its rank."))
         if not mods:
-            notes.append(f"{_label(d)}: no model gives this effect with draws; not ranked.")
+            notes.append(f"{_label(d)}: no model gives this effect with draws; {dropped}.")
             continue
         if d["design_type"] == "factorial":
             additive = [n for n in models if n not in mods and n not in points]
@@ -215,7 +231,7 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
         pp = preposterior(mods, se_test)
         means = {n: m for n, (m, _) in mods.items()}
         net = d["cost"].get("net")
-        cost = max(-(net or 0.0), 0.01 * change) + fixed_cost
+        cost = None if no_net else max(-(net or 0.0), 0.01 * change) + fixed_cost
         key = "disagreement" if objective == "disagreement" else "uncertainty"
         before, after = pp[f"{key}_before"], pp[f"{key}_after"]
         gain = (before - after) if before is not None else 0.0
@@ -227,12 +243,13 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             "assurance": oc.get("assurance"), "false_positive_rate": oc["false_positive_rate"],
             "effective_windows": rel.get("effective_windows"),
             "fpr_can_tell_target": rel.get("fpr_can_tell_target"),
-            "test_se_per_unit_spend": round(se_test, 4),
-            "disagreement_roi": _pair(pp["disagreement_before"], pp["disagreement_after"]),
-            "uncertainty_roi": _pair(pp["uncertainty_before"], pp["uncertainty_after"]),
-            "cost": round(cost, 2), "reduction": round(gain, 4),
+            "test_se_per_unit_spend": rounded(se_test),
+            **{f"{k}_roi": {at: rounded(pp[f"{k}_{at}"]) for at in ("before", "after")}
+               for k in ("disagreement", "uncertainty")},
+            "cost": None if no_net else round(cost, 2), "reduction": rounded(gain),
             "reduction_per_1000_cost": round(1000 * gain / cost, 5) if cost else None,
-            "model_roi": {n: round(m, 4) for n, m in means.items()},
+            **({k: d["cost"][k] for k in ("spend_change", "expected_outcome_change")} if no_net else {}),
+            "model_roi": {n: rounded(m) for n, m in means.items()},
             # Which models' curves this test reads outside the spend they saw.
             "extrapolation_after_change": (d.get("spend") or {}).get("extrapolation_after_change") or {},
             "other_tests": d["other_tests"],
@@ -247,29 +264,32 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             power = bias_check_power(avg, se_test)
             cand["shared_bias_risk"] = {
                 "flagged_by": bias_flags[d["channel"]],
-                "models_average_roi": round(abs(avg), 4),
+                "models_average_roi": rounded(avg),
                 "power_to_detect_half": None if power is None else round(power, 3),
                 "note": (
                     f"{' and '.join(bias_flags[d['channel']])} "
                     f"{'flags' if len(bias_flags[d['channel']]) == 1 else 'flag'} "
                     f"{d['channel']} for potential "
                     "confounder bias. Models fitted to the same confounded data can agree and "
-                    "all be wrong, and the ranking scores only their disagreement, so it can't "
-                    f"see that. This test would show a true ROI of half the models' average "
-                    f"({abs(avg) * BIAS_SHARE:.2f} against {abs(avg):.2f}) with "
+                    + ("all be wrong, which their disagreement doesn't show. " if no_net else
+                       "all be wrong, and the ranking scores only their disagreement, so it can't see that. ")
+                    + f"This test would show a true ROI of half the models' average "
+                    f"({avg * BIAS_SHARE:.2f} against {avg:.2f}) with "
                     f"{_pct(power)} power.")}
         if d["design_type"] == "scale_up":
             cand["learns_curve_shape"] = True
             cand["shape_note"] = (
                 f"{', '.join(shape_flags[d['channel']])} can't identify {d['channel']}'s curve "
                 "shape from the data (too few spend levels). A scale-up test shows the return "
-                "at a new spend level, which the ranking doesn't score: it counts only what "
-                "the test settles about ROI.")
-    cands.sort(key=lambda c: -(c["reduction_per_1000_cost"] or 0))
+                "at a new spend level, which "
+                + ("its reduction leaves out: that" if no_net else "the ranking doesn't score: it")
+                + " counts only what the test settles about ROI.")
+    if not no_net:
+        cands.sort(key=lambda c: -(c["reduction_per_1000_cost"] or 0))
     for i, c in enumerate(cands, 1):
-        c["rank"] = i
-    top = cands[0] if cands else None
-    text = ("No test could be designed." if not top else
+        c["rank"] = None if no_net else i
+    top = cands[0] if cands and not no_net else None
+    text = ("No test could be designed." if not cands else _unranked(cands, objective, no_net, fixed_cost) if no_net else
             f"Best next test for {objective}: {top['test']} ({top['weeks']} weeks). It is "
             f"expected to cut {objective} in ROI from {_f(top[f'{objective}_roi']['before'])} "
             f"to {_f(top[f'{objective}_roi']['after'])} for a cost of about "
@@ -292,13 +312,13 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
     bias = sorted((c for c in cands if c.get("shared_bias_risk")),
                   key=lambda c: -(c["shared_bias_risk"]["power_to_detect_half"] or 0))
     for c in bias:
-        where = ("tops the ranking and is also a bias check" if c["rank"] == 1 else
-                 f"ranks {c['rank']} on {objective}, which understates it")
-        text += f" Bias check: {c['test']} {where}. {c['shared_bias_risk']['note']}"
+        where = ("" if no_net else " tops the ranking and is also a bias check" if c["rank"] == 1 else
+                 f" ranks {c['rank']} on {objective}, which understates it")
+        text += f" Bias check: {c['test']}{where}. {c['shared_bias_risk']['note']}"
     shape = [c for c in cands if c.get("learns_curve_shape")]
     if shape:
         text += (" For curve shape: " + "; ".join(
-            f"{c['test']} (rank {c['rank']})" for c in shape)
+            c["test"] + ("" if no_net else f" (rank {c['rank']})") for c in shape)
             + " would show the return at a new spend level, which no go-dark test can.")
     text = " ".join([text, *model_warnings])
     return {"objective": objective, "candidates": cands, "summary": text, "notes": notes,
@@ -306,18 +326,26 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             "bias_checks": [{"test": c["test"], "rank": c["rank"], **c["shared_bias_risk"]}
                             for c in bias],
             "method": ("preposterior normal update with the test's noise from its placebo "
-                       "check (fold variance plus structural tau^2); ranked by reduction per "
-                       "cost. Robyn's spread is model selection, read as if it were a posterior.")}
+                       "check (fold variance plus structural tau^2); "
+                       + ("not ranked, because the tests have no cost figure. " if no_net else
+                          "ranked by reduction per cost. ")
+                       + "Robyn's spread is model selection, read as if it were a posterior.")}
+
+
+def _unranked(cands: Sequence[Mapping], objective: str, no_net: str, fixed_cost: float) -> str:
+    """The answer for an outcome that isn't money (issue 176): the spend a
+    test changes can't be taken off the outcome it changes."""
+    several = len(cands) > 1
+    return ((f"These {len(cands)} tests can't be ranked by cost: {no_net}. They are in no particular order. Each comes"
+             if several else f"This test has no cost figure: {no_net}. It comes")
+            + f" with the spend and the outcome it changes, its assurance, and how far it should cut {objective} in ROI."
+            + (" fixed_cost isn't used." if fixed_cost else ""))
 
 
 def _label(d):
     if d["design_type"] == "factorial":
         return f"2x2 factorial {d['channels'][0]} x {d['channels'][1]}"
     return f"{d['design_type'].replace('_', '-')} {d['channel']}"
-
-
-def _pair(b, a):
-    return {"before": None if b is None else round(b, 4), "after": None if a is None else round(a, 4)}
 
 
 def _f(v):

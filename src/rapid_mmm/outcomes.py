@@ -145,6 +145,14 @@ def misread(column: str | None) -> bool:
     return kind(column) == "count" and not set(re.split(r"[^a-z0-9]+", str(column).lower())) & COUNT
 
 
+def if_money(column: str) -> str:
+    """What to do when a column that looks like a count holds money and
+    Meridian's config doesn't settle it. A column with a new name goes
+    through ``init``: Meridian may read a copy it made."""
+    return ("rename the column in the data file, then run rapid-mmm init and the fit again" if misread(column)
+            else 'set "kpi_type" to "revenue" and export the model again with --config')
+
+
 def note(info: Mapping | None, what: str = "model",
          again: str = "export it again with --outcome kpi. No new fit is needed.") -> str:
     """The line a command prints when neither ``--outcome`` nor the column's
@@ -334,6 +342,105 @@ def name_of(model, config: Mapping | None = None) -> str:
     does."""
     label = str(model.outcome or "").strip()
     return column_of(model, config) if _only_a_count(label) or label.lower() == "revenue" else label
+
+
+def no_net(model) -> str:
+    """Why spend can't be taken off a model's outcome, as a clause. For the
+    models that ``MMMResults.money_outcome`` says no to."""
+    name = name_of(model) or str(model.outcome or "").strip() or "not named"
+    why = LOOKS if says_count(model) == "column" else "isn't recorded as revenue"
+    return f"the outcome{' column' if why == LOOKS else ''}, {name}, {why}, so the spend can't be taken off it"
+
+
+def counts_what(model) -> str:
+    """What a model counts, where several are listed: what ``between`` reads,
+    or its label when that is all it gives."""
+    if as_revenue(model):
+        return label_of(model)
+    name = _says(model)[0].strip() or str(model.outcome or "").strip() or "not named"
+    return f"{name} as a count" if says_count(model) and kind(name) == "money" else name
+
+
+def as_revenue(model) -> bool:
+    """A count that Meridian fitted as revenue."""
+    return says_count(model) == "column" and _by_meridian(model.engine)
+
+
+def _says(model) -> tuple[str, str | None]:
+    """A model's outcome and its kind, as ``between`` needs them. A revenue
+    that is only the default is nobody's word for money, so the name of a
+    column that doesn't say either stands for it. An export made before
+    0.12.4 doesn't record a choice, so its revenue is the default too, unless
+    it is Meridian's, which comes from the model."""
+    if says_count(model):
+        return name_of(model), "count"
+    said, column = str(model.outcome or ""), model.outcome_column
+    by_default = model.outcome_from == "default" or not (model.outcome_from or _by_meridian(model.engine))
+    if by_default and said.strip().lower() == "revenue" and column and kind(column) is None:
+        said = column
+    return said, kind(said)
+
+
+def _one_name(a: str, b: str) -> bool:
+    """Whether two columns have one name, but for its capitals and what stands
+    between its words. Symbols and every alphabet count, unlike in ``plain``:
+    Sales ($) isn't Sales (#)."""
+    a, b = (re.sub(r"[\s_.'’-]+", " ", unicodedata.normalize("NFKC", str(name or "")).casefold()).strip()
+            for name in (a, b))
+    return a == b != ""
+
+
+def between(a, b) -> str:
+    """``compare`` for what two models count: "same", "different" or
+    "unknown". Orders that Meridian fitted as revenue can't be set beside
+    another model's figures (``label_of``). One column is one outcome, unless
+    two exports say otherwise: ``kpi`` can hold revenue in one file and
+    orders in another, and Meridian can turn orders into revenue
+    (``revenue_per_kpi``). When only the column's name says that one of them
+    is a count, that is "unknown"."""
+    (name_a, kind_a), (name_b, kind_b) = _says(a), _says(b)
+    one_column = _one_name(a.outcome_column, b.outcome_column)
+    if as_revenue(a) != as_revenue(b):
+        return "different"
+    if kind_a and kind_b and kind_a != kind_b:
+        return "unknown" if one_column and "column" in (says_count(a), says_count(b)) else "different"
+    how, named_counts = compare(name_a, name_b), kind(name_a) == kind(name_b) == "count"
+    return "same" if one_column and not (named_counts and how == "different") else how
+
+
+def beside_data(model, column: str) -> str | None:
+    """Whether a model counts what this column of a test's regional data
+    holds: "different" when it doesn't, "unknown" when nothing shows it, None
+    when nothing speaks against it. A model's figures are in the unit of the
+    column it was fitted on, whatever its label. Only Meridian can turn a
+    count into revenue (``revenue_per_kpi``), and its export doesn't say when
+    it did."""
+    (name, is_a), theirs = _says(model), kind(column)
+    if _one_name(model.outcome_column, column):
+        return "unknown" if is_a == "money" and theirs == "count" and _by_meridian(model.engine) else None
+    if is_a and theirs and is_a != theirs:
+        return "different"
+    how = compare(name, column)
+    return None if how == "same" or how == "unknown" and not model.outcome_column else how
+
+
+def one_label(models: Mapping, column: str = "") -> tuple[str, list[str]] | None:
+    """How to show that models count one outcome, when only their names leave
+    it open: the ``--outcome`` to give, and the models to export again with
+    it. ``column``: the regional data's, when that is what they are set
+    beside. A Meridian export takes no ``--outcome``, so the others follow
+    its name. None when no name says money or a count, or when it is
+    Meridian's that would have to change."""
+    said = {n: _says(r) for n, r in models.items()}
+    # Meridian's first, and last a count that only its column's name shows.
+    order = sorted(models, key=lambda n: (not _by_meridian(models[n].engine), says_count(models[n]) == "column"))
+    names = [(column, kind(column))] if column else [said[n] for n in order]
+    name, is_a = next(((name, is_a) for name, is_a in names if is_a and kind(name) == is_a), ("", None))
+    if not is_a:
+        return None
+    label = "revenue" if is_a == "money" else name
+    again = [n for n, (theirs, its) in said.items() if its != is_a or compare(theirs, label) != "same"]
+    return None if any(_by_meridian(models[n].engine) for n in again) else (label, again)
 
 
 @dataclass(frozen=True)

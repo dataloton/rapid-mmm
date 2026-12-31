@@ -59,6 +59,7 @@ DEFAULT_OUT = ROOT / "docs" / "design" / "error_inventory.csv"
 SURFACES = [
     ("errors.py", "every command and tool (the error boundary)"),
     ("cli/", "the rapid-mmm command (doctor and the other subcommands)"),
+    ("wizard/", "the setup wizard's page (rapid-mmm wizard)"),
     ("server.py", "MCP: get_mta_crosscheck, analyze_experiment"),
     ("results.py", "MCP: channel, scenario and optimiser tools; dashboard; report"),
     ("models.py", "MCP: every tool (model loading); dashboard"),

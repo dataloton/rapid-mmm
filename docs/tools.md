@@ -23,9 +23,9 @@ were fitted. Every field of every answer, with its type and meaning, is in
 | `get_creative_effectiveness(channel?)` | hb only: each creative's effect per unit of spend against its channel's average, with interval, P(above average) and a plain reading; flagged creatives; attribute effects (such as 15s vs 30s) |
 | `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Seven groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
 | `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary. Answers are saved only for a config inside the models folder or rapid-mmm's user folder; asking works for any config |
-| `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`; the folder must be inside the models folder or rapid-mmm's user folder) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade |
+| `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`; the folder must be inside the models folder or rapid-mmm's user folder) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade, or with "None yet." and why |
 | `design_experiment(design?, channel?, channels?, creatives?, weeks?, spend_change_pct?, geos?, rope?, seed?, register_as?, planned_on_air?, planned_weekly_spend?, cooldown_weeks?, diagnosis_config?, fold_strategy?)` | A geo test (go-dark, scale-up, creative swap or 2×2 factorial): matched groups, pre-period balance, each model's expected effect and a placebo check of how likely a clear answer is; optionally registered as planned. Worked designs in [experiments.md](experiments.md) |
-| `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost ([experiments.md](experiments.md)) |
+| `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost, or listed without a rank when the outcome isn't revenue ([experiments.md](experiments.md)) |
 | [`list_experiments(channel?)`](#list_experiments-and-get_experiment) | Every registered test, latest revision: design, dates, geos per group, the lift with its interval, and the methods' verdict and reliability when recorded |
 | [`get_experiment(experiment_id)`](#list_experiments-and-get_experiment) | One test in full: spend change, lift, notes, pre-period and every earlier revision |
 | [`analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?, aa?)`](#analyze_experiment) | Reads a test from the geo data with PyFixest and CausalPy, says whether they agree, and registers the result as a new revision |
@@ -53,7 +53,8 @@ range (min to max) across its models, and probabilities become counts:
 `models_with_roi_above_1` and `models_with_gain`, such as
 `{"count": 12, "of": 15, "text": "12 of 15 models"}`. Every answer says which
 it is in its `uncertainty` field. Without draws, the same tools return point
-estimates and say so.
+estimates and say so. A count, such as orders, has no `probability_roi_above_1`:
+1 isn't its break-even. Its `roi_note` says what the ROI counts.
 
 The examples below are real outputs from the synthetic data, rounded, with the
 `"model"` field left out until [`compare_models`](#compare_models).
@@ -139,7 +140,13 @@ The MMM saw the held-out weeks' actual spend and controls, so beating the
 benchmark is necessary, not sufficient, evidence that the media effects are
 right: the benchmark rules models out, it can't rule them in. With a short
 holdout (8 or 9 weeks) the MAPE gap is noisy, which is why "about the same"
-covers ±5%. It isn't comparable when the two held out different weeks.
+covers ±5%. It isn't comparable when the two held out different weeks or read
+different data. The copy with a population column that `init` makes for Meridian,
+when the data has none, counts as the same data as long as rapid-mmm can rebuild
+it from the forecast's file. When it can't, the answer says why. When the forecast
+kept weeks that the model left out of its fit (`exclude_geo_weeks`), `weeks_note`
+says how many and in which regions, or in how many regions above five. A model that
+doesn't beat the forecast has that sentence among its warnings too.
 
 A real case of the benchmark doing its job: the Robyn fit saved in
 `tests/fixtures/robyn_3_12_1` is deliberately under-trained, a quick test
@@ -321,8 +328,10 @@ of the others' data is named in `not_counted` with the reason. Each row's
 smallest to largest of its models, which isn't statistical uncertainty. A
 range from one model or draw is a single estimate and counts as none. Two models
 start from different spend when their current spend on these channels
-differs by more than 5% of the move itself. For the bundled sample's
-\$50,000 from TV to search:
+differs by more than 5% of the move itself. When Robyn is among the models that
+count and kept weeks that another of them left out, `text` says so.
+
+For the bundled sample's \$50,000 from TV to search:
 
 ```jsonc
 {
@@ -613,7 +622,10 @@ A few rules keep the comparison fair:
   different current spend on a channel, a channel that some model doesn't
   include, and models whose health verdict is "Not reliable" or "Unknown". A
   model without a channel the others have gives no budget advice to compare,
-  since it splits its budget over fewer channels.
+  since it splits its budget over fewer channels. When Robyn or the no-media
+  forecast kept weeks that another model left out of its fit
+  (`exclude_geo_weeks`), a warning says how many and in which regions, or in how
+  many regions above five.
 - **Knock-on conflicts.** With the same total budget, if one model moves money
   into a channel it has to take it from another. When the models rate that
   other channel alike, as with search and social here, the summary says in
@@ -784,6 +796,9 @@ file:** grades must be computable for a real client.
   `scripts/grade_businesses.py`, through the same code.
 - **Paths** in the files and the answer are relative to the folder
   given. The dataset's label is that folder's name.
+- **When Robyn kept weeks that another model left out,** and both count towards
+  the agreement on some channel, the summary says so near the top and
+  `grades.json` has the sentence in `weeks_note`. No grade depends on it.
 
 **What it returns:**
 - the summary: the same text as `grades_summary.md`, made by one
@@ -917,6 +932,20 @@ An unknown id is an error that lists the registered ids.
   With no draws in any model, `design_experiment` gives single numbers
   with no range (`point_estimate_only`), and the ranking refuses. With one
   model left, it can't rank by disagreement; use `"uncertainty"`.
+- **Outcome.** The expected effect is an average over the models, so they have
+  to count the same thing. Models of different outcomes, such as revenue and
+  orders, are refused, with what each one counts. A warning says when nothing
+  shows that two outcomes are the same, as with `revenue` and `sales`, and which
+  model to export again if they are. When the regional data counts something other
+  than the models do, there is no reliability check, and
+  `recommend_next_measurement` stops: change `outcome_column` under `geo_data` in
+  `workspace.json`.
+- **Currency.** Models in different currencies are refused too. One that names no
+  currency doesn't count as different, as in the client report.
+- **Cost.** `cost.net` is the change in revenue less the change in spend, and
+  the ranking divides by it. For orders or another KPI there is no net figure and
+  no ranking. The answer gives the spend and the outcome each test changes, each
+  on its own.
 - **Other tests.** Past weeks in which a registered test ran in the
   design's geos are left out of the placebo windows, and a test inside the
   matching weeks is named in a warning (`other_tests`). Windows just after
@@ -931,6 +960,10 @@ An unknown id is an error that lists the registered ids.
   channel with carryover.
 - **Anomalies.** Without `diagnosis_config`, `anomaly_check` is
   `{"ran": false}` and the summary says the check wasn't run.
+- **Weeks left out.** The ranking scores how far the models disagree, and a design
+  lists what each of them expects. When Robyn kept weeks that another model left
+  out of its fit (`exclude_geo_weeks`), those weeks can be part of the difference.
+  The summary says so, and so do the ranking's `notes` and the design's `warnings`.
 
 ### `analyze_experiment`
 

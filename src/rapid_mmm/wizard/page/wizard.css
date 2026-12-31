@@ -1,0 +1,83 @@
+/* The setup wizard (docs/design/setup_wizard.md, section 6). Light only. */
+
+@font-face { font-family: Inter; font-weight: 400; src: url("/fonts/Inter-Regular.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-weight: 600; src: url("/fonts/Inter-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-weight: 700; src: url("/fonts/Inter-Bold.ttf") format("truetype"); }
+
+:root {
+  --page: #F4F6F8;
+  --card: #FFFFFF;
+  --text: #12161C;
+  --second: #3D4652;
+  --line: #E3E7EC;
+  --teal: #0E6E66;
+  --teal-dark: #0B524C;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem/1.5 Inter, system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+header p { margin: 0; }
+.name { font-weight: 700; }
+.name span { font-weight: 400; color: var(--second); }
+.local { margin-left: auto; color: var(--second); font-size: 0.875rem; }
+
+main {
+  max-width: 720px;
+  margin: 32px auto;
+  padding: 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.25; }
+main p { margin: 0 0 12px; color: var(--second); overflow-wrap: anywhere; }
+
+pre {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--page);
+  font: 400 0.875rem/1.5 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--teal);
+  color: #FFFFFF;
+  font: 600 1rem/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+button:hover { background: var(--teal-dark); }
+button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+h1:focus { outline: none; }                 /* focused by the page, for screen readers, never by a click or a key */
+[hidden] { display: none; }
+
+@media (max-width: 767px) {
+  main { margin: 16px; }
+  .local { margin-left: 0; }
+}

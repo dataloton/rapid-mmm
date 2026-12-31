@@ -33,6 +33,7 @@ class GeoPanel:
     outcome: dict[str, list[float]]
     spend: dict[str, dict[str, list[float]]]  # channel -> geo -> weekly spend
     source: str = ""
+    outcome_column: str = ""                  # "" when the panel wasn't read from a file
 
     @classmethod
     def load(cls, csv_path: str | Path, date_column: str = "date", geo_column: str = "geo",
@@ -97,7 +98,7 @@ class GeoPanel:
         outcome = {g: [num(cells[(g, d)], outcome_column) for d in dates] for g in geos}
         spend = {ch: {g: [num(cells[(g, d)], col) for d in dates] for g in geos}
                  for ch, col in spend_columns.items()}
-        return cls(dates, geos, outcome, spend, source=path.name)
+        return cls(dates, geos, outcome, spend, source=path.name, outcome_column=outcome_column)
 
     @classmethod
     def from_spec(cls, spec: Mapping, base: Path) -> "GeoPanel":
@@ -110,7 +111,7 @@ class GeoPanel:
         return GeoPanel(self.dates[:n_weeks], self.geos,
                         {g: v[:n_weeks] for g, v in self.outcome.items()},
                         {c: {g: v[:n_weeks] for g, v in s.items()} for c, s in self.spend.items()},
-                        self.source)
+                        self.source, self.outcome_column)
 
     @property
     def n_weeks(self) -> int:

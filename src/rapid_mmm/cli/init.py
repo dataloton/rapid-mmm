@@ -27,7 +27,9 @@ What it writes, in `--out` (default: rapid-mmm-models in this folder):
   a relative `csv_path` from the config's folder and the other engines from
   the working folder, so only a full path is read the same way by all four.
 - **No sampler settings.** The configs carry no `sampling` or `model_spec`,
-  so each engine's own defaults apply and can't drift from a copy here.
+  so each engine's own defaults apply and can't drift from a copy here. One
+  exception: hb and PyMC-Marketing start from each channel's return
+  (`priors.RECOMMENDED`), for an outcome in money.
 - **Meridian's population.** Meridian needs a population per region. With
   `--population COLUMN` it reads the same CSV. Without one, on regional
   data, init builds Meridian's file as the CSV plus `population` = 1 through
@@ -60,10 +62,12 @@ from .. import column_hints, competitors, currencies, data_file, derived_data, e
 from ..errors import UserFileNotFoundError, UserValueError
 from ..i18n import LANGUAGES, resolve
 from ..outcomes import plain
+from ..priors import RECOMMENDED
 from ..textfiles import write_text
 from .common import end_block, full_path, parser
 
 ENGINES = ("meridian", "pymc", "robyn", "hb")
+NAMES = {"hb": "hb", "pymc": "PyMC-Marketing"}
 DEFAULT_OUT = "rapid-mmm-models"
 POPULATION = {"kind": "add_constant_column", "column": "population", "value": 1}
 UNMARK = {"kind": "remove_byte_order_mark"}
@@ -389,6 +393,8 @@ def plan(source: Path, columns: list[str], roles: dict, out: Path, kpi_type: str
     shared = shared_config(data, roles, currency)
     configs = {"meridian": meridian_config(meridian_csv, roles, population, kpi_type, currency),
                "pymc": shared, "robyn": shared, "hb": shared}
+    if outcomes.of_kpi_type(kpi_type) != "count":
+        configs |= {e: {**shared, "model_spec": spec} for e, spec in RECOMMENDED.items()}
     ordered = {out / "configs" / f"{e}.json": json.dumps(configs[e], indent=2) + "\n" for e in ENGINES}
     return ({**ordered, out / "models.json": "", **derived},
             {"data": data, "unmarked": unmarked, "population_1": population_1})
@@ -421,6 +427,37 @@ def clear(out: Path, files: list[Path]) -> None:
     for folder in (out / "data", out / "meridian"):
         if folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()
+
+
+def _from_its_return(config) -> bool:
+    spec = config.get("model_spec") if isinstance(config, dict) else None
+    return isinstance(spec, dict) and spec.get("effect_prior") == "roi"
+
+
+def restarted(out: Path, files: dict[Path, str]) -> list[str]:
+    """The engines whose earlier config left the starting assumptions to the
+    engine, and whose new one doesn't: their next fit is another model."""
+    found = []
+    for engine in RECOMMENDED:
+        path = out / "configs" / f"{engine}.json"
+        if not path.is_file() or not _from_its_return(json.loads(files[path])):
+            continue
+        try:
+            before = json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError:                      # no fit has read it either
+            continue
+        if not _from_its_return(before):
+            found.append(engine)
+    return found
+
+
+def new_start(engines: list[str]) -> str:
+    """What replacing those configs means for the next fits."""
+    if len(engines) == 1:
+        return (f"{NAMES[engines[0]]} now starts from each channel's return, so its next fit will differ from the "
+                "last one.")
+    return (f"{' and '.join(NAMES[e] for e in engines)} now start from each channel's return, so their next fits will "
+            "differ from the last ones.")
 
 
 def models_json(path: Path) -> str:
@@ -522,6 +559,7 @@ class Created:
     population_1: bool              # whether Meridian reads a copy with population = 1
     competitor_note: str | None     # the warning when a competitor's column is set as media
     left_out: dict[str, str]        # each column given no role, and what its name suggests it is
+    restarted: list[str]            # the engines whose next fit is another model (`restarted`)
 
     @property
     def hb_config(self) -> Path:
@@ -582,6 +620,7 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
             why=("it never overwrites a config, which may hold settings added by hand, and it leaves "
                  "no data file from an earlier run beside the new ones."),
             next_step="choose another folder with --out, or add --force to replace them (models.json keeps its entries either way).")
+    anew = restarted(out, files)
     clear(out, earlier)
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -592,7 +631,7 @@ def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = 
     return Created(out=out, columns=columns, roles=roles, kpi_type=kpi_type, kpi_note=kpi_note,
                    outcome=outcomes.to_give(roles["outcome"], kpi_type, answered), files=list(files),
                    competitor_note=competitors.warning(theirs) if theirs else None,
-                   left_out={c: column_hints.hint(c) for c in columns if c not in used},
+                   left_out={c: column_hints.hint(c) for c in columns if c not in used}, restarted=anew,
                    **derived)
 
 
@@ -668,6 +707,8 @@ def main(argv: list[str] | None = None) -> int:
               f"If {csv_path.name} changes, run rapid-mmm init again with --force.")
     print(f"Every config names the data by its full path, {data}. If the file moves, run "
           "rapid-mmm init again.")
+    if got.restarted:
+        print(new_start(got.restarted))
     if got.population_1:
         print("Meridian needs a population per region and none was named, so population was set "
               "to 1 for every region, in a copy of the data that only Meridian reads. The note "

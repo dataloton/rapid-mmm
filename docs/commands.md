@@ -9,6 +9,7 @@ rapid-mmm start           a first look: this computer, the sample models, what t
 rapid-mmm doctor          what's installed, what works here, and what to fix
 rapid-mmm setup           one engine in its own environment: installed, then checked that it imports
 rapid-mmm sample          the sample's models compared and graded, with no fitting
+rapid-mmm wizard          the setup wizard, a page in your browser, on this computer only
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
 rapid-mmm connect         register the server in Claude Desktop, Claude Code, Cursor or Antigravity
 rapid-mmm check           check a fit config's data before modelling
@@ -189,6 +190,33 @@ It ends with the full path of the engine's fit command, so there is no
 environment to activate. The exit status is 0 when the engine is ready,
 with `--print-only`, or when you answer no, and 1 otherwise.
 
+## wizard
+
+```powershell
+rapid-mmm wizard
+rapid-mmm wizard weekly.csv
+```
+
+Opens the setup wizard, a page in your browser that your own computer
+serves. Its five screens aren't built yet: for now the page shows your
+models folder, the file you named and a Finish button.
+
+| Flag | What it does |
+| --- | --- |
+| `--out FOLDER` | your models folder (default: `rapid-mmm-models` in this folder) |
+| `--no-open` | print the address and open no browser |
+
+- **Only this computer can reach it.** It listens on `127.0.0.1`, on a free
+  port.
+- **The address works once.** Reloading the page still works. A second tab,
+  or anyone else with the same address, is refused: run the command again
+  for a new one.
+- **It stops** with Finish in the page, with Ctrl+C in the terminal, or
+  after two hours without use.
+
+The rules behind it are in the
+[design note](design/setup_wizard.md#only-this-computer).
+
 ## init
 
 ```powershell
@@ -263,9 +291,14 @@ rapid-mmm-models/
   config's folder, the others from the folder the command runs in). If
   the file moves, `rapid-mmm doctor` says each config's data file is no
   longer there; run `init` again with the new path and `--force`.
-- **Each engine's own defaults.** The configs carry no sampler or model
-  settings. Add them by hand ([engines.md](engines.md) lists them);
-  `init` won't replace a config without `--force`.
+- **Each engine's own defaults, but for the starting assumptions.** hb's and
+  PyMC-Marketing's defaults fail the
+  [check on starting assumptions](engines.md#priors-and-the-prior-check). For an
+  outcome in money, hb's config therefore says `"effect_prior": "roi"`, and
+  PyMC-Marketing's also `"geo_pooling": {"sd": 0.2}`, which the first one needs.
+  The configs carry no other model or sampler settings. Add them by hand
+  ([engines.md](engines.md) lists them); `init` won't replace a config
+  without `--force`.
 - **A CSV saved as Excel's "CSV UTF-8"** starts with a byte-order mark:
   three hidden bytes that Robyn's reader would take as part of the first
   column's name. `init` accepts the file, writes a copy without the mark
@@ -276,6 +309,10 @@ rapid-mmm-models/
 - **`--force`** replaces or removes every file an earlier `init` wrote in
   the folder: the configs, and each derived data file with its note. So
   going from regional to national data leaves no Meridian copy behind.
+  A config from before 0.12.4 has no starting assumptions for hb and
+  PyMC-Marketing. The one that replaces it does, so the next fit is
+  another model and its returns will differ. `init` says so when it
+  replaces one.
   It leaves alone what `init` didn't write: a fit's export, other
   configs, other notes, and the entries already in `models.json`.
 - **Meridian's population.** Meridian needs a population per region. Name
@@ -520,9 +557,10 @@ rapid-mmm health hb
 How far to trust each loaded model: the verdict ("Healthy", "Usable with
 caution", "Not reliable" or "Unknown") and warnings that the
 `get_model_health` tool gives an AI app. With a model's name it shows
-every check behind the verdict with its status, and each channel's
-warnings. It reads the exports; nothing is fitted or written, and the
-exit status is 0 whatever the verdict.
+every check behind the verdict with its status, each channel's warnings,
+and the comparison with the no-media forecast when the model doesn't beat
+it. It reads the exports; nothing is fitted or written, and the exit status
+is 0 whatever the verdict.
 
 `--models` takes what the dashboard's does: an export folder, a folder
 with `models.json`, a `models.json` file, or `name=folder` pairs. Without
@@ -687,6 +725,10 @@ What one refresh does:
   [a count](engines.md#the-outcome-money-or-a-count), such as orders, the
   refresh skips it, builds the dashboard and says so in the summary. `add` says
   it too.
+- **Doesn't make the [no-media forecast](evidence.md) again.** After the data
+  changes, no model can be compared with the forecast you made before, and the
+  health verdicts leave it out. The summary says so and gives the command that
+  makes it again. When the held-out weeks have to move first, it says that too.
 
 If anything fails, the models, grades, report and dashboard stay as they
 were, or are put back. A refresh cut off by a shutdown is put back at the
@@ -696,8 +738,8 @@ the same data continues from there.
 Each run has its own folder, `schedules/<name>/runs/<time>/` in the
 [user folder](#doctor), with `summary.txt` (what refreshed, each model's
 health, any week of spend far above the rest, what a `--skip-check` reason
-let a fit past, why there is no client report, or what stopped it) and
-`log.txt` (everything the commands printed). Nothing sends you a message
+let a fit past, why there is no client report, a no-media forecast that is
+out of date, or what stopped it) and `log.txt` (everything the commands printed). Nothing sends you a message
 when a refresh fails: `rapid-mmm schedule list` shows how the last one
 ended, and says if one was cut off and is waiting to be put back.
 

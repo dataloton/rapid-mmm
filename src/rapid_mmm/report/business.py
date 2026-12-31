@@ -810,6 +810,7 @@ def executive(f: Facts) -> Slide:
     return Slide("exec", "business", t("exec.kicker"), headline, "exec.roi_range_and_grades",
                  data={"kpis": kpis, "findings": findings, "decision": decision},
                  footnotes=[t("exec.footnote", margin=rules.margin_label(inp.margin))]
+                 + ([] if inp.currency else [t("exec.no_currency")])
                  + ([t("answers.standing")] if f.graded else []))
 
 

@@ -55,13 +55,16 @@ def values(message: str) -> tuple[set, set]:
 def value_problems(key: str, english: dict, text: str) -> list[str]:
     """A translation shows every value the English shows, and asks for none
     the English doesn't have. A word that only chooses English words may go;
-    ``optional`` and ``instead`` in en.json name the exceptions. ``{one}``
-    is filled in anywhere but in the page's own messages."""
+    ``optional`` and ``instead`` in en.json name the exceptions. The words
+    for money (``i18n.MONEY``) are filled in anywhere but in the page's own
+    messages, and a translation may use another of them ("the next dollar",
+    "1 $ de plus"), but not none."""
     shown, used = values(english["text"])
     _, theirs = values(text)
     spare = set(english.get("optional", []))
-    dropped = shown - theirs - spare - set(english.get("instead", []))
-    added = theirs - used - spare - (set() if key.startswith(("page.", "tool.")) else {"one"})
+    money = set() if key.startswith(("page.", "tool.")) else set(i18n.MONEY)
+    dropped = shown - theirs - spare - set(english.get("instead", [])) - (money if theirs & money else set())
+    added = theirs - used - spare - money
     return [f"{key}: drops {n}" for n in sorted(dropped)] + [f"{key}: asks for {n}" for n in sorted(added)]
 
 
@@ -83,6 +86,9 @@ def test_the_value_check_can_fail():
     assert value_problems("a.b", e, "{n} modèles") == ["a.b: drops margin"]
     assert value_problems("a.b", e, "{margin} {name}") == ["a.b: asks for name"]
     assert value_problems("page.b", e, "{margin} {one}") == ["page.b: asks for one"]
+    e = {"text": "the next {one_more} returns {range}"}
+    assert value_problems("a.b", e, "{one} de plus rapporte {range}") == []
+    assert value_problems("a.b", e, "rapporte {range}") == ["a.b: drops one_more"]
 
 
 @pytest.mark.parametrize("lang", OTHERS)
@@ -414,9 +420,12 @@ def words(text: str) -> set[str]:
 
 def own_names(run_file: Path) -> set[str]:
     """The words of a run's own names: its client, its regions, the vendors
-    in its media file, its models' engines and its currency."""
+    in its media file, its models' engines and its currency, which only its
+    models may name."""
     run = json.loads(run_file.read_text(encoding="utf-8"))
-    names = [run["client"], run.get("currency") or "USD", *run["white_label"].values(),
+    exports = [run_file.parent / m["export"] / "model_info.json" for m in run["models"].values()]
+    names = [run["client"], run.get("currency") or "", *run["white_label"].values(),
+             *(json.loads(p.read_text(encoding="utf-8")).get("currency") or "" for p in exports),
              *(run.get("region_labels") or {}).values(), "Rapid MMM PyMC-Marketing Meridian Robyn"]
     # A label with no built-in translation stays as the run file writes it.
     names += [x for x in run["channel_labels"].values() if not i18n.has_words(x, None)]

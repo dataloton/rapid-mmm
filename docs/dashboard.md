@@ -94,6 +94,13 @@ A model whose [health verdict](model_health.md) is "Not reliable" is left out
 of every number and chart, as in the report. The overview names it and the health tab lists its
 failing checks. When no model passes, the page shows only the health tab.
 
+A page has one currency: the one its models name, or the run file's when none of
+them names one. A model that names none is read in the others' currency. Models
+in two different currencies stop the page, since it compares their amounts and
+doesn't convert them, and so does a run file that names another currency than
+its models ([how to correct one](commands.md#report)). A model left out for its
+health stops nothing.
+
 With `--run`, the page also shows:
 - **Grades:** each channel's evidence grade beside its ROI, marginal ROI and
   curve, and what would raise it. Without a grades file these say "not

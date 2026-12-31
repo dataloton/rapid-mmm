@@ -581,7 +581,7 @@ def test_a_graded_page_of_orders_is_judged_as_a_count_throughout(node, tmp_path,
     run = dashboard.load_run(E / "report.json")
     models = {m: replace(r, currency="EUR", **COUNT) for m, r in run.models.models.items()}
     tests = [{k: v for k, v in x.items() if k != "outcome"} for x in run.experiments]
-    run = replace(run, models=ModelSet(models, run.models.evidence), experiments=tests)
+    run = replace(run, models=ModelSet(models, run.models.evidence), experiments=tests, currency="EUR")
     monkeypatch.setattr(dashboard, "load_run", lambda path: run)
     page = dashboard.build(None, tmp_path, run=E / "report.json")
     payload = embedded(page)

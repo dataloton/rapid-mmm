@@ -8,7 +8,7 @@
   ],
   "left_out": {},
   "margin": 0.4,
-  "currency": ""
+  "currency": "CAD"
  },
  "slides": [
   {
@@ -44,7 +44,7 @@
      ]
     ],
     "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
-    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels",
+    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels · CAD",
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
@@ -1105,7 +1105,7 @@
     "page": "8"
    },
    "footnotes": [
-    "Spend from the weekly data the models were fitted on.",
+    "Spend in CAD, from the weekly data the models were fitted on.",
     "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
    ],
    "banner": null,
@@ -1530,7 +1530,7 @@
       "8M"
      ]
     ],
-    "xlabel": "Spend over the period",
+    "xlabel": "Spend over the period (CAD)",
     "ylabel": "Revenue per $1, middle of the models (log scale)",
     "side": [
      [
@@ -15631,7 +15631,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 9.6M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -16330,7 +16330,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 4.20M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -17029,7 +17029,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 4.20M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -17724,7 +17724,7 @@
      "today": 0.33333333333333337,
      "today_label": "today 3.90M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -18418,7 +18418,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 2.40M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -19112,7 +19112,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 2.25M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -19806,7 +19806,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 450k"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",

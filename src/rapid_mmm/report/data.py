@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .. import data_check, data_file, i18n, regions
+from .. import currencies, data_check, data_file, i18n, outcomes, regions
 from ..errors import UserFacingError, UserFileNotFoundError, UserValueError, require_extra
 from ..evidence import UNBEATEN, Benchmark, folder_kind, media_adds, unbeaten
 from ..i18n import DEFAULT, PSEUDO, resolve, t
@@ -289,6 +289,7 @@ class Inputs:
     one_region_export: bool = False        # the exports name one region between them
     benchmarks: dict = field(default_factory=dict)       # no-media forecasts: name -> Benchmark
     media_adds: dict = field(default_factory=dict)       # healthy key -> [evidence.media_adds per benchmark]
+    currency: str = ""                     # the one its models or its run file name (currencies.of_run)
 
     def period_dates(self) -> tuple[str, str] | None:
         if not self.period or "/" not in self.period:
@@ -300,12 +301,6 @@ class Inputs:
     @property
     def margin(self) -> float:
         return float(self.run.get("margin", 0.4))
-
-    @property
-    def currency(self) -> str:
-        if self.run.get("currency"):
-            return self.run["currency"]
-        return next(iter(self.models.values())).results.currency if self.models else ""
 
     @property
     def one_series(self) -> bool:
@@ -480,6 +475,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     models, left_out = {}, {}
     left_health, all_health = {}, {}   # health only: a left-out model's numbers are never kept
     left_channels = {}                 # its channels' names, since the business spent on them
+    every = {}                         # every model as read, a left-out one too: its outcome and its currency
     period, one_region = None, set()
     entries = run["models"]
     benchmarks, adds = run_benchmarks(run, root), {}
@@ -495,6 +491,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
             r = replace(r, geos={})
             one_region |= its_regions
         period = period or r.period
+        every[key] = r
         its_health = r.judged_health()       # the dashboard's and the tools' verdict too
         status = its_health["status"]
         if status in ("FAIL", "UNKNOWN"):
@@ -512,6 +509,9 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         models[key] = model_stats(key, spec["engine"], r, status)
     models = dict(sorted(models.items(), key=lambda kv: ENGINE_ORDER.index(kv[1].engine)
                          if kv[1].engine in ENGINE_ORDER else 99))
+    stop_on_a_count(run_path, every, outcomes.run_configs(run, root, rj))
+    currency = currencies.of_run(run.get("currency"), {key: m.results.currency for key, m in models.items()},
+                                 left_out={key: every[key].currency for key in left_out}, run_file=run_path.name)
 
     def opt(name, reader):
         p = run.get(name)
@@ -573,9 +573,66 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
                  weekly, config, validation, media, period, left_health, all_health,
                  # Two exports with a region each are two regions, not one series.
                  len(one_region | regions.of_models(m.results for m in models.values())) == 1,
-                 benchmarks, adds)
+                 benchmarks, adds, currency)
     inp.region_pages   # a bad value stops here, not after the slides are built
     return inp
+
+
+def stop_on_a_count(run_path: Path, models: Mapping[str, MMMResults], configs: Mapping[str, dict]) -> None:
+    """The report is written for money, so it stops when the outcome of any of
+    the run's models is a count, such as orders (issue 153), by the rule it
+    shares with the dashboard and a scheduled refresh
+    (``outcomes.says_count``). A model left out for its health counts too: it
+    has the same outcome. ``configs``: the models' fit configs
+    (``outcomes.run_configs``), for what an export from before 0.12.4 doesn't
+    record."""
+    counted = outcomes.counts(models, configs)
+    if not counted:
+        return
+    from ..cli.connect import shell_word
+    called = next(filter(None, (outcomes.name_of(models[key], configs.get(key)) for key in counted)), "")
+    meridian = [key for key in counted if "meridian" in models[key].engine.lower()]
+    others = [key for key in counted if key not in meridian]
+    # Meridian's config can't say that such a column is money: init wrote "revenue" there by itself. Another name can.
+    rename = any(outcomes.misread(outcomes.column_of(models[key], configs.get(key))) for key in meridian)
+    renamed = f"If {called} is money, rename the column in the data file, then run rapid-mmm init and every fit again."
+    whose = "its" if others else "Meridian's"
+    dashboard = f"build the dashboard instead: rapid-mmm dashboard --run {shell_word(str(run_path))}."
+    with i18n.use(i18n.DEFAULT):                       # a stop is in English, whatever the report's language
+        listed, exported = i18n.join(counted), i18n.join(others)
+    if "label" in counted.values():
+        what = f"the outcome of {listed}{f' ({called})' if called else ''} is a count"
+        in_config = f'set "kpi_type" to "revenue" in {whose} config and ' + (
+            "fit it again." if any(counted[key] == "label" for key in meridian) else "export it again with --config.")
+        money = f"If the outcome is money, export {exported} again with --outcome revenue." if others else (
+            f"If the outcome is money, {in_config}")
+        if others and meridian:
+            money += f" For Meridian, {in_config}"
+        next_step = f"{dashboard} {renamed if rename else money}"
+    else:
+        one = len(counted) == 1
+        what = (f'{listed} {"is" if one else "are"} exported as "revenue", but {"its" if one else "their"} outcome '
+                f"column, {called}, looks like a count")
+        which = "it" if one else "each model" if len(counted) == len(models) else exported
+        as_count = f'set "kpi_type" to "non_revenue" in {whose} config and fit it again'
+        if rename:
+            first = f"export {exported} again with --outcome kpi. For Meridian, {as_count}" if others else as_count
+            next_step = f"if {called} is a count, {first}. Then {dashboard} {renamed}"
+        elif others:
+            next_step = (f"if {called} is a count, export {which} again with --outcome kpi, then {dashboard} "
+                         f"If {called} is money, export {which} again with --outcome revenue.")
+            if meridian:
+                next_step += (' For Meridian, "kpi_type" in its config says which. For a count, set it to '
+                              '"non_revenue" and fit it again. For money, set it to "revenue" and export it again '
+                              "with --config.")
+        else:
+            next_step = (f"if {called} is a count, {as_count}, then {dashboard} If {called} is money, set "
+                         '"kpi_type" to "revenue" there and export it again with --config.')
+    raise UserValueError(
+        what=f"{what}, and the client report can't show one yet.",
+        why=(f"the report is written for money. It would call the {called or 'count'} revenue and compare "
+             f"{'them' if called else 'it'} with the spend."),
+        next_step=next_step)
 
 
 def check_same_data(run: dict, root: Path, models: dict[str, ModelStats]) -> None:

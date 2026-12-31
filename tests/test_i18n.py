@@ -100,15 +100,24 @@ def test_codes_are_forgiving_and_unknown_ones_are_refused():
 
 
 def test_one_unit_of_the_currency():
-    assert i18n.one() == "$1"                      # no currency named: as before
+    """And the next one: "the next dollar", "the next €1"."""
     with i18n.use("en", "CAD"):
-        assert i18n.one() == "$1"
+        assert (i18n.one(), i18n.t("fmt.one_more")) == ("$1", "dollar")
     with i18n.use("en", "EUR"):
-        assert i18n.one() == "€1"                  # "$1" before 0.12.2
+        assert (i18n.one(), i18n.t("fmt.one_more")) == ("€1", "€1")          # "$1" before 0.12.2, "dollar" before 0.12.4
     with i18n.use("fr", "EUR"):
-        assert i18n.one() == "1\u00a0€"
+        assert (i18n.one(), i18n.t("fmt.one_more")) == ("1\u00a0€", "1\u00a0€")
     with i18n.use("fr", "SEK"):
         assert i18n.one() == "1\u00a0SEK"
+
+
+def test_with_no_currency_an_amount_is_a_bare_number():
+    """Dollars before 0.12.4, whatever the amounts were in."""
+    for none in (None, ""):
+        with i18n.use("en", none):
+            assert (i18n.one(), i18n.t("fmt.one_more"), i18n.amount("2.40")) == ("unit spent", "unit spent", "2.40")
+        with i18n.use("fr", none):
+            assert (i18n.one(), i18n.t("fmt.one_more"), i18n.amount("2,40")) == ("1 unité dépensée", "1 unité", "2,40")
 
 
 def test_the_made_up_language_marks_and_lengthens():

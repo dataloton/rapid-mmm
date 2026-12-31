@@ -353,6 +353,10 @@ test had shown it.
   they would explain sales with sales.
 - The data check refused a file with no region column, so its warning would
   never have reached this file. `init` prints it as well.
+- French spend names once worked only for the suggestions. The shared
+  check now removes accents before splitting words and pairs `concurrent`,
+  `concurrents` or `concurrence` with a word for spend. This catches
+  `concurrence_coût` while leaving `concurrent_users` alone.
 
 Tests: `tests/test_competitor_columns.py`, `tests/test_cli_init.py`.
 

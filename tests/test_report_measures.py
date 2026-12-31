@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -156,7 +157,7 @@ def test_every_run_file_in_the_repository_states_its_units():
 # ---------- the run's currency ----------
 
 @pytest.mark.parametrize("code, one, about, small", [
-    (None, "$1", "about $2.40", "about 43 cents"), ("USD", "$1", "about $2.40", "about 43 cents"),
+    (None, "unit spent", "about 2.40", "about 0.43"), ("USD", "$1", "about $2.40", "about 43 cents"),
     ("CAD", "$1", "about $2.40", "about 43 cents"), ("EUR", "€1", "about €2.40", "about 43 cents"),
     ("GBP", "£1", "about £2.40", "about £0.43"), ("JPY", "¥1", "about ¥2.40", "about ¥0.43"),
     ("SEK", "SEK 1", "about SEK 2.40", "about SEK 0.43")])
@@ -167,9 +168,15 @@ def test_english_names_the_runs_currency(code, one, about, small):
         assert str(fmt.about_per_dollar(0.61, 4.36)).replace("\u00a0", " ") == about.replace("2.40", "0.70–4.30")
 
 
-def test_a_euro_report_shows_no_dollar_sign():
-    """The whole English deck, chart labels and footnotes included."""
-    slides, notes = built(business.build, E_RUN, overrides={"currency": "EUR"})
+def test_a_euro_report_shows_no_dollar_sign(tmp_path):
+    """The whole English deck, chart labels and footnotes included. The run
+    file and its models all say EUR: a run file that names another currency
+    than its models stops the report."""
+    there = tmp_path / "business_e"
+    shutil.copytree(E_RUN.parent, there, ignore=lambda _, names: [n for n in names if "truth" in n.lower()])
+    for path in (there / E_RUN.name, *there.glob("*/model_info.json")):
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "currency": "EUR"}), encoding="utf-8")
+    slides, notes = built(business.build, there / E_RUN.name)
     said = [x for s in slides for x in texts(s)] + list(notes)
     assert not [x for x in said if "$" in x]
     assert any("€1" in x for x in said)

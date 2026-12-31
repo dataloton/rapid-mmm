@@ -85,11 +85,9 @@ FRENCH = {
     "geo": ("region", "marche", "province", "departement", "pays"),
     "population": ("habitants",),
 }
-FRENCH_SPEND = {"depense", "depenses", "cout", "couts", "investissement", "investissements"}
 # After one of those words: a rate ("Coût par clic") or a cost that isn't media ("Coût des ventes").
 NO_CHANNEL = {"par", "pour", "de", "des", "du", "d", "en", "moyen", "unitaire"}
 FRENCH_TOTAL = {"total", "totale", "totales", "totaux"}          # anywhere in it: "Dépenses média totales"
-FRENCH_COMPETITOR = {"concurrent", "concurrents", "concurrence"}
 
 
 # ---------------------------------------------------------------- the CSV
@@ -135,7 +133,7 @@ def _french_channel(column: str) -> str | None:
     """The channel a French name for spend holds: Dépenses TV -> TV, tv_depenses -> tv."""
     for shape in (r"(?P<spend>[^\s_-]+)[\s_-]+(?P<name>.+)", r"(?P<name>.+)[\s_-]+(?P<spend>[^\s_-]+)"):
         m = re.fullmatch(shape, column.strip())
-        words = plain(m["name"]).split() if m and plain(m["spend"]) in FRENCH_SPEND else []
+        words = plain(m["name"]).split() if m and plain(m["spend"]) in competitors.FRENCH_SPEND else []
         if words and words[0] not in NO_CHANNEL and FRENCH_TOTAL.isdisjoint(words):
             return m["name"]
     return None
@@ -145,12 +143,6 @@ def _is_spend(column: str) -> bool:
     return column.lower().endswith(SPEND_ENDINGS) or _french_channel(column) is not None
 
 
-def _is_competitor(column: str) -> bool:
-    """The French words count only in a name for spend: concurrent_users isn't a competitor's."""
-    return competitors.is_competitor(column) or (
-        _is_spend(column) and not FRENCH_COMPETITOR.isdisjoint(plain(column).split()))
-
-
 def _guess(role: str, columns: list[str]) -> str | None:
     lower, unaccented = {c.lower(): c for c in columns}, {plain(c): c for c in columns}
     return next((found[name] for found, names in ((lower, GUESSES[role]), (unaccented, FRENCH[role]))
@@ -158,7 +150,7 @@ def _guess(role: str, columns: list[str]) -> str | None:
 
 
 def _guess_channels(columns: list[str]) -> list[str]:
-    return [c for c in columns if _is_spend(c) and not _is_competitor(c)]
+    return [c for c in columns if _is_spend(c) and not competitors.is_competitor(c)]
 
 
 def channel_name(column: str) -> str:
@@ -188,7 +180,7 @@ def suggest_roles(columns: list[str]) -> dict:
     factors are left for a person to name."""
     return {**{role: _guess(role, columns) for role in GUESSES},
             "channels": _guess_channels(columns),
-            "controls": [c for c in columns if _is_competitor(c)]}
+            "controls": [c for c in columns if competitors.is_competitor(c)]}
 
 
 def _split(answer: str) -> list[str]:

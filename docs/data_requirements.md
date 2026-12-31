@@ -97,7 +97,10 @@ engine accepts.
 **What `diagnose_data` checks:**
 
 - Whether a column named as a competitor's (`competitor`, `comp_`, `rival`)
-  is set as media (`structure.competitor_media`). It warns, never blocks.
+  is set as media (`structure.competitor_media`). French `concurrent`,
+  `concurrents` and `concurrence` count only with a spend word, as in
+  `Dépenses concurrent TV`. This leaves `concurrent_users` alone.
+  The check warns and never blocks.
 - Whether a week of spend is far above the others, in each region. This needs
   at least 8 other weeks with spend:
   - a channel's week that is more than all its other weeks put together

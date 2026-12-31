@@ -16,6 +16,9 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- The doctor PyMC-Marketing timeout test now scopes its `subprocess.run` stub
+  to the import command so macOS `sysctl` calls do not overwrite the recorded
+  timeout ([issue 189](https://github.com/dataloton/rapid-mmm/issues/189)).
 - The Windows install-command test now accepts wrapped pip help output
   ([issue 97](https://github.com/dataloton/rapid-mmm/issues/97)).
 - **The report scenario tests now skip as a whole file without python-pptx**
@@ -34,6 +37,11 @@ have the details. All data in the repo is synthetic.
   ([issue 148](https://github.com/dataloton/rapid-mmm/issues/148)). On
   business D, online video's variation now reads 0.097 instead of 0.10.
   The same fix applies to the share of weeks on air.
+
+- **`init` and the data check now warn about French competitor spend**
+  ([issue 162](https://github.com/dataloton/rapid-mmm/issues/162)).
+  They warn when you set `Dépenses concurrent TV` as your own media.
+  A name such as `concurrent_users` still gets no warning.
 
 - **The client report now counts all of a channel's spend columns**
   ([issue 142](https://github.com/dataloton/rapid-mmm/issues/142)). For models
@@ -274,6 +282,31 @@ have the details. All data in the repo is synthetic.
   won't have ([issue 157](https://github.com/dataloton/rapid-mmm/issues/157)),
   and a model with no currency is compared as if it had another one
   ([issue 158](https://github.com/dataloton/rapid-mmm/issues/158)).
+- **The report and the dashboard use the currency your models name, and never
+  guess one** ([issue 144](https://github.com/dataloton/rapid-mmm/issues/144)).
+  When the run file named no currency, the report asked only its first healthy
+  model for one. If that model named none, the report was in dollars.
+  - It now takes the currency from any model in the run. An older export with no
+    currency beside a new one in euros gives a report in euros. The dashboard
+    does the same.
+  - Models in two different currencies stop the report and the dashboard. Both
+    set the amounts side by side, and neither converts them. The message says
+    which currency each model recorded. To correct one, change `currency` in its
+    fit config and export it again with `--config`. It needs no new fit.
+  - A run file that names another currency than its models stops them too. Until
+    now it changed the symbol beside the models' amounts without a word.
+  - A model left out for its health stops nothing, since none of its amounts is
+    shown.
+  - "$" beside a code such as CAD stops too, because "$" can be several
+    currencies.
+  - When nothing names a currency, amounts have no symbol: "2.40 for every unit
+    spent". A note on the executive summary says why. Until now such a run was
+    shown in dollars.
+  - Outside dollars, English no longer says "the next dollar", but "the next €1"
+    ([issue 98](https://github.com/dataloton/rapid-mmm/issues/98)).
+
+  On the samples, only business D's pages change. One of its three models names
+  Canadian dollars, so its labels now say "(CAD)". No figure changes.
 - **Exports, the dashboard and the budget tools no longer take a count, such as
   orders, for money**
   ([issue 152](https://github.com/dataloton/rapid-mmm/issues/152)). From 0.9.0
@@ -338,11 +371,19 @@ have the details. All data in the repo is synthetic.
   ([issue 179](https://github.com/dataloton/rapid-mmm/issues/179)), and the check
   on starting assumptions says revenue for a model of orders
   ([issue 180](https://github.com/dataloton/rapid-mmm/issues/180)).
-- **A scheduled refresh builds no client report for a count**
-  ([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). The report is
-  written for money, and called orders revenue. The refresh now skips it, still
-  builds the dashboard, and says in its summary that it skipped the report and
-  why.
+- **The client report stops when the outcome is a count, such as orders**
+  ([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). It is written
+  for money, and since 0.11.0 it called orders revenue and gave their return per
+  $1, even when the export said they were a count.
+  - It now stops before it writes anything, and says to build the dashboard
+    instead. One model of a count is enough, also one left out for its health.
+  - A scheduled refresh skips the report, still builds the dashboard, and says
+    why in its summary.
+  - If the outcome is money, the message says how to settle it: export the models
+    again with `--outcome revenue` or, for Meridian, correct its config.
+
+  A report written for counts comes later
+  ([issue 154](https://github.com/dataloton/rapid-mmm/issues/154)).
 - **Meridian can be fitted on a count with the config `init` writes**
   ([issue 169](https://github.com/dataloton/rapid-mmm/issues/169)). From 0.12.0
   to 0.12.3, `init` wrote `"kpi_type": "non-revenue"`. Meridian spells it

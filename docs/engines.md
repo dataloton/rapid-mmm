@@ -143,10 +143,10 @@ From 0.12.4 an export also records:
 also records `"default"` when `kpi_type` was changed after the fit.
 
 The dashboard shows a count [without a currency](dashboard.md#a-count-such-as-orders),
-the budget tools take no spend off it, and a [scheduled refresh](commands.md#schedule)
-builds no client report for one. All three ask one rule, `outcomes.says_count`: a
-label of `revenue` that nobody chose is a count when the outcome's column plainly
-is one.
+the budget tools take no spend off it, the [client report](commands.md#report)
+stops, and a [scheduled refresh](commands.md#schedule) skips the report. All of
+them ask one rule, `outcomes.says_count`: a label of `revenue` that nobody chose
+is a count when the outcome's column plainly is one.
 
 An export from before 0.12.4 records neither field. They are looked up in two
 files its fit left:

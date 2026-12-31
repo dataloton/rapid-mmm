@@ -20,6 +20,7 @@ for _mod in ("scipy", "pandas"):
     else:
         pytest.importorskip(_mod)
 
+from rapid_mmm.i18n import use  # noqa: E402
 from rapid_mmm.report import appendix as A  # noqa: E402
 from rapid_mmm.report import data as rdata  # noqa: E402
 from rapid_mmm.report import fmt  # noqa: E402
@@ -30,6 +31,13 @@ ROOT = Path(__file__).resolve().parents[1]
 D_RUN = ROOT / "data" / "business_d" / "report.json"
 E_RUN = ROOT / "data" / "business_e" / "report.json"
 PAGE, SCEN = "REGION · ", "BUDGET SCENARIOS · "
+
+
+@pytest.fixture(scope="module", autouse=True)
+def in_dollars():
+    """The samples' currency (USD or CAD), as a report sets it from its run."""
+    with use("en", "CAD"):
+        yield
 
 
 def _region_slides(run, pages=None):

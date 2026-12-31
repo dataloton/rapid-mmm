@@ -281,15 +281,17 @@ def _nodes(lang: str, key: str) -> list:
 
 
 def t(key: str, /, **params) -> Text:
-    """The catalogue's sentence ``key`` in the active language. ``{one}``,
-    one unit of the run's currency ("$1"), is filled in when a message
-    asks for it."""
+    """The catalogue's sentence ``key`` in the active language. The words
+    for the run's currency (``MONEY``: ``{one}`` for "$1") are filled in
+    when a message asks for them."""
     lang = active()
     nodes = _nodes(lang, key)
     if (texts := _said.get()) is not None:
         texts.add(key)
-    if "one" not in params and "{one" in catalogue(lang)["messages"][key]["text"]:
-        params["one"] = one()
+    asked = catalogue(lang)["messages"][key]["text"]
+    for name, words in MONEY.items():
+        if name not in params and re.search(rf"\{{{name}\b", asked):
+            params[name] = words()
     s = _write(nodes, params, lang)
     if lang == PSEUDO and s:
         s = f"⟦{s}{'~' * round(len(s) * 0.3)}⟧"
@@ -350,29 +352,59 @@ def plain(text: Text) -> Text:
     return Text(text.replace("*", ""), text.key, text.params)
 
 
-# Currencies written with a symbol; any other shows its code, and a run that
-# names none is read as dollars.
+# Currencies written with a symbol; any other shows its code. A run that
+# names none has neither: a guess would call a business's euros dollars
+# (issue 144).
 SYMBOLS = {"USD": "$", "CAD": "$", "AUD": "$", "NZD": "$", "MXN": "$", "EUR": "€", "GBP": "£", "JPY": "¥",
            "CNY": "¥", "KRW": "₩", "INR": "₹", "BRL": "R$"}
 # Those whose hundredth part English calls a cent; an amount under one unit
 # of any other is written with its symbol (£0.43, not "43 cents").
-IN_CENTS = ("USD", "CAD", "AUD", "NZD", "EUR")
+DOLLARS = ("USD", "CAD", "AUD", "NZD")
+IN_CENTS = (*DOLLARS, "EUR")
 
 
 def in_cents() -> bool:
-    return (currency() or "USD") in IN_CENTS
+    return currency() in IN_CENTS
 
 
 def amount(number: str) -> Text:
-    """A figure with the run's currency symbol: $2.40 or €2.40, "2,40 $" in French."""
+    """A figure with the run's currency symbol: $2.40 or €2.40, "2,40 $" in
+    French. Without a currency, the figure alone."""
     code = currency()
-    sign = SYMBOLS.get(code or "USD", code)
+    if not code:
+        return Text(number, "@amount", {"n": number, "c": None})
+    sign = SYMBOLS.get(code, code)
     pattern = formats()["amount" if len(sign) < 3 else "amount_code"]
     return Text(pattern.replace("{c}", sign).replace("{n}", number), "@amount", {"n": number, "c": code})
 
 
+def spent_in() -> str:
+    """What a message chooses its words for money by: "dollars", "none"
+    (the run names no currency) or "other"."""
+    return "none" if not currency() else "dollars" if currency() in DOLLARS else "other"
+
+
+def _money_words(key: str) -> Text:
+    """``fmt.one`` or ``fmt.one_more``. It goes inside a sentence, and the
+    made-up language marks the sentence, so it has no marks of its own."""
+    if (texts := _said.get()) is not None:
+        texts.add(key)
+    words = _write(_nodes(active(), key), {"spent_in": spent_in(), "one_back": amount("1")}, active())
+    return Text(words, key, {"c": currency()})
+
+
 def one() -> Text:
-    return Text(amount("1"), "@one", {"c": currency()})
+    """What a return is measured on: "2.40 per $1", "per €1" or "per unit spent"."""
+    return _money_words("fmt.one")
+
+
+# The words for money that a message can ask for by name:
+#   {one}        "$1", "€1" or "unit spent": 2.40 per $1
+#   {one_more}   "dollar", "€1" or "unit spent": the next dollar
+#   {one_back}   "$1", "€1" or "1": it returns less than $1 per $1
+#   {spent_in, select, dollars {...} none {...} other {...}}   any other wording
+MONEY = {"one": one, "one_more": lambda: _money_words("fmt.one_more"),
+         "one_back": lambda: amount("1"), "spent_in": spent_in}
 
 
 # The dashboard's money keeps its own short form (C$54k, 1.20M): two decimals

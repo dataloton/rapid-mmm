@@ -10,16 +10,24 @@ Only the name is read. Standard library only.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # "comp_sales" and "comp_store_growth" are a retailer's own comparable sales.
 COMPARABLE = {"sales", "store", "stores", "revenue", "growth"}
+FRENCH_COMPETITOR = {"concurrent", "concurrents", "concurrence"}
+FRENCH_SPEND = {"depense", "depenses", "cout", "couts", "investissement", "investissements"}
+SPEND = FRENCH_SPEND | {"spend", "spends", "spent", "cost", "costs"}
 
 
 def is_competitor(name: str | None) -> bool:
     """competitor_a_spend, comp_tv_spend, RivalSpend: yes. comp_sales,
     arrival_spend, compliance_cost: no."""
-    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", str(name or ""))
+    letters = "".join(c for c in unicodedata.normalize("NFKD", str(name or "")) if not unicodedata.combining(c))
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", letters)
     words = [w for w in re.split(r"[^a-z0-9]+", spaced.lower()) if w]
+    # "Concurrent" also occurs in English names such as concurrent_users.
+    if not FRENCH_COMPETITOR.isdisjoint(words) and not SPEND.isdisjoint(words):
+        return True
     if any(w.startswith(("competitor", "competition", "rival")) for w in words):
         return True
     return "comp" in words and len(words) > 1 and not COMPARABLE & set(words)

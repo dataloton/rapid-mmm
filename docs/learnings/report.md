@@ -1039,3 +1039,60 @@ flag, because only a D had one
   a contrast of 5.7 to 1.
 
 Tests: `tests/test_quarterly_limits.py`.
+
+## No currency isn't the dollar
+
+*2026-12-30, v0.12.4.* The report took its currency from the run file, else from
+the first model that passed its health check. If that model named none, English
+and French wrote "$"
+([issue 144](https://github.com/dataloton/rapid-mmm/issues/144)). So one export
+from an older version was enough to put a business in euros in dollars, although
+its other models said EUR.
+
+- **Ask every model.** `currencies.of_run` takes the currency any model names,
+  else the run file's. Two models that differ stop, since nothing converts them.
+- **A run file can't relabel an amount.** The first version let it win over
+  models that agreed, so amounts recorded in EUR were shown as CAD without a
+  word. It now stops and names both.
+- **Stop only for what is shown.** The first version also stopped for a model
+  left out for its health, on a page that holds none of its amounts. It is asked
+  last, and only for the currency's name: it was fitted on the same data.
+- **Print nothing rather than a guess.** With no currency the amounts have no
+  symbol, "$1" becomes "unit spent", and a note says why.
+- **A word can hold a currency too.** English said "the next dollar" and "each
+  media dollar" under a € sign. The catalogue now chooses by the run's currency,
+  through words that `i18n.t` fills in by itself (`i18n.MONEY`), so no caller
+  can forget them.
+- **A test can hold a fault.** One expected "$1" for a run with no currency,
+  because 0.12.2 had written that rule down. The rule was wrong, so the test
+  changed with it.
+- **A rare wording is laid out too.** "unité dépensée" is longer than "$", and in
+  French one line of the executive slide ran out of its card. The test for text
+  that leaves the slide passed. It now checks the card as well.
+
+The check on translations asks for each value the English shows. It now takes any
+of the four words for money where the English has one, since French says "1 $ de
+plus" for "the next dollar". A translation with none of them still fails.
+
+Tests: `tests/test_run_currency.py`, `tests/test_i18n.py`.
+
+## A report written for money stops on a count
+
+*2026-12-30, v0.12.4.* The report never read the outcome's label. For a model of
+orders it wrote "Media earned about $2.40 for every $1 spent"
+([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). Labelling the
+exports correctly didn't help: business C's report on copies labelled `revenue`
+and then `kpi` had the same 1,723 texts.
+
+- **Stop, and say where the figures can be read.** Profit, breakeven and the
+  budget advice have no meaning without the value of an order, so the report
+  can't be repaired by changing words. The dashboard shows a count properly.
+- **One rule for every page.** The stop asks `outcomes.counts`, as the dashboard
+  and a scheduled refresh do, so they can't disagree about the same export.
+- **Ask every model in the run,** also one left out for its health. They all
+  explain the same outcome.
+- **The advice has to work.** `--outcome revenue` settles hb, PyMC-Marketing and
+  Robyn. Meridian has no such option, and for a column such as `Commandes` its
+  config can't settle it either, so the message then says to rename the column.
+
+Tests: `tests/test_report_counts.py`.

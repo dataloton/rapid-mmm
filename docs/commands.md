@@ -208,7 +208,7 @@ generator only: it fits nothing, and nothing is translated at fit time.
 | `--controls` | control columns (promotions, price, holidays) |
 | `--population` | each region's population, for Meridian |
 | `--kpi-type` | whether the outcome is money (`revenue`) or a count such as orders (`non-revenue`). Without it, `init` reads it from the column's name and says how; a name that doesn't tell (`sales`) is read as money. Meridian's config gets the answer as its `kpi_type`. The other engines [read the name](engines.md#the-outcome-money-or-a-count) at each fit, so the printed commands add `--outcome` only when your answer isn't what the name says. For a few names, such as `sign_ups`, `revenue` isn't enough for Meridian, and `init` says to rename the column |
-| `--currency` | the currency of the amounts, by its three-letter code: `EUR`. It goes in all four configs, so every fit, export and report uses it. Without it, a report can't tell which currency your amounts are in |
+| `--currency` | the currency of the amounts, by its three-letter code: `EUR`. It goes in all four configs, so every fit, export and report uses it. Without it, [a report shows amounts without a symbol](#report) |
 | `--out` | the folder to write to (default: `rapid-mmm-models` in this folder) |
 | `--force` | replace or remove every file an earlier `init` wrote there |
 | `--lang` | the language of the reports and dashboards built from here: `en` or `fr`. It goes in `workspace.json`, which keeps whatever else it holds |
@@ -581,6 +581,22 @@ data: one fitted on every week has nothing to compare.
 
 The report's notes list the names shown as written. A translation no native
 speaker has reviewed says so in every slide's footer.
+
+The report is written for money. When a model's outcome is
+[a count](engines.md#the-outcome-money-or-a-count), such as orders, it stops
+before anything is written and says to build the dashboard instead.
+
+The report's amounts are in the currency that its models name, or in the run
+file's `"currency"` when none of them names one. Models in two different
+currencies stop the report, since it adds up and compares their amounts and
+doesn't convert them. A run file that names another currency than its models
+stops it too, because it would only change the symbol. So does "\$" beside a
+code such as `CAD`, because "\$" can be several currencies. A model left out for
+its health stops nothing, since none of its amounts is shown.
+
+To correct a model's currency, change `"currency"` in its fit config and export
+the model again with `--config`. It needs no new fit. When nothing names a
+currency, amounts have no symbol, and the executive summary says why.
 
 The context slide draws the weekly data's columns the run file names under
 `"context_columns"`: `price`, `availability`, `distribution`, `awareness`

@@ -12,14 +12,17 @@ from rapid_mmm import competitors
 @pytest.mark.parametrize("name", [
     "competitor_a_spend", "competitor_b_spend", "competitor_c_spend", "Competitors Spend", "tv_competitor_cost",
     "competition_spend", "comp_spend", "comp_tv_spend", "tv_comp_spend", "COMP_price", "rival_spend",
-    "rivals_tv_cost", "RivalSpend", "competitorSpend"])
+    "rivals_tv_cost", "RivalSpend", "competitorSpend",
+    "Dépenses concurrent TV", "concurrence_cout", "COÛTS CONCURRENTS", "ConcurrentInvestissements",
+    "concurrents_radio_spend", "concurrent_spent", "concurrence_costs"])
 def test_these_names_are_a_competitors(name):
     assert competitors.is_competitor(name)
 
 
 @pytest.mark.parametrize("name", [
     "tv_spend", "arrival_spend", "compliance_cost", "company_spend", "computer_spend", "decomp_spend", "comp",
-    "comp_sales", "comp_store_growth", "display_spend", "", None])
+    "comp_sales", "comp_store_growth", "display_spend", "concurrent_users", "concurrent_costume",
+    "concurrently_spent", "", None])
 def test_these_names_are_not(name):
     assert not competitors.is_competitor(name)
 

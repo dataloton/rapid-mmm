@@ -207,14 +207,19 @@ def test_pymc_marketing_broken_by_arviz_14_names_the_cause_and_the_fix(capsys, m
     assert states["pymc"] == "broken"
 
 
-def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monkeypatch):
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monkeypatch, platform):
+    monkeypatch.setattr(errors, "this_platform", lambda: platform)
     fake_extras(monkeypatch, installed=["pymc"])
     monkeypatch.setattr(doctor, "_import_error", REAL_IMPORT_CHECK)
+    real_run = subprocess.run
     asked = {}
 
     def slow(command, **kwargs):
-        asked["timeout"] = kwargs.get("timeout")
-        raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+        if len(command) >= 3 and list(command[:2]) == [sys.executable, "-c"] and "import pymc_marketing" in command[2]:
+            asked["timeout"] = kwargs.get("timeout")
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+        return real_run(command, **kwargs)
     monkeypatch.setattr(doctor.subprocess, "run", slow)
     code, out = run(capsys, "doctor")
     assert code == 0

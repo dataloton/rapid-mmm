@@ -16,6 +16,7 @@ import pytest
 
 pytest.importorskip("pandas")
 
+from rapid_mmm.i18n import use  # noqa: E402
 from rapid_mmm.report import business, fmt  # noqa: E402
 from rapid_mmm.report.data import load  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
@@ -23,6 +24,13 @@ from rapid_mmm.report.model import texts  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 F_RUN = ROOT / "data" / "business_f" / "report_2026-12-19.json"
 C_RUN = ROOT / "data" / "business_c" / "report_2026-12-14.json"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def in_dollars():
+    """The samples' currency (USD or CAD), as a report sets it from its run."""
+    with use("en", "CAD"):
+        yield
 
 
 @pytest.fixture(scope="module")

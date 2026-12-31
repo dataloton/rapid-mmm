@@ -28,6 +28,13 @@ ONLY_THIS = "Don't pick a channel to grow from this ranking alone."
 loaded = cache(load)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def in_dollars():
+    """The samples' currency (USD or CAD), as a report sets it from its run."""
+    with use("en", "CAD"):
+        yield
+
+
 def planted(rows, grades="CCC", spend=None) -> business.Facts:
     """Business C with each model's returns for TV, paid search and paid
     social, and a grade for each channel. Breakeven is 2.50."""
@@ -116,7 +123,7 @@ def budget_map(f) -> tuple[str, str]:
      "Paid search sits furthest above the line. TV holds 36% of budget below it."),
 ])
 def test_the_samples_say_what_their_models_say(run, lang, head, answer, title, box):
-    with use(lang):
+    with use(lang, loaded(run).currency):
         f = business.Facts(deepcopy(loaded(run)))
         said = finding(f)[0], more(f), *budget_map(f)
     assert tuple(map(spaced, said)) == (head, answer, title, box)

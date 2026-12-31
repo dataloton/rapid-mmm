@@ -12,6 +12,7 @@ what these slides must not do.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -121,6 +122,13 @@ def note_lines(inp, lang: str) -> list[int]:
                                               ("F", "en", [1, 1, 1])])
 def test_slide_12_keeps_its_text_inside_its_cards(loaded, run, lang, lines):
     assert note_lines(loaded(run), lang) == lines
+
+
+@pytest.mark.parametrize("run", ["C", "D", "F"])
+@pytest.mark.parametrize("currency, lang", [("", "en"), ("", "fr"), ("SEK", "en")])
+def test_slide_12_keeps_a_second_line_inside_its_card(loaded, run, currency, lang):
+    """"unit spent" and "SEK 1" are longer than "$1": every note takes two lines."""
+    assert note_lines(replace(loaded(run), currency=currency), lang) == [2, 2, 2]
 
 
 # ------------------------------------------------------------- slide 16

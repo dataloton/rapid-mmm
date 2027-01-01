@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1983 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -1305,6 +1305,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `dash.bench_weak` | `` {models} {n, plural, one {does} other {do}} not beat a forecast using the same controls but no media: treat their channel results with caution. `` | `` {models} {n, plural, one {ne fait} other {ne font}} pas mieux qu'une prévision utilisant les mêmes variables de contrôle mais sans médias : à lire avec prudence pour les résultats par canal. `` |
 | draft | `dash.bench_apart` | `` {models} couldn't be compared with the benchmark ({n, plural, one {its row says} other {their rows say}} why). `` | `` {models} : comparaison à la référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
 | draft | `dash.bench_apart_too` | `` {models} couldn't be compared with it ({n, plural, one {its row says} other {their rows say}} why). ``<br>follows dash.bench_better or dash.bench_weak | `` {models} : comparaison à cette référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
+| draft | `dash.bench_other_files` | `` {model} and the no-media forecast read different files, and nothing shows that they hold the same data. Their errors on the held-out weeks can't be compared. ``<br>the reason in the row of a model marked page.media.not_comparable | `` {model} et la prévision sans médias ont lu des fichiers différents, et rien n'indique qu'ils contiennent les mêmes données. Leurs erreurs sur les semaines mises de côté ne peuvent donc pas être comparées. `` |
 | draft | `dash.failed` | `` {model} fails {checks}, so none of its results are on this page. Its checks are under Model health. `` | `` {model} échoue ({checks}) : aucun de ses résultats n'est sur cette page. Ses contrôles sont dans Fiabilité des modèles. `` |
 | draft | `dash.shared_standard` | `` the shared health standard `` | `` la norme de fiabilité commune `` |
 | draft | `dash.set_aside` | `` Set aside in the registry before calibration. `` | `` Écarté dans le registre avant la calibration. `` |

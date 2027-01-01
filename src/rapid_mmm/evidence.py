@@ -155,19 +155,53 @@ def _test_fit(health: dict) -> dict | None:
     return (fit.get(level) or {}).get("test") if level else None
 
 
+def same_data_fingerprint(r) -> dict | None:
+    """The fingerprint a model counts as fitted on: its own, or, when its
+    export records a derivation that checks out (derived_data.check), the
+    source file's. Nothing looser: an unchecked or failed derivation leaves
+    the model's own fingerprint. It is here and not in compare.py because
+    ``media_adds`` needs it and compare.py imports this module."""
+    d = r.data_derivation
+    if d is not None and getattr(d, "source", None):
+        return d.source
+    return r.data_fingerprint
+
+
+def read_other_data(mmm, bench: Benchmark) -> bool:
+    """Whether the benchmark's file is neither the one the model read nor the
+    checked source of the model's copy."""
+    return all(fingerprints_differ(file, bench.data_fingerprint)
+               for file in (mmm.data_fingerprint, same_data_fingerprint(mmm)))
+
+
+def _different_data(name: str, mmm, bench: Benchmark) -> str:
+    """Why a model isn't set against the benchmark, for the tools' answers. A
+    copy that can't be confirmed may still hold the same data, so its reason
+    is given. The dashboard has a sentence of its own, without files and
+    hashes (``dash.bench_other_files``). Its page still holds this one in its
+    data, so the source is named without its folder."""
+    files = f"{_fp(mmm.data_fingerprint)} vs {_fp(bench.data_fingerprint)}"
+    d = mmm.data_derivation
+    if getattr(d, "problem", None):
+        why = d.problem.replace(str(d.derived_from.get("path")), str(d.derived_from.get("file")))
+        return (f"{name} and the benchmark read different files ({files}), and the note on {name}'s copy can't show "
+                f"that they hold the same data: {why}. So their holdout errors aren't comparable.")
+    return (f"{name} and the benchmark were fitted on different data ({files}), "
+            "so their holdout errors aren't comparable.")
+
+
 def media_adds(name: str, mmm, bench: Benchmark) -> dict:
     """An MMM's holdout error against the benchmark's no-media forecasts.
 
     The gap to the primary forecast (same controls, no media) is what media
     adds; the pure ARIMA line is shown for context. Comparable only when both
-    held out the same window.
+    read the same data and held out the same window. A model that read a
+    checked copy read the same data as its source: Meridian, on the copy with
+    a population column that ``init`` writes (issue 168).
     """
     out: dict = {"benchmark": bench.model_name, "against": bench.primary["label"]}
-    if fingerprints_differ(mmm.data_fingerprint, bench.data_fingerprint):
-        out.update(comparable=False, verdict="not comparable",
-                   text=f"{name} and the benchmark were fitted on different data "
-                        f"({_fp(mmm.data_fingerprint)} vs {_fp(bench.data_fingerprint)}), "
-                        "so their holdout errors aren't comparable.")
+    if read_other_data(mmm, bench):
+        out.update(comparable=False, verdict="not comparable", text=_different_data(name, mmm, bench))
         return out
     window = mmm.health.get("holdout_window")
     if not window or "dates" not in window:

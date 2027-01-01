@@ -139,7 +139,10 @@ The MMM saw the held-out weeks' actual spend and controls, so beating the
 benchmark is necessary, not sufficient, evidence that the media effects are
 right: the benchmark rules models out, it can't rule them in. With a short
 holdout (8 or 9 weeks) the MAPE gap is noisy, which is why "about the same"
-covers ±5%. It isn't comparable when the two held out different weeks.
+covers ±5%. It isn't comparable when the two held out different weeks or read
+different data. The copy with a population column that `init` makes for Meridian,
+when the data has none, counts as the same data as long as rapid-mmm can rebuild
+it from the forecast's file. When it can't, the answer says why.
 
 A real case of the benchmark doing its job: the Robyn fit saved in
 `tests/fixtures/robyn_3_12_1` is deliberately under-trained, a quick test

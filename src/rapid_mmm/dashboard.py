@@ -25,9 +25,10 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 
 from . import __version__, currencies, data_check, i18n, outcomes, regions
-from .compare import agreement_clause, basis_text, compare_models, data_files, lacking, named_verdict
+from .compare import (agreement_clause, basis_text, compare_models, data_files, derivation_notes, lacking, named_verdict,
+                      preprocessed)
 from .errors import InternalError, UserValueError, user_message
-from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
+from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck, read_other_data
 from .grades import REASON_WORDS, action_text, also_limited_by, one_engine_note
 from .health_rules import RHAT_PASS, RHAT_REVIEW, docs_url, rhat_text
 from .i18n import capped, formats, marks, seq, sentence, t
@@ -444,6 +445,36 @@ def default_limit(optimizer: dict) -> str:
     return key if key in optimizer else NO_LIMIT
 
 
+def plain_data_notes(ms: ModelSet, names: dict[str, str]) -> dict[str, str]:
+    """What the page says instead of each of the tools' lines about a data
+    file that was copied or prepared for a model, in the client report's
+    words. The tools name the files, their fingerprints and what stopped a
+    check, which can be a folder or a raw error. A client may read the page,
+    and anyone can open its data (issue 168). ``names``: the models' names."""
+    apart, said = preprocessed(ms.models), {}
+    for m, r in ms.models.items():
+        name = names.get(m, m)
+        if m in apart:       # the changes are the analyst's own words, as on the report's slide
+            changes = t("dash.own_words", text=seq(*r.data_preprocessing.changes, sep=formats()["clause_break"]))
+            said[apart[m]] = seq(t("diverge.data_changed", model=name, changes=changes), t("reason.other_data"))
+        for line in derivation_notes({m: r}):
+            said[line] = t("diverge.data_rebuilt" if r.data_derivation.source else "diverge.data_unconfirmed", model=name)
+        for b in ms.benchmarks.values():
+            if read_other_data(r, b):
+                said[media_adds(m, r, b)["text"]] = t("dash.bench_other_files", model=name)
+    return said
+
+
+def reworded(value, said: dict[str, str]):
+    """``value``, a tool's answer, with each sentence in ``said`` replaced
+    wherever it stands. The figures stay as they are."""
+    if isinstance(value, dict):
+        return {k: reworded(v, said) for k, v in value.items()}
+    if isinstance(value, list):
+        return [reworded(v, said) for v in value]
+    return said.get(value, value) if isinstance(value, str) else value
+
+
 def evidence_payload(ms: ModelSet, labels: dict, made: Made | None = None) -> dict | None:
     """The "Other evidence" tab: each benchmark's holdout forecast against
     every MMM's holdout predictions, and each MTA cross-check. Never part of
@@ -452,13 +483,13 @@ def evidence_payload(ms: ModelSet, labels: dict, made: Made | None = None) -> di
         return None
     made = made or Made()
     out: dict = {"benchmarks": [], "mta": []}
+    plain = plain_data_notes(ms, labels["models"])
     for name, b in ms.benchmarks.items():
         models = {}
         for m, r in ms.models.items():
             a = made.once(("media", name, m), lambda: media_adds(m, r, b))
-            models[m] = {**a, **{k: say(a[k], labels) for k in
-                                 ("text", "weeks_compared", "holdout_caveat") if k in a},
-                         "predictions": list(r.holdout_predictions)}
+            said = {k: plain.get(a[k]) or say(a[k], labels) for k in ("text", "weeks_compared", "holdout_caveat") if k in a}
+            models[m] = {**a, **said, "predictions": list(r.holdout_predictions)}
         ok = [m for m, a in models.items() if a.get("verdict") == "better"]
         weak = [m for m, a in models.items() if a.get("comparable") and m not in ok]
         # A model that couldn't be compared hasn't been shown to predict
@@ -896,7 +927,8 @@ def not_compared_text(split: dict[str, list[str]], labels: dict, models: dict | 
 def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", source: tuple[Path, dict] | None,
                    made: Made) -> dict:
     limits = made.once(("limits",), lambda: page_limits(inputs, ms, source))
-    per_model = {name: model_payload(r, ms.model_health(name), limits, made, (None, name))
+    plain = made.once(("data notes",), lambda: plain_data_notes(ms, {}))     # for the page's data, in English
+    per_model = {name: model_payload(r, reworded(ms.model_health(name), plain), limits, made, (None, name))
                  for name, r in ms.models.items()}
     # Fits on different data files (business D's Meridian on its own
     # region-masked file) are shown side by side but never compared: no
@@ -911,7 +943,7 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", sourc
         "default_model": ms.default,
         "models": [row for row in ms.describe() if row["kind"] == "mmm"],
         "per_model": per_model,
-        "compare": comparison,
+        "compare": reworded(comparison, plain),
         "optimizer_limits": optimizer_limits(limits),
     }
     payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
@@ -930,13 +962,15 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", sourc
     payload["evidence"] = evidence_payload(ms, payload["labels"], made)
     if comparison:
         # The intro names the models on this page, by the page's labels. It
-        # goes in its own field: payload["compare"] stays the tool's output.
+        # goes in its own field: payload["compare"] stays the tool's output,
+        # without the details of the data notes.
         ml = payload["labels"]["models"]
         bm = comparison["basis_models"]
         payload["compare_basis"] = say(basis_text([ml.get(m, m) for m in bm["direct"]],
                                                   [ml.get(m, m) for m in bm["with_synergy"]]), payload["labels"])
         payload["compare_summary"] = say(comparison["summary"], payload["labels"])
-        payload["compare_warnings"] = [say(w, payload["labels"]) for w in comparison["warnings"]]
+        notes = plain_data_notes(ms, ml)
+        payload["compare_warnings"] = [notes.get(w) or say(w, payload["labels"]) for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
     # The Channels tab calls these not graded, so the limits say whose grade they use.
     ungraded = {c for gone in lacking(ms.models).values() for c in gone} if inputs and inputs.grades else set()
@@ -974,8 +1008,9 @@ def geo_payload(ms: ModelSet, geo: str, labels: dict, channel_limits: dict | Non
     made = made or Made()
     sub = made.once(("geo", geo), lambda: ModelSet({m: r.for_geo(geo) for m, r in ms.models.items()
                                                     if geo in r.geos}))
+    plain = made.once(("data notes",), lambda: plain_data_notes(ms, {}))
     out = {"models": list(sub.models), "labels": labels, "compare": None,
-           "per_model": {m: model_payload(r, ms.model_health(m), channel_limits, made, (geo, m))
+           "per_model": {m: model_payload(r, reworded(ms.model_health(m), plain), channel_limits, made, (geo, m))
                          for m, r in sub.models.items()}}
     add_health_text(out["per_model"], labels, inputs)
     out["takeaways"] = takeaways(sub, out)

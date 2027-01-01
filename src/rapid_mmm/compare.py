@@ -12,7 +12,7 @@ import statistics
 from itertools import combinations
 
 from .errors import InternalError, UserValueError
-from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
+from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short, same_data_fingerprint
 from .health_rules import holdout_label
 from .i18n import t
 from .results import ROI_DEFINITION, MMMResults
@@ -420,17 +420,6 @@ def _window_text(w) -> str:
     if isinstance(w, dict) and w.get("dates"):
         return ", ".join(f"{a} to {b}" for a, b in w["dates"])
     return str(w)
-
-
-def same_data_fingerprint(r: MMMResults) -> dict | None:
-    """The fingerprint a model counts as fitted on: its own, or, when its
-    export records a derivation that checks out (derived_data.check), the
-    source file's. Nothing looser: an unchecked or failed derivation leaves
-    the model's own fingerprint."""
-    d = r.data_derivation
-    if d is not None and getattr(d, "source", None):
-        return d.source
-    return r.data_fingerprint
 
 
 def preprocessed(models: dict[str, MMMResults]) -> dict[str, str]:

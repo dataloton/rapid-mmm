@@ -40,13 +40,16 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   gain and interval, P(gain) and the 10th-percentile gain.
 - **Model comparison:** the `compare_models` verdicts (with pairwise verdicts
   and the outlier when there are three or more models), ranking, budget
-  conflicts and summary.
+  conflicts and summary. When a model read a copied or prepared data file, the
+  tab says so in the client report's words; `compare_models` names the files.
 - **Other evidence** (only when a benchmark or MTA is loaded): the held-out
   weeks' actual outcome against each MMM's prediction and the no-media
   forecast with its 90% band (the outcome-only ARIMA dotted), with each
-  model's MAPE, R² and verdict; and the MTA cross-check as bars of MTA ROAS ÷
-  MMM ROI per channel and method on a log scale around 1, with MTA's caveats
-  above it and TV marked "not measurable by MTA".
+  model's MAPE, R² and verdict, or why the two can't be compared (when they
+  read different files, `get_model_health` names the files); and the MTA
+  cross-check as bars of MTA ROAS ÷ MMM ROI per channel and method on a log
+  scale around 1, with MTA's caveats above it and TV marked "not measurable
+  by MTA".
 - **Creative effectiveness** (hb models with creatives): each creative's
   effect per unit of spend against its channel's average creative, as a
   forest plot with a reference line at 1, flagged creatives drawn hollow;

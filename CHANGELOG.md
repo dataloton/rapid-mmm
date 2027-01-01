@@ -443,6 +443,22 @@ have the details. All data in the repo is synthetic.
   in an R error. An apostrophe or a hyphen ended in one that blamed the dates,
   or said that the column wasn't in the data. The message now names the column
   and suggests a name that works.
+- **Meridian is compared with the no-media forecast on data by region without a
+  population column too** ([issue 168](https://github.com/dataloton/rapid-mmm/issues/168)).
+  For such data `rapid-mmm init` gives Meridian a copy of the file with
+  `population` = 1, and the forecast reads the original. The two counted as
+  different data, so a Meridian model that predicts no better than the forecast
+  stayed "Healthy", where the other engines go down to "Usable with caution".
+  The copy's record is now checked, as `compare_models` already did. A copy that
+  doesn't check out is still refused, and the answer now says why. So is any
+  other file. No sample changes its verdict.
+  - The dashboard's Other evidence tab says in plain words that the two read
+    different files. It used to show their names and hashes.
+  - Its Model comparison tab has the client report's sentences on a copied or
+    prepared file. It could show the file's name, hash and folder, or a raw error.
+  - The page's data doesn't hold these details either. They stay in the answers of
+    `get_model_health` and `compare_models`. Build a page made with 0.12.0 to
+    0.12.3 again before you send it to a client.
 
 ### Added
 

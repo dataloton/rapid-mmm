@@ -1202,9 +1202,11 @@
 
   function renderCompare(panel) {
     var c = DATA.compare;
+    // Not every model on the page: one fitted on prepared data is left out (issue 168).
+    var compared = c.models.map(function (m) { return m.model; });
     var chanRows = c.channels.map(function (r) {
       var row = [CL(r.channel), agreeBadge(r.verdict)];
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         var x = r.models[m], f = perUnit(m);
         row.push(x ? (x.roi_ci ? brackets(f(x.roi), range(x.roi_ci, f)) : f(x.roi)) : "—");
       });
@@ -1222,7 +1224,7 @@
     var opposed = c.optimizer.channels.some(function (r) { return r.verdict === "conflict"; });
     var optRows = c.optimizer.channels.map(function (r) {
       var row = [CL(r.channel), agreeBadge(r.verdict)];
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         if (!r.directions[m]) { row.push("—"); return; }     // a model without every channel (0.12.4)
         var d = r.directions[m], arrow = d === "increase" ? "▲ " : d === "decrease" ? "▼ " : "■ ";
         var said = word("direction", d);
@@ -1234,7 +1236,7 @@
     var fitRows = [];
     ["train", "test"].forEach(function (split) {
       if (!c.fit[split]) return;
-      MODELS.forEach(function (m) {
+      compared.forEach(function (m) {
         var f = c.fit[split][m];
         var bad = (c.fit.caveats && c.fit.caveats[m]) || holdoutBad(m);
         if (f) fitRows.push([flagged(T("page.split." + split) + " · " + ML(m), bad), num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
@@ -1250,21 +1252,21 @@
       card(T("page.compare.plain"), takeaway(TK.compare), h("p", { class: "summary-text", text: S(DATA.compare_summary || c.summary) })),
       card(T("page.compare.agree"),
         h("p", { class: "note", text: T("page.compare.key") }),
-        table(heads(["channel", "verdict"]).concat(MODELS.map(function (m) {
+        table(heads(["channel", "verdict"]).concat(compared.map(function (m) {
           return flagged(T("page.compare.model_roi", { model: ML(m) }), holdoutBad(m)); })).concat(heads(["overlap", "why"])), chanRows,
-          MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),
+          compared.map(function (_, i) { return i + 2; }).concat([compared.length + 2]))),
       h("div", { class: "grid" },
         card(T("page.compare.ranking"),
-          takeaway(rank.same_order ? T("page.compare.same_order", { n: MODELS.length }) :
+          takeaway(rank.same_order ? T("page.compare.same_order", { n: compared.length }) :
             T("page.compare.other_order", { swaps: rank.swapped_pairs.length > 0,
               pairs: clauses(rank.swapped_pairs.map(function (p) { return L.join(p.map(CL)); })) })),
-          h("ol", { class: "plain" }, MODELS.map(function (m) {
+          h("ol", { class: "plain" }, compared.map(function (m) {
             return h("li", null, h("strong", { text: colon(flagged(ML(m), holdoutBad(m))) }), " ",
               rank.by_roi[m].map(CL).join(" > "));
           }))),
         card(T("page.compare.advice"),
           optRows.length ? takeaway(T(opposed ? "page.compare.opposed" : "page.compare.same_way")) : null,
-          optRows.length ? table(heads(["channel", "verdict"]).concat(MODELS.map(ML)), optRows) : null,
+          optRows.length ? table(heads(["channel", "verdict"]).concat(compared.map(ML)), optRows) : null,
           h("p", { class: "note", text: S(c.optimizer.note) }))),
       fitRows.length ? card(T("page.compare.fit"),
         h("p", { class: "note", text: c.fit.holdout_window && c.fit.holdout_window.dates

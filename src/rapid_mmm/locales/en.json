@@ -1331,6 +1331,7 @@
   "dash.bench_weak": {"text": "{models} {n, plural, one {does} other {do}} not beat a forecast using the same controls but no media: treat their channel results with caution."},
   "dash.bench_apart": {"text": "{models} couldn't be compared with the benchmark ({n, plural, one {its row says} other {their rows say}} why)."},
   "dash.bench_apart_too": {"text": "{models} couldn't be compared with it ({n, plural, one {its row says} other {their rows say}} why).", "note": "follows dash.bench_better or dash.bench_weak"},
+  "dash.bench_other_files": {"text": "{model} and the no-media forecast read different files, and nothing shows that they hold the same data. Their errors on the held-out weeks can't be compared.", "note": "the reason in the row of a model marked page.media.not_comparable"},
   "dash.failed": {"text": "{model} fails {checks}, so none of its results are on this page. Its checks are under Model health."},
   "dash.shared_standard": {"text": "the shared health standard"},
   "dash.set_aside": {"text": "Set aside in the registry before calibration."},

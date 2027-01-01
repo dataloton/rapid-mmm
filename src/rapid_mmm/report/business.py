@@ -847,8 +847,8 @@ def questions(f: Facts) -> Slide:
     qs = []
 
     def ask(q, answer: str, text, path: str | None = None):
-        """One question, its answer (yes, partly, not_yet), and the path to
-        a yes, when it isn't one yet."""
+        """One question, its answer (yes, partly, not_yet), and what would
+        help when it isn't a yes."""
         qs.append({"q": t(q) if isinstance(q, str) and q.startswith("q.") else q, "a": t(f"answer.{answer}"),
                    "text": text, "path": path})
 
@@ -861,10 +861,13 @@ def questions(f: Facts) -> Slide:
         ask("q.drives", "yes", t("q.drives_yes_whole" if some else "q.drives_yes", range=fmt.ratio_range(lo_r, hi_r), **some))
     else:
         no_range = len(f.point_only()) == len(f.whole)
+        # The test it names has to be the one the report recommends (issue 202).
+        help_ = ("q.drives_path" if not f.graded or f.next_test() == f.largest() else
+                 None if no_range else "q.less_none_path_no_test")
         ask("q.drives", "not_yet",
             t(("q.drives_no_range_whole" if some else "q.drives_no_range") if no_range else "q.drives_zero_range"
               if any(m.roi_ci and m.roi_ci[0] <= 0 for m in f.whole) else "q.drives_zero"),
-            t("q.drives_path"))
+            help_ and t(help_))
     # 2. Does media pay back in profit?
     v = f.profit_verdict()
     above = sum(m.roi > f.be for m in f.whole)
@@ -946,9 +949,8 @@ def questions(f: Facts) -> Slide:
         k = ("q.next_second" if f.only_second_model() else "q.next_no") if f.graded else "q.next_ungraded"
         ask("q.next", "not_yet", t(k), t("q.next_no_step" if f.no_step() else f"{k}_path"))
     yes = sum(q["a"].key == "answer.yes" for q in qs)
-    # While no step raises any grade, not every question has a path to a yes.
-    head = (t("q.all_answered", n=len(qs)) if yes == len(qs) else t("q.count_only", yes=yes, n=len(qs)) if f.no_step()
-            else t("q.count", yes=yes, n=len(qs), rest=len(qs) - yes))
+    # Only the count: what would help an open question can still leave it open (issue 202).
+    head = t("q.all_answered", n=len(qs)) if yes == len(qs) else t("q.count", yes=yes, n=len(qs))
     return Slide("questions", "business", t("q.kicker"), head, "questions.count_yes",
                  data={"questions": qs},
                  footnotes=[t("q.rules" if f.graded else "q.rules_ungraded")]

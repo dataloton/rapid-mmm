@@ -326,8 +326,7 @@
   "q.next_no_path": {"text": "La prochaine étape propre à chaque canal passe en premier.", "status": "machine draft, needs native review", "source": "8a474583"},
   "q.next_no_step": {"text": "Aucune étape n'améliore encore ces niveaux de preuve. L'analyse de chaque canal explique pourquoi.", "status": "machine draft, needs native review", "source": "32301b27"},
   "q.all_answered": {"text": "Les {n, spell} questions ont toutes une réponse.", "status": "machine draft, needs native review", "source": "b6167f88"},
-  "q.count": {"text": "Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui.", "status": "machine draft, needs native review", "source": "c440aa70"},
-  "q.count_only": {"text": "Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}.", "status": "machine draft, needs native review", "source": "1cb9f47d"},
+  "q.count": {"text": "Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}.", "status": "machine draft, needs native review", "source": "1cb9f47d"},
   "q.rules": {"text": "Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux.", "status": "machine draft, needs native review", "source": "840ee4b6"},
   "q.rules_ungraded": {"text": "Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles. Ce rapport n'a pas encore de niveau de preuve par canal.", "status": "machine draft, needs native review", "source": "47707e03"},
 
@@ -580,7 +579,7 @@
   "draw.prepared_by": {"text": "préparé par", "status": "machine draft, needs native review", "source": "f2a2c29b"},
   "draw.prepared_for": {"text": "préparé pour", "status": "machine draft, needs native review", "source": "c62eff08"},
   "draw.decision": {"text": "LA DÉCISION", "status": "machine draft, needs native review", "source": "78cfad07"},
-  "draw.path": {"text": "POUR ARRIVER AU OUI", "status": "machine draft, needs native review", "source": "f39a108b"},
+  "draw.path": {"text": "CE QUI AIDERAIT", "status": "machine draft, needs native review", "source": "a9476f0a"},
   "draw.series_base": {"text": "base", "status": "machine draft, needs native review", "source": "cae66217"},
   "draw.series_step": {"text": "variation", "status": "machine draft, needs native review", "source": "3e64cc41"},
   "draw.series_channels": {"text": "canaux", "status": "machine draft, needs native review", "source": "61ffa9c8"},

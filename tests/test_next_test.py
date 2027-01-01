@@ -20,7 +20,7 @@ import pytest
 pytest.importorskip("pandas")
 
 from rapid_mmm import design, grades, i18n  # noqa: E402
-from rapid_mmm.report import appendix, business, fmt, next_test  # noqa: E402
+from rapid_mmm.report import appendix, business, draw, fmt, next_test  # noqa: E402
 from rapid_mmm.report.data import load  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
 
@@ -406,6 +406,50 @@ def test_e_recommends_no_test_and_says_why(facts):
     # Neither another split nor longer history works on E's four regions, so neither is offered.
     assert LIMIT.format("four") in q["path"] and SMALLER in q["path"]
     assert q["path_label"] == "WHAT WOULD HELP STREAMING VIDEO"
+    # Twice as many regions and doubled spend fall short of the target too.
+    assert "to about 28%, still short" in q["path"] and "gets at most 28%" in q["path"]
+
+
+@pytest.mark.parametrize("b,english,french", [
+    ("c", "Two of five questions are answered now.", "deux sur cinq"),
+    ("d", "Two of five questions are answered now.", "deux sur cinq"),
+    ("e", "One of five questions is answered now.", "une sur cinq"),
+    ("f", "Three of five questions are answered now.", "trois sur cinq")])
+def test_the_questions_slide_promises_no_yes(facts, b, english, french):
+    """The headline and the heading over each next step spoke of "a path to
+    yes", and no figure shows that the step leads there (issue 202)."""
+    def page(lang):
+        with i18n.use(lang):
+            s = business.questions(facts(b))
+            drawn = [p for p in draw.lay_out(s) if p["t"] == "text"]
+            return str(s.headline), {p["s"] for p in drawn if (p["size"], p["w"]) == (13, "b")}
+    name = {"c": "", "d": " TV", "e": " STREAMING VIDEO", "f": " PAID SEARCH"}[b]
+    assert page("en") == (english, {"WHAT WOULD HELP", "WHAT WOULD HELP" + name})
+    assert page("fr")[0] == f"Questions déjà résolues\u00a0: {french}."
+    assert all(h.startswith("CE QUI AIDERAIT") for h in page("fr")[1])
+
+
+def test_media_as_a_whole_names_a_test_only_when_the_report_recommends_it(facts, monkeypatch):
+    """"Is media driving revenue?" named a test on the largest channel, also
+    when the report recommends another one or none (issue 202)."""
+    real = business.Facts.all_above
+    monkeypatch.setattr(business.Facts, "all_above", lambda self, x: x != 0 and real(self, x))
+
+    def helps(f):
+        q = business.questions(f).data["questions"][0]
+        assert (str(q["q"]), q["a"]) == ("Is media driving revenue?", "Not yet")
+        return q["path"] and str(q["path"])
+    test, again = ("A test on the largest channel shows whether media moves sales.",
+                   "Re-run the models on new data, which can narrow the ranges.")
+    d, f = facts("d"), facts("f")
+    assert (f.next_test(), f.largest()) == ("tv", "tv") and helps(f) == test
+    assert (d.next_test(), d.largest()) == ("search", "tv") and helps(d) == again
+    assert facts("e").no_test() and helps(facts("e")) == again
+    ungraded = copy.copy(d.inp)
+    ungraded.grades = None
+    assert helps(business.Facts(ungraded)) == test                  # no test is ranked yet
+    monkeypatch.setattr(business.Facts, "point_only", lambda self: list(self.whole))
+    assert helps(d) is None and helps(f) == test                    # no range to narrow
 
 
 LIMIT = ("he number of regions is the limit: no even split of these {} matches well enough, "

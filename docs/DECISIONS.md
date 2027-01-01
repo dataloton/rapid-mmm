@@ -1836,6 +1836,13 @@ Always-on channels with 6 weeks of spend lost, share where a lost stretch is nam
   - `prior_check.json`'s rule and the message that stops a fit still say "revenue" ([issue 180](https://github.com/dataloton/rapid-mmm/issues/180), for 0.13).
 - **Where:** `priors.RECOMMENDED`, `priors.beside_recommended`, `pymc_export.one_region`, `pymc_export.plan_options`, `grading.start_fix`, `grades.NO_START`, `grades.for_client`, `report/answers.py`; `tests/test_report_answers.py`, `tests/test_prior_check_export.py`, `tests/test_pymc_fit.py`, `tests/test_dashboard_grades.py`; [the learning](learnings/tooling.md#a-default-i-chose-that-init-never-got).
 
+### No "path to yes" in the client report (2026-12-31)
+- **Found:** the headline of "Your questions" said that every question without a yes had "a path to yes", and so did the heading over each next step ([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)). On business E, what would help the next test ends at a chance of about 28% against the 80% target. On business F, the next step under "Which channels deserve more budget?" is to hold the spend.
+- **Decision:** the headline stops at the count, which is always true. The heading is "What would help", as it already is over the next test's box.
+- **"Is media driving revenue?" names a test on the largest channel only when the report recommends that test,** or when nothing is graded yet and no test is ranked. Otherwise it says to re-run the models on new data. Without any 90% range to narrow, it names no step.
+- **Rejected:** promising a path only where the figures show one. Whether a test ends in a yes depends on its result, which nobody knows before it has run.
+- **Where:** `questions` in `report/business.py`, `q.count` and `draw.path` in the catalogues; `tests/test_next_test.py`.
+
 ### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
 Cut on 2026-12-25 to three pull requests, in the order below, to ship by 2027-01-01. The last two stop false claims to clients, which wait only for a release that ships within 7 days ([How releases work](#how-releases-work)), and the release couldn't do that with the wizard in it. The wizard and the two slide bugs moved to [0.12.4](#planned-for-0124-2026-12-25). If 0.12.3 can't ship by then, the two fixes go out alone as a `.postN` of 0.12.2.
 
@@ -1874,6 +1881,7 @@ Already merged for it: the split of `init`, `check` and `doctor` into functions 
   - hb's check on starting assumptions counts spend that's split by creative as zero ([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)). It will draw each creative's weight from the model's own priors, as the fit does.
   - `rapid-mmm health MODEL` leaves the no-media forecast out ([issue 174](https://github.com/dataloton/rapid-mmm/issues/174)). It is fixed together with the sentence on left-out weeks.
   - hb and PyMC-Marketing fitted with the configs `init` writes get D on every channel ([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)).
+  - The client report promises "a path to yes" that no figure shows ([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)).
   - The test planner takes the spend off a count ([issue 176](https://github.com/dataloton/rapid-mmm/issues/176)). Ranking tests without the value of an order waits for 0.13.
   - A scheduled refresh doesn't make the no-media forecast again, and doesn't say so ([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)). In 0.12.4 its summary says so. Making the forecast again waits for 0.13.
 

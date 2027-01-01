@@ -313,8 +313,7 @@
   "q.next_second": {"text": "No test can raise a grade until a second kind of model is fitted."},
   "q.next_second_path": {"text": "Fit a second kind of model on the same data first, so the two can be compared."},
   "q.all_answered": {"text": "All {n, spell} questions are answered now."},
-  "q.count": {"text": "{yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes."},
-  "q.count_only": {"text": "{yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now.", "note": "used while no step raises any channel's grade"},
+  "q.count": {"text": "{yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now."},
   "q.rules": {"text": "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."},
   "q.rules_ungraded": {"text": "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet."},
 
@@ -567,7 +566,7 @@
   "draw.prepared_by": {"text": "prepared by", "note": "before the name of the person who prepared the report, on the cover"},
   "draw.prepared_for": {"text": "prepared for", "note": "before the client's name on the cover"},
   "draw.decision": {"text": "THE DECISION"},
-  "draw.path": {"text": "PATH TO YES", "note": "heading: what would turn this answer into a yes"},
+  "draw.path": {"text": "WHAT WOULD HELP", "note": "heading over a question's next step, on the slide Your questions"},
   "draw.series_base": {"text": "base", "note": "a series name in a PowerPoint chart's data sheet, as the next four"},
   "draw.series_step": {"text": "step", "note": "one driver's change in a waterfall chart"},
   "draw.series_channels": {"text": "channels"},

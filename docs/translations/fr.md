@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1998 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1997 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -281,8 +281,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1998 texts are re
 | draft | `q.next_no_path` | `` Each channel's own next step comes first. `` | `` La prochaine étape propre à chaque canal passe en premier. `` |
 | draft | `q.next_no_step` | `` No step raises these grades yet. Each channel's deep dive says why. `` | `` Aucune étape n'améliore encore ces niveaux de preuve. L'analyse de chaque canal explique pourquoi. `` |
 | draft | `q.all_answered` | `` All {n, spell} questions are answered now. `` | `` Les {n, spell} questions ont toutes une réponse. `` |
-| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui. `` |
-| draft | `q.count_only` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now. ``<br>used while no step raises any channel's grade | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}. `` |
+| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}. `` |
 | draft | `q.rules` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux. `` |
 | draft | `q.rules_ungraded` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles. Ce rapport n'a pas encore de niveau de preuve par canal. `` |
 | draft | `top.kicker` | `` TOP 10 FINDINGS `` | `` LES 10 CONSTATS CLÉS `` |
@@ -523,7 +522,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1998 texts are re
 | draft | `draw.prepared_by` | `` prepared by ``<br>before the name of the person who prepared the report, on the cover | `` préparé par `` |
 | draft | `draw.prepared_for` | `` prepared for ``<br>before the client's name on the cover | `` préparé pour `` |
 | draft | `draw.decision` | `` THE DECISION `` | `` LA DÉCISION `` |
-| draft | `draw.path` | `` PATH TO YES ``<br>heading: what would turn this answer into a yes | `` POUR ARRIVER AU OUI `` |
+| draft | `draw.path` | `` WHAT WOULD HELP ``<br>heading over a question's next step, on the slide Your questions | `` CE QUI AIDERAIT `` |
 | draft | `draw.series_base` | `` base ``<br>a series name in a PowerPoint chart's data sheet, as the next four | `` base `` |
 | draft | `draw.series_step` | `` step ``<br>one driver's change in a waterfall chart | `` variation `` |
 | draft | `draw.series_channels` | `` channels `` | `` canaux `` |

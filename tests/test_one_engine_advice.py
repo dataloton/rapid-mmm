@@ -174,7 +174,7 @@ def test_no_slide_promises_a_step_while_none_raises_a_grade(no_step_yet):
     assert str(page.headline).endswith(" answered now.")
     assert str(box.headline).endswith("Don't move budget between channels yet; build the evidence first.")
     said = " ".join(_said(s) for s in (page, box, business.roadmap(f)))
-    assert "second kind of model" not in said and "path to yes" not in said and not _offers(said)
+    assert "second kind of model" not in said and not _offers(said)
 
 
 def test_the_cross_check_still_says_what_kind_of_evidence_is_missing(no_step_yet):
@@ -188,7 +188,7 @@ def test_one_channel_with_a_step_left_keeps_the_usual_words(no_step_yet):
     f.inp.grades["headline"][f.channels[0]]["raise_grade"] = {"action": grades.FIX_DATA, "also_needed": []}
     page = business.questions(business.Facts(f.inp))
     assert str(page.data["questions"][-1]["path"]) == "Each channel's own next step comes first."
-    assert str(page.headline).endswith(" a path to yes.")
+    assert str(page.headline).endswith(" answered now.")
 
 
 def test_an_engine_left_out_doesnt_bring_the_test_back():

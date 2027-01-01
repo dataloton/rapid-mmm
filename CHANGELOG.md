@@ -577,6 +577,19 @@ have the details. All data in the repo is synthetic.
     because your data file has moved or changed, and says so.
   - A model of a count, such as orders, keeps both engines' defaults and its D. The
     settings would make it worse, since 1 spent brings far less than one order.
+- **The client report no longer promises "a path to yes"**
+  ([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)). On "Your
+  questions", the headline said it of every question without a yes, and so did the
+  heading over each next step. No figure showed that the step leads there. On
+  business E, everything that would help the next test ends at a 28% chance of a
+  clear answer, against a target of 80%. The headline now stops at the count, for
+  example "Two of five questions are answered now.", and the heading is "What would
+  help".
+  - "Is media driving revenue?" also named a test on the largest channel when the
+    report recommends another test or none. It then says to re-run the models on
+    new data.
+  - Reports from 0.11.0 to 0.12.3 have the old words. Build the report again to
+    correct them.
 
 ### Added
 

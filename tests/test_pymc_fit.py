@@ -19,7 +19,7 @@ from rapid_mmm import pymc_export as px  # noqa: E402
 from rapid_mmm.export_common import write_export  # noqa: E402
 from rapid_mmm.results import MMMResults  # noqa: E402
 
-from fit_data import CHANNELS, config_for, write_weekly_csv  # noqa: E402
+from fit_data import CHANNELS, config_for, perturb_holdout, write_weekly_csv  # noqa: E402
 
 pytestmark = pytest.mark.pymc
 
@@ -47,6 +47,54 @@ def test_export_loads_and_has_draws(fitted):
     assert r.engine.startswith("PyMC-Marketing")
     assert r.period == "2025-01-06/2025-12-29"  # all weeks, not just training
     assert export["model_info"]["regions"] == ["east", "west"]      # the model's own (issue 109)
+
+
+def test_the_prior_returns_add_up_to_what_media_brings(fitted):
+    """The check on starting assumptions adds up each channel's return times
+    its spend (issue 171): on the same prior draws, that is the model's own
+    total for media. With a log link it isn't, so the export says which."""
+    import pymc as pm
+
+    mmm, export, _ = fitted
+    names = [n for n in mmm.idata.posterior.data_vars if n in mmm.model.named_vars]
+    with mmm.model:
+        prior = pm.sample_prior_predictive(draws=30, var_names=names, random_seed=0).prior.to_dataset()
+        total = pm.compute_deterministics(prior, var_names=["total_media_contribution_original_scale"],
+                                          merge_dataset=False, progressbar=False)
+    own = total["total_media_contribution_original_scale"].stack(sample=("chain", "draw"))
+    own = own.sum([d for d in own.dims if d != "sample"]).values
+    block, spend = px.prior_roi(mmm, 30, 0), mmm.idata["fit_data"].to_dataset()
+    added = sum(np.asarray(draws) * float(spend[c].sum()) for c, draws in block["channels"].items())
+    assert added == pytest.approx(own, rel=1e-6)
+    assert "link" not in block and "link" not in export["model_info"]["prior_roi"]
+
+
+def test_a_log_link_is_recorded_with_the_prior_returns(fitted, monkeypatch):
+    mmm, _, _ = fitted
+    monkeypatch.setattr(px, "_roi_on", lambda mmm, group, channels: {c: [1.0] for c in channels})
+    monkeypatch.setattr(mmm, "link", type(mmm.link)("log"))
+    assert px.prior_roi(mmm, 5)["link"] == "log"
+
+
+def test_a_saved_model_knows_its_own_config(tmp_path):
+    """Fitted, saved and loaded again: a changed setting is noticed, so that
+    the model is checked on the priors it was fitted with (issue 171)."""
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    for key in ("holdout", "calibration"):
+        config.pop(key)
+    config["model_spec"] = {**config["model_spec"], "geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}
+    mmm = px.load_model(px.save_model(px.fit(config), tmp_path))
+    assert px._config_kind(mmm) and px.ATTR_SAMPLER in mmm.idata.attrs
+    assert px._is_its_config(mmm, config)
+    for change in ({"effect_prior": "default"}, {"roi_prior_sigma": 0.5}, {"geo_pooling": {"sd": 0.5}}, {"l_max": 3}):
+        assert not px._is_its_config(mmm, {**config, "model_spec": {**config["model_spec"], **change}}), change
+    at_the_fit = px.prior_check_report(config)
+    assert px.prior_check_report(config, mmm) == at_the_fit        # the same file, digit for digit
+    perturb_holdout(tmp_path / "weekly.csv", "2025-01-06")         # every week's revenue, in the file alone
+    assert px._is_its_config(mmm, config) and px.prior_check_report(config, mmm) == at_the_fit
+    tops = [r["gate"]["media_share"]["ci"][1] for r in (px.prior_check_report(config), at_the_fit)]
+    assert tops[0] < 0.9 * tops[1]
 
 
 def test_health_is_exported_with_holdout(fitted):
@@ -136,7 +184,6 @@ def test_no_holdout_leakage(tmp_path, pooling):
     the per-geo scales would show."""
     import json as _json
 
-    from fit_data import perturb_holdout
 
     preds = []
     for name, perturb in (("a", False), ("b", True)):

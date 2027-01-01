@@ -454,7 +454,9 @@ PRIOR_GATE_ENTRY = "priors-imply-absurd-media-share"
 def prior_check(export: str | Path) -> dict | None:
     """The export's prior predictive check (prior_check.json, written by the
     hb and PyMC-Marketing exporters from 0.12.1) judged by the knowledge
-    entry's own thresholds, or None when the export has none."""
+    entry's own thresholds, or None when the export has none, or one that
+    gives no number: a PyMC-Marketing fit before 0.12.4 wrote that when its
+    data had a gap (issue 171)."""
     from . import knowledge
     path = Path(export) / PRIOR_CHECK
     if not path.is_file():
@@ -462,7 +464,8 @@ def prior_check(export: str | Path) -> dict | None:
     report = json.loads(path.read_text(encoding="utf-8"))
     entry = knowledge.get(PRIOR_GATE_ENTRY)
     res = knowledge.check(entry, report)
-    if not res["applicable"]:                  # a file without gate.media_share.ci: not a check
+    # A file without gate.media_share.ci, or with NaN there, isn't a check.
+    if not res["applicable"] or not all(map(math.isfinite, res["values"]["media_share_ci"])):
         return None
     th = entry["symptom"]["thresholds"]
     return {"file": PRIOR_CHECK, "media_share_ci": res["values"]["media_share_ci"],
@@ -1207,14 +1210,22 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
     }
     no_gate = sorted(m for m in models if "prior_check" not in out_models[m])
+    no_number = [m for m in no_gate if (Path(models[m]["export"]) / PRIOR_CHECK).is_file()]
+    no_gate = [m for m in no_gate if m not in no_number]
     # Listed only for the models whose export has no prior_check.json (0.12.1);
     # with none at all, the wording committed grades already carry.
+    no_share = []
     if len(no_gate) == len(models):
-        not_assessed["priors_imply_absurd_media_share"] = f"{PRIOR_CHECK} is not committed for any fit"
+        no_share.append(f"{PRIOR_CHECK} is not committed for any fit")
     elif no_gate:
-        not_assessed["priors_imply_absurd_media_share"] = (
+        no_share.append(
             f"no {PRIOR_CHECK} beside the export for {', '.join(no_gate)} (the hb and PyMC-Marketing "
             "exporters write it from 0.12.1; re-export to add it)")
+    if no_number:
+        no_share.append(f"{PRIOR_CHECK} beside the export for {', '.join(no_number)} gives no number for media's "
+                        "share (re-export with --config to add it)")
+    if no_share:
+        not_assessed["priors_imply_absurd_media_share"] = "; ".join(no_share)
     not_assessed |= {
         "converged_but_wrong": (
             "no registry record usable as a reference (go-darks measure the experiment, not switch-off "

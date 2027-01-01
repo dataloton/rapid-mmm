@@ -831,17 +831,53 @@ and read `prior_check.json` for each channel's implied ROI. For example:
 "prior_gate": true
 ```
 
-From 0.12.1 every hb and PyMC-Marketing export writes `prior_check.json`
-beside `model_info.json`, gate or not: the same calculation, on the data
-and priors only (no posterior, no refit). Grading reads it to run the
-`priors-imply-absurd-media-share` check, which caps every channel at D
-when it fires. An hb model the check doesn't cover writes none, and nor
-does a PyMC-Marketing model that isn't geo-pooled geometric/logistic or
-whose export isn't given `--config`; grading then lists the check as not
-assessed. From 0.12.2 an export removes an older file it doesn't replace,
-except that a PyMC-Marketing re-export without `--config` keeps the one
-its own fit wrote. Meridian's exporter writes none: its prior draws need a Meridian
-run, which needs AVX2 (off this laptop).
+From 0.12.1 hb and PyMC-Marketing exports write `prior_check.json` beside
+`model_info.json`, gate or not, with no posterior and no refit. Grading
+reads it to run the `priors-imply-absurd-media-share` check, which caps
+every channel at D when it fires. Media's share is worked out in one of two
+ways:
+
+- **From the config,** its data and priors, for hb's half-saturation logistic
+  model and for PyMC-Marketing models that pool regions (`geo_pooling`) with
+  geometric adstock and logistic saturation. This is the gate's own
+  calculation. From 0.12.4 a saved model exported again is checked on the data
+  it was fitted on, which PyMC-Marketing keeps with it, and only when the config
+  still gives the model's own outcome, region column, channels, curves and
+  priors. A config changed since the fit describes another model, so the file
+  that the fit wrote is kept, or else the second way is used. The command says
+  that the config isn't the model's.
+- **From the prior draws in the export** (`prior_roi` in `model_info.json`),
+  for any other PyMC-Marketing model, such as one on national data. Draw by
+  draw, each channel's return times its spend is added up and divided by the
+  total outcome, over the whole period the model was fitted on. The file says
+  so under `method`. This is new in 0.12.4: export a saved model again to add
+  the check.
+
+Some exports still write no file: hb's other models, a pooled
+geometric/logistic model from `rapid-mmm-fit-pymc` exported without `--config`,
+and any other PyMC-Marketing model with no usable prior draws or with a log
+link (its channels' returns don't add up to what media brings). The command says
+why, and grading lists the check as not assessed. From 0.12.2 an export removes
+an older file it doesn't replace, except that a PyMC-Marketing re-export without
+`--config` keeps the one its own fit wrote. From 0.12.4 so does one with a config
+that isn't the model's, and a file written by an export with `--config` is kept in
+the same way. A file without a number for media's share isn't kept, and grading
+lists the check as not assessed: a fit before 0.12.4 on data with an empty cell or
+a missing row could write one.
+Meridian's exporter writes none: its prior draws need a Meridian run, which
+needs AVX2 (off this laptop).
+
+PyMC-Marketing's default priors usually fail the check, on national data and
+by region: on business F's national totals they put media at 145% to 690% of
+revenue. To start from each channel's return instead, data by region can use
+`"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`. A business
+that spends more than about 8% of its revenue on media may fail with these too.
+
+Use `"effect_prior": "roi"` only for an outcome in money. It starts every
+channel at a return of about 1.2 per 1 spent, and 1.2 orders per $1 is far too
+many: on business F's revenue turned into one order per $60, it puts media at
+273% to 1,537% of the orders. The defaults fail for a count as they do for
+money, so there is no setting to recommend yet for a model of orders.
 
 From 0.12.2 the same file also holds `prior_predictive_trial`, a check I'm
 still working on: 1,000 sales histories simulated from the priors, against

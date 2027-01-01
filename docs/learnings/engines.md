@@ -487,6 +487,32 @@ model raised before this was caught by its test). Grading adds the
 per-model `prior_check` and the not-assessed line only where they apply,
 so grades with no such file stay byte-identical.
 
+*2026-12-30, v0.12.4:* the numpy check knows one PyMC-Marketing model:
+regions pooled, geometric adstock, logistic saturation. Every other one was
+skipped, and its channels' grades didn't say so (issue 171). Those models are
+now read from the export's own prior draws (`prior_roi`, there since 0.10.0):
+return times spend, added up over the channels draw by draw, over the outcome.
+Business F's config gives its priors, so both ways can be compared: 3.9% to
+25.0% from the config, 3.6% to 25.7% from the draws.
+
+Four things to keep. The saved model decides which way it is, since a config
+changed after the fit describes another model and could pass one that fails.
+PyMC-Marketing saves each model's curves and priors, so build the config's
+model and compare those: in a list of settings, one is easily left out. Read
+the data and the seed from the model too: two earlier years without spend, added
+to the file after the fit, would have turned a D into a pass. Read a blank in
+that data as 0, as the fit did. Left blank, media's share was NaN to NaN, and no
+comparison with NaN is true, so a grade took the check as passed. And returns
+add up to media's total only when the link is identity.
+
+What the defaults give, on models fitted with the config `init` writes:
+
+| PyMC-Marketing model | Media's prior share of revenue |
+|---|---|
+| Business E, national totals, four of its ten channels | 155%–854% (fails) |
+| Business F, national totals | 145%–690% (fails) |
+| Business F by region, not pooled | 183%–307% (fails) |
+
 ## A sensible media share doesn't make sensible sales
 
 *2026-12-23, v0.12.2.* The gate above looks at media's share of revenue

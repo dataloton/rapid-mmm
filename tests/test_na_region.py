@@ -299,14 +299,14 @@ def test_a_model_with_other_regions_is_never_exported(tmp_path):
 def test_a_reexport_of_such_a_model_is_stopped_before_anything_is_written(tmp_path, monkeypatch, module, engine):
     path, out = tmp_path / "weekly.csv", tmp_path / "out"
     weekly(path)
-    cfg = config(path, coord_to_columns={"time": "date", "geo": "geo"}, media_spend_to_channel=SPEND)
+    meridians = {"coord_to_columns": {"time": "date", "geo": "geo"}, "media_spend_to_channel": SPEND}
+    cfg = config(path, **(meridians if engine == "meridian" else {}))
     (tmp_path / "fit.json").write_text(json.dumps(cfg), encoding="utf-8")
     model = types.SimpleNamespace(input_data=types.SimpleNamespace(geo=pd.Series(REGIONS[1:])))
     monkeypatch.setattr(module, "load_model", lambda p: model)
     monkeypatch.setattr(module, "_export", lambda *a, **k: pytest.fail("exported"))
     if engine == "pymc":
         monkeypatch.setattr(px, "fitted_regions", lambda m, dim=None: REGIONS[1:])
-        monkeypatch.setattr(px, "prior_check_report", lambda c: None)
     with pytest.raises(UserValueError, match="the data has NA and the model doesn't"):
         module.main_export(["--model", str(tmp_path / "m"), "--config", str(tmp_path / "fit.json"),
                             "--out", str(out)])

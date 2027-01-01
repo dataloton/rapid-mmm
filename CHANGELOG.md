@@ -459,6 +459,42 @@ have the details. All data in the repo is synthetic.
   - The page's data doesn't hold these details either. They stay in the answers of
     `get_model_health` and `compare_models`. Build a page made with 0.12.0 to
     0.12.3 again before you send it to a client.
+- **Some PyMC-Marketing grades will drop, because a check that was skipped now
+  runs** ([issue 171](https://github.com/dataloton/rapid-mmm/issues/171)).
+  A model's starting assumptions give media a share of the outcome before the
+  model has seen any data. When the 90% range of that share isn't inside 1% to
+  30%, every channel gets D at most. From 0.12.1 to 0.12.3 this ran only on
+  models that pool regions, with geometric adstock and logistic saturation. For
+  the others, such as every model on national data, the channel's grade didn't
+  say that it hadn't run.
+
+  National PyMC-Marketing fits with the default settings will often go from C
+  to D, and their buying limit from 5% to 0%. On business F's national totals
+  those settings start with media at 145% to 690% of revenue. Fits by region
+  that don't pool, as with the config `rapid-mmm init` writes, will often go to
+  D too. The limits haven't changed.
+
+  - **For a model you have already fitted,** export the saved model again with
+    `rapid-mmm-export-pymc`, then grade it again. That adds the check, with no
+    new fit.
+  - **For a model that fails,** fit it again with starting assumptions about
+    each channel's return. In PyMC-Marketing that is
+    `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, for data
+    by region. hb needs only `"model_spec": {"effect_prior": "roi"}`, and
+    Meridian starts from returns by default. A business that spends more than
+    about 8% of its revenue on media may still fail. These settings are for an
+    outcome in money. I have none to recommend yet for a model of orders or
+    sign-ups.
+  - **For a model that pools regions, fitted on a file with an empty cell or
+    with weeks missing for one region,** complete the file and fit it again.
+    PyMC-Marketing had read the gap as zero, and the check gave no number,
+    which counted as passed. Grading now lists such a check as not assessed.
+  - **A saved model exported again with `--config` is checked as it was
+    fitted.** A config or a data file changed since the fit could make a model
+    pass that fails. The check now reads the data saved with the model. When the
+    config no longer describes the model, the fit's own file is kept, or the
+    model's own draws are read, and the command says so. A later export
+    without `--config` then keeps the check. It used to remove it.
 
 ### Added
 

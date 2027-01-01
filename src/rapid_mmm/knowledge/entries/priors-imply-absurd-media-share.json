@@ -1,6 +1,6 @@
 {
   "id": "priors-imply-absurd-media-share",
-  "title": "Effect priors that imply media is most of revenue",
+  "title": "Effect priors that allow media an implausible share of the outcome",
   "status": "observed",
   "status_note": "The old priors fail the gate on business D and those fits traded media against the baseline. The ROI-scaled prior passes the gate, but no fit has yet shown it improves recovery.",
   "engines": [
@@ -28,7 +28,7 @@
       "kind": "config",
       "built": true,
       "shown_to_work": false,
-      "where": "model_spec.effect_prior: roi (PyMC-Marketing: with geo_pooling and a geo_column)"
+      "where": "model_spec.effect_prior: roi, for an outcome in money (PyMC-Marketing: with model_spec.geo_pooling). rapid-mmm init writes it from 0.12.4"
     },
     {
       "rank": 2,

@@ -29,7 +29,7 @@ from .compare import (agreement_clause, basis_text, compare_models, data_files, 
                       preprocessed)
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck, read_other_data
-from .grades import REASON_WORDS, action_text, also_limited_by, one_engine_note
+from .grades import NO_STEP, REASON_WORDS, action_text, also_limited_by, for_client, one_engine_note
 from .health_rules import RHAT_PASS, RHAT_REVIEW, docs_url, rhat_text
 from .i18n import capped, formats, marks, seq, sentence, t
 from .known_text import known
@@ -273,6 +273,7 @@ def say(text: str, labels: dict) -> str:
     channels by their labels, and in another language the sentence itself
     when the catalogue has it (``known_text``). One it doesn't have (an
     engine's own prose) stays in English and says so."""
+    text = for_client(text)
     shown = minus_signs(relabel(text, labels))
     if i18n.active() == i18n.DEFAULT or not text:
         return shown
@@ -403,7 +404,9 @@ def _model_numbers(r: MMMResults, health: dict | None, channel_limits: dict | No
                              for obj in objectives}}
               if has_grades(channel_limits) else {})
     return {
-        "summary": r.summary(),
+        # Without the model's notes: the page shows none, they hold its settings,
+        # and anyone can open the page's data (issue 175).
+        "summary": {k: v for k, v in r.summary().items() if k != "notes"},
         "roi": {n: r.channel_roi(n) for n in r.list_channels()},
         "contribution": r.channel_contribution(),
         # The tools' own health, unchanged; the shared standard's wording beside it.
@@ -792,7 +795,7 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
                              for s in found), sep=formats()["clause_break"])
             main = reasons(sorted({s for v in (g.get("set_by") or {}).values() for s in v}))
             also = reasons(also_limited_by(g))
-            out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_,
+            out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_ and for_client(raise_),
                       "roi_text": t("dash.grade", grade=g.get("roi_grade")),
                       "curve_text": t("dash.grade", grade=g.get("curve_grade")),
                       "raise_text": raise_text(g["raise_grade"], labels) if raise_ else None,
@@ -816,9 +819,12 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
 
 def raise_text(r: dict, labels: dict) -> str:
     """"to raise it: …", grades' steps relabelled (channel names as the page
-    shows them), with no closing full stop: the page adds its own."""
-    text = say(action_text(r), labels).rstrip(formats()["stop"])
-    return t("dash.raise", action=text[:1].lower() + text[1:])
+    shows them), with no closing full stop: the page adds its own. "no step
+    raises it yet: …" when that is what they say (issue 175)."""
+    said = action_text(r)
+    none = said.startswith(NO_STEP)
+    text = say(said.removeprefix(NO_STEP).strip(), labels).rstrip(formats()["stop"])
+    return t("dash.raise_none" if none else "dash.raise", action=text[:1].lower() + text[1:])
 
 
 def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, channel: str) -> dict:

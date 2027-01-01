@@ -562,6 +562,16 @@ across geos, and spend and outcome are scaled by each geo's own maximum
 over the weeks the fit sees (training weeks only with a holdout). Business
 C's configs use it ([experiments](experiments.md#pymc-marketing-geo-pooling-config-change)).
 
+`"effect_prior": "roi"` beside it starts each channel at a return of about 1.2 per
+1 spent, Meridian's default. The example config has both, and `rapid-mmm init`
+writes both for an outcome in money, because PyMC-Marketing's own defaults fail the
+[check on starting assumptions](#priors-and-the-prior-check).
+
+On national data, leave `geo_column` out and set `geo_pooling` all the same. The
+fit then puts every row in one region, in memory. The file doesn't change, and the
+model stays national in its export, on the dashboard and in the report. Before
+0.12.4 this stopped with an error.
+
 **Holdout.** Use the same `holdout` block as the Meridian config, so that
 `compare_models` can put the two models' holdout fit side by side. A
 time-series model can only predict weeks after the ones it learned from, so
@@ -800,7 +810,7 @@ y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
   "attributes_csv": "creatives.csv"
 },
 "interactions": [["tv", "search"]],
-"model_spec": { "l_max": 4, "saturation": "logistic", "yearly_seasonality": 2 }
+"model_spec": { "l_max": 4, "saturation": "logistic", "yearly_seasonality": 2, "effect_prior": "roi" }
 ```
 
 `creatives.csv` has a `creative` column and one column per attribute. Paths
@@ -816,7 +826,7 @@ inside `model_spec`:
 |---|---|---|
 | `model_spec.saturation` | `"logistic"` or `"hill"` | `"logistic"` |
 | `model_spec.saturation_prior` | `"half_saturation"` (logistic only) or `"lam"` | `"half_saturation"` for logistic, `"lam"` for Hill |
-| `model_spec.effect_prior` | `"default"` (`effect_at_ref ~ HalfNormal(0.25)`) or `"roi"` (each channel's effect scaled so its ROI prior is LogNormal(0.2, 0.9), Meridian's default); `"roi"` needs the half-saturation logistic model | `"default"` |
+| `model_spec.effect_prior` | `"default"` (`effect_at_ref ~ HalfNormal(0.25)`) or `"roi"` (each channel's effect scaled so its ROI prior is LogNormal(0.2, 0.9), Meridian's default); `"roi"` needs the half-saturation logistic model | `"default"`. `rapid-mmm init` writes `"roi"` for an outcome in money |
 | `prior_gate` (top level, not in `model_spec`) | `true` or `false` | `false` |
 
 With `"prior_gate": true`, the fit first draws from the priors. It stops
@@ -824,9 +834,9 @@ if media's share of revenue under them has a 90% interval outside 1% to
 30%; that limit was fixed before any fit and isn't adjusted. The check
 covers the half-saturation logistic model only. For spend split by creative
 it draws each creative's weight as well, so all of a channel's spend counts.
-When the gate fails,
-change the priors (for example `"model_spec": {"effect_prior": "roi"}`)
-and read `prior_check.json` for each channel's implied ROI. For example:
+When the gate fails, change the priors (for an outcome in money, for example
+`"model_spec": {"effect_prior": "roi"}`) and read `prior_check.json` for each
+channel's implied ROI. For example:
 
 ```json
 "model_spec": { "saturation": "logistic", "saturation_prior": "half_saturation", "effect_prior": "roi" },
@@ -840,8 +850,8 @@ every channel at D when it fires. Media's share is worked out in one of two
 ways:
 
 - **From the config,** its data and priors, for hb's half-saturation logistic
-  model and for PyMC-Marketing models that pool regions (`geo_pooling`) with
-  geometric adstock and logistic saturation. This is the gate's own
+  model and for PyMC-Marketing models with `geo_pooling`, on national data too,
+  and geometric adstock and logistic saturation. This is the gate's own
   calculation. From 0.12.4 a saved model exported again is checked on the data
   it was fitted on, which PyMC-Marketing keeps with it, and only when the config
   still gives the model's own outcome, region column, channels, curves and
@@ -849,7 +859,7 @@ ways:
   that the fit wrote is kept, or else the second way is used. The command says
   that the config isn't the model's.
 - **From the prior draws in the export** (`prior_roi` in `model_info.json`),
-  for any other PyMC-Marketing model, such as one on national data. Draw by
+  for any other PyMC-Marketing model, such as one without `geo_pooling`. Draw by
   draw, each channel's return times its spend is added up and divided by the
   total outcome, over the whole period the model was fitted on. The file says
   so under `method`. This is new in 0.12.4: export a saved model again to add
@@ -871,13 +881,35 @@ needs AVX2 (off this laptop).
 
 PyMC-Marketing's default priors usually fail the check, on national data and
 by region: on business F's national totals they put media at 145% to 690% of
-revenue. To start from each channel's return instead, data by region can use
-`"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`. A business
-that spends more than about 8% of its revenue on media may fail with these too.
+revenue. To start from each channel's return instead, use
+`"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, by region and
+on national data. `rapid-mmm init` writes it for an outcome in money. The media
+budget decides too: on those totals, both engines pass when media is about 2% to
+7.5% of revenue with four channels, and about 3% to 6.5% with two. With one
+channel, hardly any budget passes with both. On business E's totals, with ten
+channels, it's about 1.5% to 9%.
+
+From 0.12.4, the file of a model that fails the check also holds
+`with_effect_prior_roi`: what the same check gives with the settings that `init`
+writes, on the same data. The model keeps its own `adstock_prior` there. Widths that
+its config sets for the other starting assumptions, such as hb's `geo_pooling_sd`,
+go back to their defaults. The block says whether the settings pass, whether the
+model already has them (`in_use`), and whether it sets widths that the settings
+leave alone (`own_spreads`). It's there for the models those settings are made for:
+hb's half-saturation logistic one, and PyMC-Marketing's with geometric adstock and
+logistic saturation. For a model of money that failed without the settings, the
+grade's next step then names them. When they don't pass either, or when the model
+explains a count, no step raises the grade yet, and the next step says "None yet."
+and why. With `own_spreads`, these settings alone don't show what would pass, so the
+next step asks for a review of the setup. It does the same when that second
+calculation couldn't finish, and `passed` is then `null`. An export from before
+0.12.4 doesn't hold this block, nor does a PyMC-Marketing one made without
+`--config`. Export the saved model again to add it, for PyMC-Marketing with
+`--config`.
 
 Use `"effect_prior": "roi"` only for an outcome in money. It starts every
-channel at a return of about 1.2 per 1 spent, and 1.2 orders per $1 is far too
-many: on business F's revenue turned into one order per $60, it puts media at
+channel at a return of about 1.2 per 1 spent, and 1.2 orders per \$1 is far too
+many: on business F's revenue turned into one order per \$60, it puts media at
 273% to 1,537% of the orders. The defaults fail for a count as they do for
 money, so there is no setting to recommend yet for a model of orders.
 

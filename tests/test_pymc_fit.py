@@ -9,6 +9,7 @@ model; the point is that every piece runs and agrees.
     pytest -m pymc
 """
 
+import json
 
 import pytest
 
@@ -251,7 +252,7 @@ def test_geo_pooling_scales_each_geo_by_its_training_maximum(tmp_path):
 
     start = write_weekly_csv(tmp_path / "weekly.csv")
     config = config_for(tmp_path / "weekly.csv", start)
-    config["model_spec"]["geo_pooling"] = {"sd": 0.2}
+    config["model_spec"] |= {"geo_pooling": {"sd": 0.2}, "intercept_prior": {"mu": 0.5, "sigma": 0.5}}
     df, channels = px._read_frame(config)
     hold = config["holdout"]["dates"][0][0]
     train = df[df["week"] < pd.Timestamp(hold)]
@@ -263,7 +264,86 @@ def test_geo_pooling_scales_each_geo_by_its_training_maximum(tmp_path):
     assert got.to_dict() == pytest.approx(want.to_dict())
     dims = m.model.named_vars_to_dims
     assert dims["saturation_lam"] == ("channel",) and dims["adstock_alpha"] == ("channel",)
-    assert dims["saturation_beta"] == ("region", "channel")
+    assert dims["saturation_beta"] == ("region", "channel") and dims["intercept_contribution"] == ("region",)
     assert "saturation_beta_raw_sigma" in m.model.named_vars
-    with pytest.raises(ValueError, match="geo_column"):
-        px._build({**config, "geo_column": None}, channels)
+
+
+def _read(path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def national(tmp_path_factory):
+    """rapid-mmm-fit-pymc on one series, with what init writes (issue 175): the
+    pooling needs a region, and the data have none. With a test of each kind.
+    Returns the folder of the fit's files."""
+    import pandas as pd
+
+    from rapid_mmm.priors import RECOMMENDED
+    tmp = tmp_path_factory.mktemp("national")
+    config = config_for(tmp / "weekly.csv", write_weekly_csv(tmp / "regions.csv"))
+    del config["geo_column"], config["calibration"][0]["geo"]
+    rows = pd.read_csv(tmp / "regions.csv").groupby("week", as_index=False).agg(
+        {"price_index": "mean", "revenue": "sum", **{f"{c}_spend": "sum" for c in CHANNELS}})
+    rows.to_csv(tmp / "weekly.csv", index=False)
+    config["model_spec"] |= RECOMMENDED["pymc"] | {"intercept_prior": {"mu": 0.5, "sigma": 0.5}}
+    config["roas_calibration"] = [{"channel": "social", "roas": 1.5, "sigma": 0.4, "experiment": "t2", "revision": 1}]
+    config["experiment_calibration"] = [
+        {"channel": "tv", "start_date": "2025-04-07", "weeks": 4, "measured_weeks": 6, "experiment": "t3",
+         "delta_x": {"east": -3000, "west": -2000}, "lift": -20000, "sigma": 5000}]
+    (tmp / "fit.json").write_text(json.dumps(config), encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("MMM_RUNS", "off")
+        px.main_fit(["--config", str(tmp / "fit.json"), "--out", str(tmp / "pymc"), "--currency", "USD", "--draws", "40"])
+    return tmp
+
+
+def test_a_national_model_that_pools_stays_national(national):
+    """Nothing but the saved model knows of the region its fit added."""
+    out = national / "pymc"
+    assert px.load_model(out / "pymc_model.nc").dims == (px.ONE_REGION,)
+    assert [p.name for p in out.rglob("*") if p.is_file() and px.ONE_REGION.encode() in p.read_bytes()] == ["pymc_model.nc"]
+    info = _read(out / "model_info.json")
+    assert "regions" not in info and "geo_pooling" not in info["notes"]
+    assert info["notes"]["plan_options"] == {"adstock": "geometric", "saturation": "logistic", "geo_pooling": True,
+                                             "effect_prior": "roi"}
+    assert {k: set(v) for k, v in info["health"]["fit"].items()} == {"national": {"all", "train", "test"}}
+    assert set(info["carryover"]) == set(CHANNELS) and all("varies_by" not in c for c in info["carryover"].values())
+
+
+def test_a_national_model_that_pools_takes_every_kind_of_test(national):
+    """A test in the model names the regions it ran in: their changes add up."""
+    import pymc as pm
+
+    cal = _read(national / "pymc" / "model_info.json")["calibration"]
+    assert "geo" not in cal["channels"]["search"][0] and "geo" not in cal["roas"]["channels"]["social"][0]
+    (row,) = cal["experiments"]
+    assert row["delta_x"] == {"east": -3000, "west": -2000}
+    mmm = px.load_model(national / "pymc" / "pymc_model.nc")
+    assert {"lift_measurements", "experiment_0"} <= set(mmm.idata["observed_data"].to_dataset())
+    assert any(name.startswith("cpt_calibration") for name in mmm.model.named_vars)
+    # What the fit expects of it: 5,000 less a week, however it is split.
+    names = px.add_experiment_likelihoods(mmm, [row, {**row, "delta_x": {"both": -5000}}], observe=False, prefix="again")
+    with mmm.model:
+        got = pm.compute_deterministics(mmm.idata["posterior"].to_dataset(), var_names=names, merge_dataset=False,
+                                        progressbar=False)
+    split, whole = (got[n].values for n in names)
+    assert split == pytest.approx(whole) and (split < 0).all()
+
+
+def test_a_national_model_that_pools_is_checked_on_its_config(national, monkeypatch, capsys):
+    """The fit's own file, one exported again with the config and one without."""
+    monkeypatch.setenv("MMM_RUNS", "off")
+    out, model = national / "pymc", str(national / "pymc" / "pymc_model.nc")
+    first = _read(out / "prior_check.json")
+    assert "method" not in first and first["prior_predictive_trial"]["regions"] == 1
+    assert first["prior_predictive_trial"]["result"] in ("pass", "fail")
+    # The model started from what the check read in the config: its own prior draws say the same.
+    drawn = px.check_from_export(out)["gate"]["media_share"]["median"]
+    assert drawn == pytest.approx(first["gate"]["media_share"]["median"], rel=0.25)
+    for more in (["--config", str(national / "fit.json")], []):
+        px.main_export(["--model", model, "--out", str(out), "--currency", "USD", "--draws", "40", *more])
+        said = capsys.readouterr().out
+        assert "doesn't describe the saved model" not in said and "weren't checked" not in said
+        again = _read(out / "prior_check.json")
+        assert again["gate"] == first["gate"] and px.ONE_REGION not in (out / "model_info.json").read_text(encoding="utf-8")

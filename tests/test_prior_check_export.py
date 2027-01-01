@@ -300,6 +300,13 @@ def test_a_reexport_checks_the_model_from_its_own_draws(tmp_path, monkeypatch, c
     else:
         assert got["method"] == "prior draws" and got["gate"]["passed"] is False
         assert got["gate"]["media_share"]["ci"] == pytest.approx([0.45, 0.45])
+        # Whether the settings that init writes would pass takes the data, which only a config describes.
+        with_them = got.get("with_effect_prior_roi") or {}
+        assert (with_them.get("in_use"), with_them.get("passed")) == ((False, True) if with_config else (None, None))
+        assert got.get("fit_identity") == (FIT if with_config and older else None)     # none beside the saved model: none to give
+    if with_config and older:                           # kept, or the next export without --config would lose the answer
+        _reexport(px, monkeypatch, tmp_path, export)
+        assert _written(export) == got and "Kept prior_check.json" in capsys.readouterr().out
 
 
 def test_a_reexport_without_draws_says_that_the_older_file_goes(tmp_path, monkeypatch, capsys):
@@ -329,7 +336,8 @@ def test_a_fits_own_file_without_a_number_isnt_kept(tmp_path, monkeypatch, capsy
     assert "pass --config to write it. The one in this folder is removed: media's share in it isn't a number." in said
 
 
-FITTED = {**OTHER_MODELS, "business F's": F_CONFIG, "adstock after saturation": _f_with(adstock_first=False)}
+FITTED = {**OTHER_MODELS, "business F's": F_CONFIG, "adstock after saturation": _f_with(adstock_first=False),
+          "national, pooled": NO_REGIONS}
 
 
 @pytest.mark.parametrize("model", FITTED)
@@ -429,7 +437,8 @@ def test_the_stand_in_reads_as_the_librarys_own_model(tmp_path, monkeypatch, mod
     from rapid_mmm import pymc_export as px
     config, stand_in = FITTED[model], saved_pymc(FITTED[model])
     frame = _own_rows(px, monkeypatch, config, None if "geo_column" in config else _national(tmp_path))
-    built = px._build(config, stand_in.channel_columns, frame)
+    own, frame = px.one_region(config, frame)
+    built = px._build(own, stand_in.channel_columns, frame)
     built.build_model(frame.drop(columns=["revenue"]), frame["revenue"])
     assert type(built.adstock).__name__ == type(stand_in.adstock).__name__
     assert type(built.saturation).__name__ == type(stand_in.saturation).__name__
@@ -512,8 +521,11 @@ def test_a_hole_in_the_fits_data_is_checked_as_it_was_fitted(tmp_path, monkeypat
     config, export = _f_with("effect_prior"), _export_with(tmp_path / "pymc", None)
     _reexport(px, monkeypatch, tmp_path, export, *_given(tmp_path, config), fitted=config, hole=hole)
     zero = _with_a_hole(px._read_frame({**config, "csv_path": str(F / "weekly.csv")})[0], hole, 0.0)
-    fitted = px.pymc_prior_check_for(zero, config, list(COLUMNS.values()))
+    fitted, settings = (px.pymc_prior_check_for(zero, c, list(COLUMNS.values())) for c in (config, F_CONFIG))
     assert _ci(export / "prior_check.json") == pytest.approx(fitted["gate"]["media_share"]["ci"])
+    with_them = _written(export)["with_effect_prior_roi"]
+    assert with_them["media_share"]["ci"] == pytest.approx(settings["gate"]["media_share"]["ci"])
+    assert (with_them["in_use"], with_them["passed"]) == (False, True)
     assert grading.prior_check(export)["fired"] is True
 
 
@@ -571,7 +583,7 @@ def test_a_config_changed_since_the_fit_doesnt_decide_the_check(tmp_path, monkey
     export = _export_with(tmp_path / "pymc", None)
     trials = _reexport(px, monkeypatch, tmp_path, export, *_given(tmp_path, given, data), fitted=FITTED[fitted])
     got = _written(export)
-    assert got["method"] == "prior draws" and got["gate"]["passed"] is False
+    assert got["method"] == "prior draws" and got["gate"]["passed"] is False and "with_effect_prior_roi" not in got
     said = capsys.readouterr().out
     assert said.count(ANOTHER) == 1 and "not written" not in said
     assert trials == []                             # the trial simulates from the config's priors
@@ -659,6 +671,206 @@ def test_a_pymc_export_of_a_saved_fit_writes_the_prior_check(tmp_path, monkeypat
     assert 0.01 <= lo < hi <= 0.30
 
 
+def _with_inits_config(out, monkeypatch, engine, weekly, date, geo, outcome, channels):
+    """checked(without="", seed=0, **more): prior_check.json as the exporter
+    writes it under the config that init writes for these rows, less one
+    setting or with more of them."""
+    from rapid_mmm import hb_export as hb
+    from rapid_mmm import pymc_export as px
+    from rapid_mmm.cli import init
+    monkeypatch.setattr(px, "require_extra", lambda *a: None)          # the calculation needs numpy alone
+    weekly.to_csv(out / "weekly.csv", index=False)
+    init.create(out / "weekly.csv", {"date": date, "outcome": outcome, "geo": geo, "channels": channels}, out / "models")
+    configs = out / "models" / "configs"
+    config = json.loads((configs / f"{engine}.json").read_text(encoding="utf-8"))
+
+    def checked(without: str = "", seed: int = 0, **more) -> dict:
+        given = {**config, "model_spec": {k: v for k, v in config["model_spec"].items() if k != without} | more,
+                 "sampling": {"seed": seed}}
+        if engine == "pymc":
+            px.write_prior_check(given, out)
+        else:
+            spec = hb.parse_hb_config(given, configs)
+            hb.write_prior_check(hb.prepare(spec, hb.read_panel(spec)), spec, out)
+        return _written(out)
+    return checked
+
+
+def _with_them(checked: dict, in_use: bool, own_spreads: bool = False) -> dict:
+    """What a check that fails says of the recommended settings: ``checked`` is the one with them."""
+    return {"in_use": in_use, "own_spreads": own_spreads, **{k: checked["gate"][k] for k in ("media_share", "passed")}}
+
+
+CHANNELS_F = ["tv_spend", "olv_spend", "search_spend", "social_spend"]
+
+
+def _business_f():
+    import pandas as pd
+    return pd.read_csv(F / "weekly.csv")[["date", "geo", "revenue", *CHANNELS_F]]
+
+
+@pytest.mark.parametrize("by_region", [True, False], ids=["by region", "national"])
+@pytest.mark.parametrize("business,passes", [("business_e", True), ("business_f", True), ("business_c", False)])
+@pytest.mark.parametrize("engine", ["hb", "pymc"])
+def test_inits_configs_pass_the_check_on_starting_assumptions(tmp_path, monkeypatch, engine, business, passes, by_region):
+    """A new user's config, not a sample's own (issue 175). Business C spends
+    11% of its revenue on media, and is over the limit with the settings too.
+    A check that fails says what they give, which a grade's next step reads."""
+    import pandas as pd
+    folder = ROOT / "data" / business
+    own = json.loads(next(iter(sorted((folder / "configs").glob("hb*.json")))).read_text(encoding="utf-8"))
+    date, geo, outcome, channels = own["date_column"], own["geo_column"], own["target_column"], list(own["channel_columns"])
+    weekly = pd.read_csv(folder / "weekly.csv")[[date, geo, outcome, *channels]]
+    if not by_region:
+        weekly = weekly.drop(columns=geo).groupby(date, as_index=False).sum()
+    checked = _with_inits_config(tmp_path, monkeypatch, engine, weekly, date, geo if by_region else None, outcome, channels)
+    settings = checked()
+    assert settings["gate"]["passed"] is passes
+    assert settings.get("with_effect_prior_roi") == (None if passes else _with_them(settings, in_use=True))
+    own = checked(without="effect_prior")                              # the engine's: every channel would get D
+    assert own["gate"]["passed"] is False and own["with_effect_prior_roi"] == _with_them(settings, in_use=False)
+
+
+def _named(step: str) -> dict:
+    """The settings that a grade's next step says to set, with their values."""
+    said = dict(re.findall(r'"(\w+)" to "?([\w.]*\w)', step))
+    return {"effect_prior": said.pop("effect_prior"), **{"geo_pooling": {name: float(v)} for name, v in said.items()}}
+
+
+@pytest.mark.parametrize("engine,own,step", [
+    ("hb", {}, "FIX_START"), ("hb", {"geo_pooling_sd": 0.6}, None),
+    ("hb", {"roi_prior_sigma": 1.8, "half_saturation_sdlog": 1.4}, None),
+    ("pymc", {}, "FIX_START_PYMC"), ("pymc", {"geo_pooling": {"sd": 0.6}}, "FIX_START_PYMC"),
+    ("pymc", {"geo_pooling": {"sd": 0.2}, "roi_prior_sigma": 1.8}, None),
+    ("pymc", {"geo_pooling": {"sd": 0.2}, "lam_prior": [8.0, 1.0]}, None)])
+def test_a_named_step_is_enough_to_pass_the_check(tmp_path, monkeypatch, engine, own, step):
+    """Business F by region fails without the settings and passes with them.
+    For a model with spreads of its own they aren't enough: whoever set them
+    would get the same D, and "The model already has the recommended starting
+    assumptions" would be false."""
+    from rapid_mmm import grades, grading
+    checked = _with_inits_config(tmp_path, monkeypatch, engine, _business_f(), "date", "geo", "revenue", CHANNELS_F)
+    settings = checked()
+    assert settings["gate"]["passed"] is True
+    before = checked("effect_prior", **own)
+    assert before["gate"]["passed"] is False
+    assert before["with_effect_prior_roi"] == _with_them(settings, in_use=False, own_spreads=step is None)
+    model = types.SimpleNamespace(outcome="revenue", outcome_column="revenue", outcome_from="config", money_outcome=True,
+                                  engine={"hb": "rapid-mmm hb (PyMC 6.4.0)", "pymc": "PyMC-Marketing 1.5.0"}[engine])
+    plan = {"effect_prior": "default"} | ({"adstock": "geometric", "saturation": "logistic"} if engine == "pymc" else {})
+    assert grading.start_fix(model, {"notes": {"plan_options": plan}}, tmp_path) == (step and getattr(grades, step))
+    after = checked(**own | _named({"hb": grades.FIX_START, "pymc": grades.FIX_START_PYMC}[engine]))
+    assert after["gate"]["passed"] is (step is not None)
+    if step is None:
+        assert after["with_effect_prior_roi"] == _with_them(settings, in_use=False, own_spreads=True)
+
+
+@pytest.mark.parametrize("engine", ["hb", "pymc"])
+def test_the_second_result_changes_the_settings_and_nothing_else(tmp_path, monkeypatch, engine):
+    """What someone gets who follows the step: their own seed and carryover stay."""
+    checked = _with_inits_config(tmp_path, monkeypatch, engine, _business_f(), "date", "geo", "revenue", CHANNELS_F)
+    plain, own = checked(), {"adstock_prior": {"tv": [6.0, 2.0]}, "seed": 3}
+    settings, got = checked(**own), checked("effect_prior", **own)
+    assert settings["gate"]["media_share"] != plain["gate"]["media_share"] != checked(seed=3)["gate"]["media_share"]
+    assert got["gate"]["passed"] is False and got["with_effect_prior_roi"] == _with_them(settings, in_use=False)
+
+
+def test_the_second_result_of_a_model_with_creatives(tmp_path):
+    """Business B as its config has it, with creatives, a synergy, held-out weeks and seed 1."""
+    from rapid_mmm import hb_export as hb
+    config = json.loads((HB / "hb_config.json").read_text(encoding="utf-8"))
+
+    def checked(**more) -> dict:
+        spec = hb.parse_hb_config({**config, "model_spec": {**config["model_spec"], **more}}, HB)
+        hb.write_prior_check(hb.prepare(spec, hb.read_panel(spec)), spec, tmp_path)
+        return _written(tmp_path)
+    settings = checked(effect_prior="roi")
+    assert checked()["with_effect_prior_roi"] == _with_them(settings, in_use=False)
+    assert settings["with_effect_prior_roi"] == _with_them(settings, in_use=True)
+
+
+@pytest.mark.parametrize("seed", [None, [5, 6]], ids=["none", "one per chain"])
+def test_a_fit_without_one_seed_is_checked_with_seed_0(tmp_path, monkeypatch, seed):
+    """PyMC takes both. The check stopped on them after the sampling, before the model was saved."""
+    from rapid_mmm import pymc_export as px
+    monkeypatch.setattr(px, "require_extra", lambda *a: None)
+    config = {**F_CONFIG, "csv_path": str(F / "weekly.csv")}
+    got, zero = (px.prior_check_report({**config, "sampling": {"seed": s}}) for s in (seed, 0))
+    assert got == zero
+
+
+def test_a_second_calculation_that_stops_leaves_its_answer_open(tmp_path, monkeypatch, capsys):
+    """The fit's draws may not be saved yet, so it can't stop the fit. A grade then names no settings."""
+    from rapid_mmm import pymc_export as px
+    export = _export_with(tmp_path, {"tv": [9.0] * 40, "search": [9.0] * 40})
+
+    def stops(*a):
+        raise MemoryError("no room")
+    monkeypatch.setattr(px, "prior_check_report", stops)
+    px.write_prior_check(OTHER_MODELS["national"], export)
+    got = _written(export)
+    assert got["gate"]["passed"] is False
+    assert got["with_effect_prior_roi"] == {"in_use": None, "own_spreads": False, "media_share": None, "passed": None}
+    assert capsys.readouterr().out == ("Note: couldn't work out whether the recommended starting assumptions would pass the "
+                                       "prior check (MemoryError: no room).\n")
+
+
+def test_a_model_with_curves_the_settings_arent_for_says_nothing_of_them(tmp_path, monkeypatch):
+    from rapid_mmm import pymc_export as px
+    monkeypatch.setattr(px, "require_extra", lambda *a: None)
+    export = _export_with(tmp_path, {"tv": [9.0] * 40, "search": [9.0] * 40})
+    config = {"csv_path": _national(tmp_path), "date_column": "date", "target_column": "revenue"}
+    for curve in ({"adstock": "weibull_cdf"}, {"saturation": "hill"}):
+        px.write_prior_check({**config, "model_spec": curve}, export)
+        assert _written(export)["gate"]["passed"] is False and "with_effect_prior_roi" not in _written(export)
+
+
+@pytest.mark.parametrize("engine", ["hb", "pymc"])
+def test_a_small_budget_fails_the_check_with_inits_configs_too(tmp_path, monkeypatch, engine):
+    """The range moves with spend over revenue, and its low end needs 1%: the
+    changelog and the guide give the budgets between which a model passes."""
+    import pandas as pd
+    channels = ["tv_spend", "search_spend"]
+    weekly = pd.read_csv(ROOT / "data" / "business_f" / "weekly.csv")[["date", "revenue", *channels]]
+    weekly = weekly.groupby("date", as_index=False).sum()
+    spent = weekly[channels].to_numpy().sum() / weekly["revenue"].sum()
+    for share, passes in ((.02, False), (.05, True), (.08, False)):
+        out = tmp_path / f"{share:.0%}"
+        out.mkdir()
+        checked = _with_inits_config(out, monkeypatch, engine, weekly.assign(revenue=weekly["revenue"] * spent / share),
+                                     "date", None, "revenue", channels)()
+        assert checked["gate"]["passed"] is passes, share
+
+
+def test_only_national_data_that_pools_gets_a_region_of_its_own():
+    """PyMC-Marketing needs one for geo_pooling (issue 175). The caller's config and rows keep none."""
+    import pandas as pd
+    from rapid_mmm import pymc_export as px
+    config, rows = {"model_spec": {"geo_pooling": {"sd": 0.2}}}, pd.DataFrame({"date": ["a", "b"], "tv": [3.0, 4.0]})
+    own, given, no_tests = px.one_region(config, rows, None)
+    assert own == {**config, "geo_column": px.ONE_REGION} and no_tests is None
+    assert set(given.pop(px.ONE_REGION)) == {px.ONE_REGION} and given.equals(rows)
+    assert "geo_column" not in config and list(rows) == ["date", "tv"]
+    for other in ({}, {"model_spec": {"effect_prior": "default"}}, {"model_spec": {"geo_pooling": None}},
+                  {**config, "geo_column": "geo"}):
+        same, given = px.one_region(other, rows)
+        assert same is other and given is rows
+
+
+def test_weeks_left_out_of_a_region_still_need_a_region_column(tmp_path, monkeypatch):
+    """On national data too the region has to be the file's own."""
+    from rapid_mmm import pymc_export as px
+    from rapid_mmm.errors import UserValueError
+    monkeypatch.setattr(px, "require_extra", lambda *a: None)
+    config = {**NO_REGIONS, "csv_path": _national(tmp_path)}
+    said = []
+    for more in ({}, {"model_spec": {"geo_pooling": {"sd": 0.2}}}):
+        with pytest.raises(UserValueError) as e:
+            px.fit({**config, "model_spec": {}, **more, "exclude_geo_weeks": [["on_toronto", "2024-07-01"]]})
+        said.append(str(e.value))
+    assert said[0] == said[1] and px.ONE_REGION not in said[0]
+
+
 # ------------------------------------------------------------------ grading
 
 def _copy_f(dst: Path) -> Path:
@@ -675,8 +887,25 @@ def _copy_f(dst: Path) -> Path:
     return out
 
 
-def _gate(ci: list[float]) -> str:
-    return json.dumps({"gate": {"media_share": {"ci": ci, "median": sum(ci) / 2}}})
+# What the file of a check that fails says of the recommended settings: whether the model has them, whether they pass,
+# and whether it has spreads of its own. STOPPED: that second calculation didn't end.
+KEPT, FAIL, PASS, STOPPED = (True, False, False), (False, False, False), (False, True, False), (None, None, False)
+OWN, OWN_FAIL = (False, True, True), (False, False, True)
+
+
+def _gate(ci: list[float], with_them: tuple[bool | None, ...] | None = None) -> str:
+    """The check's file."""
+    return json.dumps({"gate": {"media_share": {"ci": ci, "median": sum(ci) / 2}},
+                       **({"with_effect_prior_roi": dict(zip(("in_use", "passed", "own_spreads"), with_them))} if with_them else {})})
+
+
+def _fails(folder: Path, model: str, with_them: tuple[bool, ...] = PASS, **changed) -> None:
+    """The model's check fails. ``changed``: what else its export says ("plan": what it started from)."""
+    (folder / model / "prior_check.json").write_text(_gate([0.49, 1.46], with_them), encoding="utf-8")
+    path = folder / model / "model_info.json"
+    info = json.loads(path.read_text(encoding="utf-8"))
+    info["notes"]["plan_options"] = {**(info["notes"].get("plan_options") or {}), **changed.pop("plan", {})}
+    path.write_text(json.dumps({**info, **changed}), encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
@@ -694,12 +923,18 @@ def graded(tmp_path_factory):
         (d / m / "prior_check.json").write_text(_gate([float("nan")] * 2), encoding="utf-8")
     for m in ("hb_fit", "pymc_fit"):
         (passes / m / "prior_check.json").write_text(_gate([0.04, 0.19]), encoding="utf-8")
-    (fires / "hb_fit" / "prior_check.json").write_text(_gate([0.49, 1.46]), encoding="utf-8")
+    _fails(fires, "hb_fit", plan={"effect_prior": "default"})          # as a fit without the setting records it
     (fires / "pymc_fit" / "prior_check.json").write_text(_gate([0.04, 0.19]), encoding="utf-8")
+    kept, orders = _copy_f(base / "kept"), _copy_f(base / "orders")
+    _fails(kept, "hb_fit", KEPT, plan={"effect_prior": "roi"})
+    _fails(kept, "pymc_fit", plan={"adstock": "geometric", "saturation": "logistic", "geo_pooling": False,
+                                   "effect_prior": "default"})
+    for m in ("hb_fit", "pymc_fit"):
+        _fails(orders, m, outcome="kpi")
     return {k: json.loads((grading.grade_models(dataset=str(d), out_dir=str(base / f"{k}_out")) and
                            (base / f"{k}_out" / "grades.json")).read_text(encoding="utf-8"))
             for k, d in (("none", none_), ("passes", passes), ("fires", fires), ("one", one), ("blank", blank),
-                         ("blanks", blanks))}
+                         ("blanks", blanks), ("kept", kept), ("orders", orders))}
 
 
 def test_without_prior_check_json_the_check_is_not_assessed(graded):
@@ -742,14 +977,31 @@ def test_a_prior_that_implies_media_is_most_of_revenue_fires_and_caps_at_d(grade
     for ch, c in hb["channels"].items():
         assert c["roi_grade"] == "D", ch
         assert "priors-imply-absurd-media-share" in json.dumps(c["components"]["kb"]), ch
+        assert "effect_prior" in c["questions"]["checks"]["fix"], ch   # the setting this fit went without (issue 175)
     assert all(c["roi_grade"] != "D" for c in graded["fires"]["models"]["pymc_fit"]["channels"].values())
+    assert all("fix the model or data first" in h["buying"]["text"] for h in graded["fires"]["headline"].values())
 
 
-def test_a_national_models_own_draws_can_take_a_grade_from_c_to_d(tmp_path):
+def test_a_d_that_no_setting_lifts_has_no_next_step_yet(graded):
+    """hb fails with the recommended settings, and PyMC-Marketing without
+    them. A channel's grade is the lower of the two, so the settings that the
+    second one lacks don't raise it. A model of orders has none to add."""
+    from rapid_mmm import grades
+    kept, orders = graded["kept"], graded["orders"]
+    assert {m: {c["questions"]["checks"]["fix"] for c in x["channels"].values()} for m, x in kept["models"].items()} == {
+        "hb_fit": {grades.FIX_START_KEPT}, "pymc_fit": {grades.FIX_START_PYMC}}
+    for g, why in ((kept, grades.FIX_START_KEPT), (orders, grades.FIX_START_COUNT)):
+        for ch, h in g["headline"].items():
+            assert h["roi_grade"] == "D" and h["buying"]["action"] == "Don't use this model's figure for budget.", ch
+            assert {h["questions"]["checks"]["fix"], h["next_step"], h["raise_grade"]["action"]} == {why}, ch
+        assert {r["action"] for r in g["raise_ranking"]} == {why}
+
+
+def test_a_national_models_own_draws_can_take_a_grade_from_c_to_d(tmp_path, monkeypatch):
     """Graded on its own, a model gets C at most. PyMC-Marketing's default
     priors put media far above 30% of the outcome, and the file its export
     now writes caps every channel at D."""
-    from rapid_mmm import grading
+    from rapid_mmm import grades, grading
     from rapid_mmm import pymc_export as px
     d = _copy_f(tmp_path)
     manifest = json.loads((d / "grading.json").read_text(encoding="utf-8"))
@@ -764,8 +1016,73 @@ def test_a_national_models_own_draws_can_take_a_grade_from_c_to_d(tmp_path):
     path = d / "pymc_fit" / "model_info.json"
     info = json.loads(path.read_text(encoding="utf-8"))
     info["prior_roi"]["channels"] = {c: [10 * x for x in v] for c, v in info["prior_roi"]["channels"].items()}
+    info["notes"]["plan_options"] = {"adstock": "geometric", "saturation": "logistic", "geo_pooling": False,
+                                     "effect_prior": "default"}
     path.write_text(json.dumps(info), encoding="utf-8")
-    px.write_prior_check(OTHER_MODELS["national"], d / "pymc_fit")
+    monkeypatch.setattr(px, "require_extra", lambda *a: None)          # the other calculation, with the settings
+    px.write_prior_check({**OTHER_MODELS["national"], "csv_path": _national(tmp_path / "data")}, d / "pymc_fit")
+    with_them = _written(d / "pymc_fit")["with_effect_prior_roi"]
+    assert (with_them["in_use"], with_them["passed"]) == (False, True)
     after = graded_alone()
     assert after["prior_check"]["fired"] is True
     assert {c: x["roi_grade"] for c, x in after["channels"].items()} == dict.fromkeys(before["channels"], "D")
+    assert {x["questions"]["checks"]["fix"] for x in after["channels"].values()} == {grades.FIX_START_PYMC}
+
+
+def test_an_export_says_what_its_fit_started_from():
+    """Only there can a grade read which settings are missing."""
+    from rapid_mmm import pymc_export as px
+
+    def said(kept, **spec):
+        saved = saved_pymc({**F_CONFIG, "model_spec": spec})
+        saved.idata.attrs |= {} if kept is None else {px.ATTR_PLAN: json.dumps(kept)}
+        return px.plan_options(saved)
+    default = {"adstock": "geometric", "saturation": "logistic", "geo_pooling": False, "effect_prior": "default"}
+    assert said({"effect_prior": "default"}) == said({}) == default
+    assert said({"effect_prior": "roi"}, geo_pooling={"sd": 0.2}) == {**default, "geo_pooling": True, "effect_prior": "roi"}
+    assert said({}, adstock="weibull_cdf", saturation="hill") == {**default, "adstock": "weibull_cdf", "saturation": "hill"}
+    assert said(None) is None                                               # a model from someone's own code
+
+
+@pytest.mark.parametrize("engine,plan,more,fix", [
+    ("hb", {"effect_prior": "default"}, {"with_them": PASS}, "FIX_START"),
+    ("hb", {"effect_prior": "default"}, {}, "FIX_START"),                   # a check from before 0.12.4 doesn't say
+    ("hb", {"effect_prior": "default"}, {"with_them": FAIL}, "FIX_START_EITHER"),
+    ("hb", {"effect_prior": "default"}, {"with_them": OWN}, None),          # the step doesn't name its spreads
+    ("hb", {"effect_prior": "default"}, {"with_them": OWN_FAIL}, None),     # narrower ones can pass where these fail
+    ("hb", {"effect_prior": "default"}, {"with_them": STOPPED}, None),
+    ("hb", {"effect_prior": "roi"}, {"with_them": KEPT}, "FIX_START_KEPT"),
+    ("hb", {"effect_prior": "roi"}, {"with_them": OWN}, None),
+    ("hb", {"effect_prior": "roi"}, {"with_them": FAIL}, "FIX_START_EITHER"),
+    ("hb", {"effect_prior": "roi"}, {}, None),
+    ("hb", {"effect_prior": "default"}, {"outcome": "kpi", "with_them": PASS}, "FIX_START_COUNT"),
+    ("hb", {"effect_prior": "roi"}, {"outcome": "kpi", "with_them": KEPT}, "FIX_START_COUNT"),
+    ("hb", {"effect_prior": "default"}, {"outcome": "sales", "with_them": PASS}, None),     # money, or units sold
+    ("hb", {"effect_prior": "roi"}, {"outcome": "sales", "with_them": KEPT}, None),
+    ("hb", {"effect_prior": "default"}, {"curve": "hill"}, None),           # hb refuses the setting there
+    ("pymc", {"effect_prior": "default", "geo_pooling": False}, {"with_them": PASS}, "FIX_START_PYMC"),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True}, {"with_them": PASS}, "FIX_START_PYMC"),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True}, {"with_them": OWN}, None),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True}, {"with_them": OWN_FAIL}, None),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True}, {"with_them": STOPPED}, None),
+    ("pymc", {"effect_prior": "default", "geo_pooling": False}, {}, None),  # exported without its fit's config
+    ("pymc", {"effect_prior": "roi", "geo_pooling": True}, {"with_them": PASS}, None),      # its regions pool less
+    ("pymc", {"effect_prior": "default", "geo_pooling": False}, {"with_them": FAIL}, "FIX_START_EITHER"),
+    ("pymc", {"effect_prior": "roi", "geo_pooling": True}, {"with_them": KEPT}, "FIX_START_KEPT"),
+    ("pymc", {"effect_prior": "default", "geo_pooling": False}, {"outcome": "kpi", "with_them": FAIL}, "FIX_START_COUNT"),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True, "saturation": "hill"}, {}, None),
+    ("pymc", {"effect_prior": "default", "geo_pooling": True, "adstock": "weibull_cdf"}, {}, None),
+    ("pymc", None, {}, None),                                               # exported before 0.12.4, or someone's own code
+    ("pymc", None, {"outcome": "kpi"}, "FIX_START_COUNT"),
+    ("meridian", None, {}, None)])
+def test_the_advice_names_the_settings_only_where_they_help(tmp_path, engine, plan, more, fix):
+    from rapid_mmm import grades, grading
+    (tmp_path / "prior_check.json").write_text(_gate([0.49, 1.46], more.get("with_them")), encoding="utf-8")
+    names = {"hb": "rapid-mmm hb (PyMC 6.4.0)", "pymc": "PyMC-Marketing 1.5.0", "meridian": "Google Meridian 2.2.2"}
+    notes = {"model_version": {"parameterisation": more.get("curve", "half_saturation")}} if engine == "hb" else {}
+    if plan is not None:
+        notes["plan_options"] = {**({"adstock": "geometric", "saturation": "logistic"} if engine == "pymc" else {}), **plan}
+    label = more.get("outcome", "revenue")
+    model = types.SimpleNamespace(outcome=label, outcome_column="y", outcome_from="option", engine=names[engine],
+                                  money_outcome=label == "revenue")
+    assert grading.start_fix(model, {"notes": notes}, tmp_path) == (fix and getattr(grades, fix))

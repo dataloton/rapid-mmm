@@ -37,6 +37,13 @@ PRIORS_DOCS = ("https://github.com/dataloton/rapid-mmm/blob/main/docs/engines.md
                "#priors-and-the-prior-check")
 MEDIA_SHARE_GATE = (0.01, 0.30)         # 90% interval of media's share must sit inside
 GATE_LEVEL = 0.90
+# These engines' own defaults put media at most of revenue, or at several times
+# all of it, before they have seen any data, so every channel got D (issue 175).
+# With these settings, which init writes, each channel starts at Meridian's
+# default return, about 1.2 per 1 spent. PyMC-Marketing's needs pooling, on
+# national data too (pymc_export.one_region). Orders per 1 spent are far fewer,
+# so a count keeps the engines' defaults.
+RECOMMENDED = {"hb": {"effect_prior": "roi"}, "pymc": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}}
 
 # Beta(a, b) with 5th and 95th percentiles at Robyn's bounds (digital: lower
 # bound 0, so Beta(1, b) with the 95th at 0.3). My choice of shape,
@@ -376,6 +383,27 @@ def _gate_report(share, roi_ref, channels, engine: str, target_sigma: float = RO
     } | {"share_draws_mean": float(np.mean(share))}
 
 
+def beside_recommended(report: dict, check, own_spreads: bool) -> dict:
+    """``report``, and in one that fails, what the same check gives with the
+    ``RECOMMENDED`` settings: grading reads there whether they raise the grade
+    (issue 175). ``check`` works that out on the same data with the same seed,
+    so the same numbers mean that the model already has them. ``own_spreads``:
+    the config sets how wide the model's starting assumptions are, which
+    ``check`` leaves out and a grade's next step doesn't name. When ``check``
+    stops, its answer stays open (None): the fit may not be saved yet."""
+    if report["gate"]["passed"]:
+        return report
+    in_use, gate = None, {"media_share": None, "passed": None}
+    try:
+        gate = check()["gate"]
+        in_use = gate == report["gate"]
+    except Exception as e:
+        print("Note: couldn't work out whether the recommended starting assumptions would pass the prior check "
+              f"({type(e).__name__}: {e}).")
+    return report | {"with_effect_prior_roi": {"in_use": in_use, "own_spreads": own_spreads,
+                                               "media_share": gate["media_share"], "passed": gate["passed"]}}
+
+
 class PriorGateFailed(UserFacingError, RuntimeError):
     """Media's prior share of revenue falls outside the fixed gate."""
 
@@ -390,8 +418,8 @@ def enforce(report: Mapping) -> None:
             why=("the priors imply a media share no business would believe; the gate was "
                  "fixed before any fit, so the gate is not adjusted."),
             next_step=("this goes back to the reviewer: change the priors in the fit config, "
-                       "for example \"model_spec\": {\"effect_prior\": \"roi\"} (the ROI-scaled "
-                       "prior; valid values are \"default\" and \"roi\"), and read "
+                       "for example, for an outcome in money, \"model_spec\": {\"effect_prior\": \"roi\"} "
+                       "(the ROI-scaled prior; valid values are \"default\" and \"roi\"), and read "
                        "prior_check.json for each channel's implied ROI. The options are "
                        f"explained at {PRIORS_DOCS}"))
 

@@ -186,7 +186,7 @@
           },
           "next_step": {
             "type": "string",
-            "description": "The fix of the weakest answer."
+            "description": "The fix of the weakest answer. It starts with \"None yet.\" and says why when nothing raises the grade."
           },
           "buying": {
             "type": "object",

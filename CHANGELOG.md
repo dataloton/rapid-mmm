@@ -471,17 +471,17 @@ have the details. All data in the repo is synthetic.
   National PyMC-Marketing fits with the default settings will often go from C
   to D, and their buying limit from 5% to 0%. On business F's national totals
   those settings start with media at 145% to 690% of revenue. Fits by region
-  that don't pool, as with the config `rapid-mmm init` writes, will often go to
-  D too. The limits haven't changed.
+  that don't pool, as with the configs `rapid-mmm init` wrote until now, will
+  often go to D too. The limits haven't changed.
 
   - **For a model you have already fitted,** export the saved model again with
-    `rapid-mmm-export-pymc`, then grade it again. That adds the check, with no
-    new fit.
+    `rapid-mmm-export-pymc`, `--config` and the config it was fitted with, then
+    grade it again. That adds the check, with no new fit.
   - **For a model that fails,** fit it again with starting assumptions about
     each channel's return. In PyMC-Marketing that is
-    `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, for data
-    by region. hb needs only `"model_spec": {"effect_prior": "roi"}`, and
-    Meridian starts from returns by default. A business that spends more than
+    `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, by region
+    and on national data. hb needs only `"model_spec": {"effect_prior": "roi"}`,
+    and Meridian starts from returns by default. A business that spends more than
     about 8% of its revenue on media may still fail. These settings are for an
     outcome in money. I have none to recommend yet for a model of orders or
     sign-ups.
@@ -508,6 +508,75 @@ have the details. All data in the repo is synthetic.
   It needs no new fit. If the check stopped a fit, run the fit again. On the
   sample in `data/hb`, the range goes from 1.6%–48.7% of revenue to 16.9%–87.8%,
   which fails either way.
+- **hb and PyMC-Marketing no longer get D on every channel just because of the
+  configs `init` writes** ([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)).
+  Without a setting for it, both start out assuming that media brings most of the
+  revenue, or several times all of it. The check on starting assumptions refuses
+  that, and every channel gets D, whatever the data say: from 0.12.1 for hb, and
+  from this release for the PyMC-Marketing models that `init` sets up, which the
+  check couldn't read before. A channel's grade is the lowest of its models', so
+  one of the two was enough.
+
+  For an outcome in money, `init` now writes settings that start each channel at a
+  return of about 1.2 per 1 spent, Meridian's default. hb's are
+  `"model_spec": {"effect_prior": "roi"}`, and PyMC-Marketing's
+  `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`. The example
+  configs in `docs/engines.md` and `examples/pymc_config.example.json` have them too.
+  - With them, media starts at 4% to 26% of revenue on business F and 7% to 27% on
+    business E, with either engine, by region or national. The check accepts 1% to
+    30%. Business C still fails, with 6% to 48%: it spends 11% of its revenue on
+    media.
+  - Passing this check doesn't make a fit healthy. That still depends on your
+    data, so read the model's health before its results.
+  - Your media budget decides too. On business F's national totals, both engines
+    pass when media is about 2% to 7.5% of revenue with four channels, and about
+    3% to 6.5% with two. With one channel, hardly any budget passes with both. On
+    business E's, with ten channels, it's about 1.5% to 9%.
+  - `geo_pooling` now works on national data too. The fit puts every row in one
+    region for it. The model, its export, the dashboard and the report stay
+    national.
+  - `intercept_prior` works whatever your region column is called. The fit used to
+    stop unless its name was `geo`.
+  - By region, PyMC-Marketing's regions now share one curve per channel, and their
+    effects differ a little from a shared one. Without the setting, each region has
+    its own.
+  - After a D for this reason, the next step in `grades.json` and in your AI app's
+    answers now names the settings and the engine. The dashboard and the client
+    report say "Refit the model with starting assumptions based on each channel's
+    return." All of them said "Review the model's setup and refit it." For a
+    PyMC-Marketing model you have already fitted, export it again with `--config`
+    to get the new step.
+  - The client report now gives the figures behind that D: "The model's starting
+    assumptions put media at 6% to 42% of revenue, and this check accepts 1% to 30%."
+    It said that they "would put media at most of revenue", which is false of a range
+    like that one. The answer beside it says "the starting assumptions are out of
+    range" and no longer "the model's setup needs review". `grades.json` and the
+    dashboard name the fault "effect priors that allow media an implausible share of
+    the outcome", which is also right for a model of orders (part of
+    [issue 180](https://github.com/dataloton/rapid-mmm/issues/180)).
+  - A range that fails the check is written with enough decimals to show it, on the
+    dashboard and in `grades.json` too: 1.2% to 30.04% read "1% to 30%" there, the
+    limits themselves.
+  - Where no setting raises that D, the next step now says "None yet." and why, on
+    the dashboard and in the client report too: the model already has these starting
+    assumptions, they fail as well on its data, or the model explains a count, such
+    as orders, and there are none to recommend for one. It used to ask for a refit
+    that ends in the same D. The line on spend no longer asks to "fix the model or
+    the data first" there.
+  - To tell whether they would fail as well, hb and PyMC-Marketing now work the
+    check out a second time with these settings when a model fails it, and
+    `prior_check.json` holds the result as `with_effect_prior_roi`. It takes as long
+    as the check itself, a few seconds on the samples, and no new fit. Export a model
+    from before 0.12.4 again to add it, for PyMC-Marketing with `--config`.
+  - A PyMC-Marketing fit whose config has `"seed": null`, or a seed for each chain,
+    is checked with seed 0. From 0.12.1 the check of a model with `geo_pooling`
+    stopped on such a seed, after the sampling and before the model was saved.
+  - A config you already have stays as it is. Add the settings by hand and fit
+    again. It is another model, so its returns will differ. `init --force` replaces
+    an older config with one that has the settings, also when you run it only
+    because your data file has moved or changed, and says so.
+  - A model of a count, such as orders, keeps both engines' defaults and its D. The
+    settings would make it worse, since 1 spent brings far less than one order.
 
 ### Added
 

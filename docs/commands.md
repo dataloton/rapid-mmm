@@ -263,9 +263,14 @@ rapid-mmm-models/
   config's folder, the others from the folder the command runs in). If
   the file moves, `rapid-mmm doctor` says each config's data file is no
   longer there; run `init` again with the new path and `--force`.
-- **Each engine's own defaults.** The configs carry no sampler or model
-  settings. Add them by hand ([engines.md](engines.md) lists them);
-  `init` won't replace a config without `--force`.
+- **Each engine's own defaults, but for the starting assumptions.** hb's and
+  PyMC-Marketing's defaults fail the
+  [check on starting assumptions](engines.md#priors-and-the-prior-check). For an
+  outcome in money, hb's config therefore says `"effect_prior": "roi"`, and
+  PyMC-Marketing's also `"geo_pooling": {"sd": 0.2}`, which the first one needs.
+  The configs carry no other model or sampler settings. Add them by hand
+  ([engines.md](engines.md) lists them); `init` won't replace a config
+  without `--force`.
 - **A CSV saved as Excel's "CSV UTF-8"** starts with a byte-order mark:
   three hidden bytes that Robyn's reader would take as part of the first
   column's name. `init` accepts the file, writes a copy without the mark
@@ -276,6 +281,10 @@ rapid-mmm-models/
 - **`--force`** replaces or removes every file an earlier `init` wrote in
   the folder: the configs, and each derived data file with its note. So
   going from regional to national data leaves no Meridian copy behind.
+  A config from before 0.12.4 has no starting assumptions for hb and
+  PyMC-Marketing. The one that replaces it does, so the next fit is
+  another model and its returns will differ. `init` says so when it
+  replaces one.
   It leaves alone what `init` didn't write: a fit's export, other
   configs, other notes, and the entries already in `models.json`.
 - **Meridian's population.** Meridian needs a population per region. Name

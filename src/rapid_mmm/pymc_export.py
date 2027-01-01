@@ -222,6 +222,8 @@ def add_experiment_likelihoods(mmm, tests: list[dict], observe: bool = True,
             t0, c = tm[0], channels.index(t["channel"])
             cf = raw.copy()
             ax = {d: k for k, d in enumerate(data_dims)}
+            if geo_dim == ONE_REGION:
+                t = {**t, "delta_x": {ONE_REGION: sum(t["delta_x"].values())}}
             if geo_dim:
                 missing = [g for g in t["delta_x"] if g not in geos]
                 if missing:
@@ -350,10 +352,31 @@ def _custom_dims(mmm) -> tuple[str, ...]:
     return tuple(mmm.dims or ())
 
 
+# geo_pooling needs a region, and national data has none (issue 175). The rows
+# get one in memory: the file, the config and the export never name it.
+ONE_REGION = "_national"
+
+
+def one_region(config: dict, *rows) -> tuple:
+    """(config, *rows) as a model is built from them. National data whose
+    config sets ``geo_pooling`` gets a column that puts every row in one
+    region. Anything else comes back as it is."""
+    if config.get("geo_column") or (config.get("model_spec") or {}).get("geo_pooling") is None:
+        return (config, *rows)
+    return ({**config, "geo_column": ONE_REGION},
+            *(r if r is None else r.assign(**{ONE_REGION: ONE_REGION}) for r in rows))
+
+
+def _region_dims(mmm) -> tuple[str, ...]:
+    """The model's region dimension; none for national data (``one_region``)."""
+    dims = _custom_dims(mmm)
+    return () if dims == (ONE_REGION,) else dims
+
+
 def fitted_regions(mmm, dim: str | None = None) -> list[str]:
     """The regions in a saved or fitted model's own data (``dim``: the region
     dimension, by default the model's only one); none for a national model."""
-    dims = _custom_dims(mmm)
+    dims = _region_dims(mmm)
     dim = dim or (dims[0] if len(dims) == 1 else None)
     if dim not in dims:
         return []
@@ -400,7 +423,7 @@ def _observed(X_with_y, mmm, pred):
 def _stats_by_level(obs, pred, dims) -> dict:
     out = {"national": fit_stats(obs.sum(dims).values, pred.sum(dims).values)
            if dims else fit_stats(obs.values, pred.values)}
-    if dims:
+    if dims and tuple(dims) != (ONE_REGION,):
         out["geo"] = fit_stats(obs.values, pred.values)
     return out
 
@@ -630,13 +653,14 @@ def extract(
             "posterior_draws_exported": int(len(keep)),
             "curve_spend_multipliers": mults,
             **({"geo_pooling": GEO_POOLING_NOTE.format(sd=_pooling_sd(mmm))}
-               if "saturation_beta_raw_sigma" in mmm.idata.posterior else {}),
+               if _pooled(mmm) and _region_dims(mmm) else {}),
+            **({"plan_options": plan} if (plan := plan_options(mmm)) else {}),
         },
         "calibration": calibration,
     }
     model_info["carryover"] = pymc_carryover(mmm.idata.posterior,
                                              *adstock_settings(mmm.idata.attrs), channels, keep)
-    if len(dims) == 1:                      # the model's own, for regions.with_check
+    if len(_region_dims(mmm)) == 1:         # the model's own, for regions.with_check
         model_info["regions"] = fitted_regions(mmm)
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     if include_prior:
@@ -845,6 +869,25 @@ GEO_POOLING_NOTE = (
     "fitted weeks.")
 
 
+def _pooled(mmm) -> bool:
+    return "saturation_beta_raw_sigma" in mmm.idata.posterior
+
+
+def plan_options(mmm) -> dict | None:
+    """What a fit from a config started from, for the export's notes: its
+    curves, ``geo_pooling`` and ``effect_prior``, as the config writes them.
+    None for a model from someone's own code, which doesn't say."""
+    plan = json.loads(mmm.idata.attrs.get(ATTR_PLAN) or "null")
+    if not isinstance(plan, dict):
+        return None
+
+    def name(curve, known: dict) -> str:
+        kind = type(curve).__name__
+        return {v: k for k, v in known.items()}.get(kind, kind)
+    return {"adstock": name(mmm.adstock, ADSTOCKS), "saturation": name(mmm.saturation, SATURATIONS),
+            "geo_pooling": _pooled(mmm), "effect_prior": plan.get("effect_prior", "default")}
+
+
 def _pooling_sd(mmm) -> str:
     try:
         return f'{float(mmm.saturation.function_priors["beta"].parameters["sigma"].parameters["sigma"]):g}'
@@ -979,7 +1022,7 @@ def _build(config: dict, channels: list[str], frame=None):
                 what=f"model_spec.intercept_prior needs sigma > 0, got {sd:g}.",
                 why="sigma is the Normal prior's spread.",
                 next_step='give a positive sigma, e.g. {"mu": 0.5, "sigma": 0.5}.')
-        model_config["intercept"] = Prior("Normal", mu=mu, sigma=sd, dims="geo")
+        model_config["intercept"] = Prior("Normal", mu=mu, sigma=sd, dims=config.get("geo_column"))
     adstock = ADSTOCKS.get(spec.pop("adstock", "geometric"))
     saturation = SATURATIONS.get(spec.pop("saturation", "logistic"))
     if adstock is None or saturation is None:
@@ -1008,13 +1051,8 @@ def _build(config: dict, channels: list[str], frame=None):
         raise UserValueError(
             what="model_spec.effect_prior roi needs geo_pooling and the fit frame.",
             why="the ROI prior is set per channel and pooled across geos, from the data's spend.",
-            next_step="set model_spec.geo_pooling (with a geo_column), or remove effect_prior.")
-    if pooling is not None:
-        if not geo:
-            raise UserValueError(
-                what="model_spec.geo_pooling needs a geo_column.",
-                why="pooling shares each channel's effect across the data's geos.",
-                next_step="set geo_column to the data's geo column, or remove geo_pooling.")
+            next_step="set model_spec.geo_pooling, or remove effect_prior.")
+    if pooling is not None:                 # with a region, on national data too: one_region
         extra["scaling"], priors = geo_pooling_priors(pooling, geo, sat_cls, ad_cls)
         if alpha is not None:
             priors["adstock"]["alpha"] = alpha
@@ -1034,7 +1072,7 @@ def _build(config: dict, channels: list[str], frame=None):
         raise UserValueError(
             what="model_spec.lam_prior and roi_prior_sigma need geo_pooling.",
             why="they set the geo-pooled model's saturation and ROI priors.",
-            next_step="set model_spec.geo_pooling (with a geo_column), or remove them.")
+            next_step="set model_spec.geo_pooling, or remove them.")
     else:
         sat = sat_cls()
         ad = ad_cls(l_max=l_max, priors={"alpha": alpha}) if alpha is not None else ad_cls(l_max=l_max)
@@ -1131,11 +1169,12 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
     else:
         mu, mu_sd = [0.0] * len(channels), 1.0          # geo_pooling_priors' Normal(0, 1)
     ab = adstock_prior(spec.get("adstock_prior"), channels, PYMC_ALPHA_DEFAULT)
+    seed = (config.get("sampling") or {}).get("seed", 0)
     return pymc_prior_check(spend, target, train, channels, mu=mu, mu_sd=mu_sd,
                             lam_prior=tuple(lam) if lam else None, target_sigma=roi_sigma,
                             adstock_ab=ab, l_max=int(spec.get("l_max", 8)),
                             pooling_sd=float(pooling.get("sd", 0.2)), n=n,
-                            seed=int((config.get("sampling") or {}).get("seed", 0)))
+                            seed=int(seed) if isinstance(seed, (int, float, str)) else 0)     # none, or one per chain
 
 
 def prior_model(frame, config: dict, channels: list[str]):
@@ -1227,10 +1266,25 @@ def prior_check_report(config: dict, mmm=None) -> dict | None:
     return _or_say_why(lambda: pymc_prior_check_for(df, config, channels))
 
 
+def _beside_recommended(report: dict | None, config: dict, mmm=None) -> dict | None:
+    """``priors.beside_recommended`` for a model of this config, if it has the
+    curves that those settings are for: PyMC-Marketing's own spreads around them."""
+    from .priors import PYMC_LAM_PRIOR, RECOMMENDED, ROI_PRIOR, beside_recommended
+
+    spec = config.get("model_spec") or {}
+    kept = {k: v for k, v in spec.items() if k not in ("roi_prior_sigma", "lam_prior")}
+    config = {**config, "model_spec": {**kept, **RECOMMENDED["pymc"]}}
+    if not report or not config_gives_priors(config):
+        return report
+    sigma, lam = prior_spreads(spec)
+    own_spreads = (sigma, *(lam or PYMC_LAM_PRIOR)) != (ROI_PRIOR[1], *PYMC_LAM_PRIOR)
+    return beside_recommended(report, lambda: prior_check_report(config, mmm), own_spreads)
+
+
 def check_from_export(out, more: str = "") -> dict | None:
     """The check worked out from the prior draws of the export in ``out``
-    (``priors.draws_prior_check``), for any other model: a national one, or
-    another adstock or saturation. None, saying why, without usable draws or
+    (``priors.draws_prior_check``), for any other model: one that doesn't
+    pool, or has another adstock or saturation. None, saying why, without usable draws or
     when the channels' returns don't add up to what media brings; ``more``
     ends that line."""
     from .priors import draws_prior_check
@@ -1267,8 +1321,8 @@ def write_prior_check(config: dict, out, mmm=None) -> Path | None:
     No posterior is read and nothing is refitted. When neither works it
     writes nothing and says why; grading then lists the check as not
     assessed."""
-    return _save_prior_check(prior_check_report(config, mmm) if config_gives_priors(config)
-                             else check_from_export(out), out)
+    report = prior_check_report(config, mmm) if config_gives_priors(config) else check_from_export(out)
+    return _save_prior_check(_beside_recommended(report, config, mmm), out)
 
 
 def _has_share(check: str) -> bool:
@@ -1281,8 +1335,7 @@ def _has_share(check: str) -> bool:
 def _config_kind(mmm) -> bool:
     """Whether a saved model is of the kind ``config_gives_priors`` covers,
     read from the model itself."""
-    return ("saturation_beta_raw_sigma" in mmm.idata.posterior
-            and type(mmm.adstock).__name__ == "GeometricAdstock"
+    return (_pooled(mmm) and type(mmm.adstock).__name__ == "GeometricAdstock"
             and type(mmm.saturation).__name__ == "LogisticSaturation")
 
 
@@ -1307,6 +1360,7 @@ def _is_its_config(mmm, config: dict) -> bool:
             or set(config["channel_columns"].values()) != set(mmm.channel_columns)):
         return False
     rows, channels = _rows(config, mmm)
+    config, rows = one_region(config, rows)
     try:
         given = _build(config, channels, rows)
     except Exception:                      # it gives no model at all
@@ -1530,8 +1584,9 @@ def fit(config: dict):
     roas_tests = parse_roas_calibration(config.get("roas_calibration"), channels,
                                         config.get("geo_column"))
     roas = _roas_frame(roas_tests, config) if roas_tests else None
-    geo = config.get("geo_column")
-    dims = (geo,) if geo else ()
+    geo = config.get("geo_column")              # the file's own, which every check and record below names
+    config, df, lift, roas = one_region(config, df, lift, roas)
+    dims = (config["geo_column"],) if config.get("geo_column") else ()
 
     if config.get("prior_gate"):
         gate = pymc_prior_gate(df, config, channels)
@@ -1686,7 +1741,7 @@ def main_export(argv: list[str] | None = None) -> None:
     p.add_argument("--model", required=True, help=".nc file written by mmm.save()")
     p.add_argument("--config", help="the fit's JSON config: its currency, its sampling seed when "
                                     "the saved model predates recording it, and the prior check of a "
-                                    "model that pools regions (prior_check.json)")
+                                    "model fitted with geo_pooling (prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
     from .export_common import carry_forward, read_identity, restored_on_failure, same_fit_file, same_fit_prior_check
@@ -1713,13 +1768,14 @@ def main_export(argv: list[str] | None = None) -> None:
     # that one may have been changed since the fit.
     its_own = cfg is not None and _is_its_config(mmm, cfg)
     from_config = its_own and config_gives_priors(cfg)
-    report = prior_check_report(cfg, mmm) if from_config else None
+    report = _beside_recommended(prior_check_report(cfg, mmm), cfg, mmm) if from_config else None
     gone = f" The one in this folder is removed: {why_gone}." if had_check and kept_check is None else ""
+    ident = read_identity(args.model)
+    record = {"fit_identity": ident} if ident else {}       # as the fit writes it: kept without --config too
     with restored_on_failure(args.out):
         _export(mmm, args, fit_seed)
-        if from_config:                    # with the fit's record, as its fit wrote it: kept without --config too
-            ident = read_identity(args.model)
-            _save_prior_check(report and report | ({"fit_identity": ident} if ident else {}), args.out)
+        if from_config:
+            _save_prior_check(report and report | record, args.out)
         elif kept_check is not None and not its_own:
             write_text(Path(args.out) / "prior_check.json", kept_check)
             print("Kept prior_check.json from the previous export (the same fit).")
@@ -1727,7 +1783,10 @@ def main_export(argv: list[str] | None = None) -> None:
             print("Note: prior_check.json not written: the prior check needs the fit's config; "
                   "pass --config to write it." + gone)
         else:
-            _save_prior_check(check_from_export(args.out, gone), args.out)
+            report = check_from_export(args.out, gone)
+            if report and its_own:         # only the config's data give the settings' result
+                report = _beside_recommended(report, cfg, mmm) | record
+            _save_prior_check(report, args.out)
         if cfg is not None and not its_own:
             print("Note: this config doesn't describe the saved model: the outcome, the region column, a channel, "
                   "a curve or a prior is different. So prior_check.json isn't worked out from it. To use this "
@@ -1747,6 +1806,7 @@ def _record_trial(config: dict, out, mmm=None) -> None:
 
 def _trial_block(config: dict, mmm=None) -> dict:
     df, channels = _rows(config, mmm)
+    config, df = one_region(config, df)
     return prior_sales(df, config, channels)
 
 

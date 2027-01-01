@@ -981,7 +981,8 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     the export folders' common parent): a dataset's own grades.json is
     replaced only if you pass that folder as `out_dir`. Returns the
     summary, the same text as the file, with "where to start": channels by
-    spend share, each with the one action that would raise its grade.
+    spend share, each with the one action that would raise its grade, or
+    with "None yet." and why no action would.
     Paths in the files are relative to the folder given; the answer gives
     the files' paths relative to it when they are inside it, else in full.
     Never reads a truth file. With no `dataset` or `exports`, grades the

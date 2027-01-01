@@ -602,6 +602,27 @@ FIX_SETTLE = "A geo test settles which is closer."
 ENTRY_FIX = {FLIGHTED: "Run flights in off-peak weeks, or run a test.",
              "collinear-channels-swap-a-brand-effect": FIX_PROXY, "control-is-a-mediator": FIX_PROXY,
              "demand-following-channel-over-credited": FIX_PROXY}
+# The model's starting assumptions put media outside the range the check accepts,
+# and it was fitted without the settings that start each channel from its return
+# (issue 175). PyMC-Marketing's needs the pooling, which a model may have with
+# another spread.
+FIX_START = 'Set "effect_prior" to "roi" under "model_spec" in hb\'s config, then refit the model.'
+FIX_START_PYMC = ('Under "model_spec" in PyMC-Marketing\'s config, set "effect_prior" to "roi" and, under '
+                  '"geo_pooling", "sd" to 0.2. Then refit the model.')
+# The same step where a client can read it, which names no setting.
+START_FOR_CLIENT = "Refit the model with starting assumptions based on each channel's return."
+# In its place when no recommended setting lifts that D: the fit already has
+# them, they fail too at this level of spend, or there are none for what it
+# explains. No test, spend change or other step lifts it either, so the
+# channel has no step that raises its grade yet.
+NO_STEP = "None yet."
+FIX_START_KEPT = NO_STEP + (" The model already has the recommended starting assumptions, and at this level of media "
+                            "spend they don't pass this check.")
+FIX_START_EITHER = NO_STEP + (" At this level of media spend, the recommended starting assumptions don't pass this "
+                              "check either.")
+FIX_START_COUNT = NO_STEP + " There are no recommended starting assumptions for a count, such as orders."
+# A channel says one: the first here that one of its models has.
+NO_START = (FIX_START_KEPT, FIX_START_EITHER, FIX_START_COUNT)
 QUESTION_FIX = {"checks": "Review the model's setup and refit it.", "data": FIX_VARIATION,
                 "agreement": FIX_SETTLE, "test": "Check the test's design, then rerun it."}
 
@@ -664,11 +685,12 @@ def _sentence(parts: Iterable[str]) -> str:
 
 def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None, str, str]],
                      entries: Iterable[tuple[str, str | None, str]], evidence: Mapping[str, str],
-                     channel: str, set_aside: str | None = None) -> dict:
+                     channel: str, set_aside: str | None = None, entry_fix: Mapping[str, str] | None = None) -> dict:
     """The four answers of one model x channel grade. ``graded``:
     grade_channel's result. ``components``: per component, (level, words,
     fix) in buyers' language; ``entries``: the knowledge entries firing,
-    (id, grade_cap, title); ``evidence``: per question, the run's numbers.
+    (id, grade_cap, title); ``evidence``: per question, the run's numbers;
+    ``entry_fix``: the step for an entry on this model, where it has one of its own.
     Each answer: the question, its word, its letter, the reason (the words
     that set the letter), and three sentences: what was found, the evidence
     and the fix."""
@@ -682,7 +704,8 @@ def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None,
         if eid not in ENTRY_QUESTION:
             raise InternalError(f"the knowledge entry {eid!r} belongs to no question (grades.ENTRY_QUESTION)")
         q = ENTRY_QUESTION[eid]
-        contrib[q].append((entry_cap, title[:1].lower() + title[1:], ENTRY_FIX.get(eid, QUESTION_FIX[q])))
+        fix = (entry_fix or {}).get(eid) or ENTRY_FIX.get(eid, QUESTION_FIX[q])
+        contrib[q].append((entry_cap, title[:1].lower() + title[1:], fix))
     names = set(COMPONENT_QUESTION) | {"kb", "no component assessed"}
     for reason in [*graded["set_by"], *graded["also_limited_by"]]:
         if reason in names:
@@ -700,7 +723,7 @@ def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None,
         letter = worst(c[0] for c in contrib[q]) or "A"
         binding = [c for c in contrib[q] if c[0] == letter]
         words = [c[1] for c in binding] or ["nothing found against it"]
-        fixes = [c[2] for c in binding] if letter != "A" else [FIX_NONE]
+        fixes = sorted((c[2] for c in binding), key=lambda f: f not in NO_START) if letter != "A" else [FIX_NONE]
         out[q] = {"question": QUESTION_TEXT[q], "answer": ANSWER_WORDS[q][letter], "letter": letter,
                   "reason": "; ".join(dict.fromkeys(words)), "found": _sentence(words),
                   "evidence": _sentence([evidence.get(q, "")]),
@@ -725,6 +748,22 @@ def answer_text(a: Mapping) -> str:
     return f"{a['answer']}: {a['reason']}"
 
 
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=\.) ", text)
+
+
+def _joined_fixes(fixes: Iterable[str]) -> str:
+    """The models' fixes for one answer, each sentence once. While nothing
+    lifts one model's D (``NO_START``), nothing lifts the channel's, the lowest
+    of its models': that comes first, without the settings another model lacks."""
+    said = dict.fromkeys(s for f in fixes for s in _sentences(f))
+    no_start = next((f for f in NO_START if all(s in said for s in _sentences(f))), None)
+    if no_start:
+        starts = {s for f in (*NO_START, FIX_START, FIX_START_PYMC) for s in _sentences(f)}
+        said = [no_start, *(s for s in said if s not in starts)]
+    return " ".join(said)
+
+
 def headline_questions(per_model: Mapping[str, Mapping], models: Sequence[str]) -> dict:
     """A channel's four answers over the models in its headline: per
     question the lowest letter, its reasons and fixes from the models at
@@ -739,14 +778,13 @@ def headline_questions(per_model: Mapping[str, Mapping], models: Sequence[str]) 
             "; ".join(f"{m}: {r['evidence'].rstrip('.')}" for m, r in rows.items()) + "."
         # Several models often give the same words: say each once.
         parts = list(dict.fromkeys(p for m in at for p in rows[m]["reason"].split("; ")))
-        fixes = dict.fromkeys(s for m in at for s in re.split(r"(?<=\.) ", rows[m]["fix"]))
         words = {rows[m]["answer"] for m in at}          # e.g. "Set aside" when every such model says it
         word = words.pop() if len(words) == 1 else ANSWER_WORDS[q][letter]
         found = _sentence(p for m in at for p in rows[m]["found"].rstrip(".").split("; ")) \
             if word == SET_ASIDE else _sentence(parts)
         out[q] = {"question": QUESTION_TEXT[q], "answer": word, "letter": letter,
                   "reason": "; ".join(parts), "found": found, "evidence": evidence,
-                  "fix": " ".join(fixes), "models": at}
+                  "fix": _joined_fixes(rows[m]["fix"] for m in at), "models": at}
     return out
 
 
@@ -781,13 +819,20 @@ def weakest_fixes(questions: Mapping[str, Mapping]) -> list[str]:
     takes to raise the grade, and the one source of next_step and
     raise_grade. Empty when every answer is A. Fixing blocked data comes
     first: no test or refit lifts a grade the data check blocks. A second
-    engine comes next: no other step lifts a grade that rests on one."""
+    engine comes next: no other step lifts a grade that rests on one. That no
+    step lifts it yet (``NO_START``) comes before any other, and isn't said of
+    blocked data: the check on starting assumptions runs again once they're fixed."""
     low = worst(a["letter"] for a in questions.values())
     if low == "A":
         return []
     fixes = list(dict.fromkeys(a["fix"] for a in questions.values()
                                if a["letter"] == low and a["fix"] and a["fix"] != FIX_NONE))
-    return sorted(fixes, key=lambda f: (FIX_DATA not in f, not f.startswith(SECOND_ENGINE)))
+    no_start = next((n for n in NO_START for f in fixes if f.startswith(n)), None)
+    if no_start:                          # an answer starts with it, and may ask for more
+        blocked = any(FIX_DATA in f for f in fixes)
+        fixes = [*([] if blocked else [no_start]), *(f.removeprefix(no_start).strip() for f in fixes)]
+    return sorted(dict.fromkeys(f for f in fixes if f),
+                  key=lambda f: (FIX_DATA not in f, f not in NO_START, not f.startswith(SECOND_ENGINE)))
 
 
 def next_step(questions: Mapping[str, Mapping]) -> str:
@@ -825,6 +870,7 @@ FIX_ROUTES = {FIX_TEST: ROUTE_TEST, FIX_SETTLE: ROUTE_TEST, SET_ASIDE_FIX: ROUTE
 # of the two lists.
 FIXES_WITHOUT_ROUTE = frozenset({
     FIX_NONE, FIX_PROXY, FIX_DATA, FIX_SECOND_MODEL, EXCLUSION_FIX, QUESTION_FIX["checks"], FIX_CALIBRATE,
+    FIX_START, *_sentences(FIX_START_PYMC),
     "Recalibrate on the test, or refit, before using this figure.",
     "Grade it beside the fit made before calibration.", "Fit the uncalibrated model again with this channel.",
     "Fit a Bayesian engine for ranges.",
@@ -836,6 +882,7 @@ FIXES_WITHOUT_ROUTE = frozenset({
     "Refit with more tuning before using this model.", "Refit the model with version 0.12.3 or later.",
     "Re-export the model with its prior draws, so the narrowing can be measured.",
     "Bring it back once the reason no longer holds.", "Analyse the test when it ends.",
+    *(s for f in NO_START for s in _sentences(f)),
 })
 
 
@@ -849,26 +896,34 @@ FIX_RETEST = frozenset({QUESTION_FIX["test"], SET_ASIDE_FIX})
 def fix_routes(fixes: Iterable[str | None], channel: str) -> set[str]:
     """The kinds of step among ``fixes`` (a raise_grade's action and
     also_needed), read sentence by sentence; ROUTE_RETEST beside
-    ROUTE_TEST when the test step is for a channel whose test can't count."""
+    ROUTE_TEST when the test step is for a channel whose test can't count.
+    None while no step raises the grade (``NO_STEP``)."""
     known = {k.format(channel=channel): v for k, v in FIX_ROUTES.items()}
     retest = {k.format(channel=channel) for k in FIX_RETEST}
-    sentences = [s for f in fixes if f for s in re.split(r"(?<=\.) ", f)]
+    sentences = [s for f in fixes if f for s in _sentences(f)]
+    if NO_STEP in sentences:
+        return set()
     return ({known[s] for s in sentences if s in known}
             | ({ROUTE_RETEST} if any(s in retest for s in sentences) else set()))
 
 
 def _steps(raise_grade: Mapping | None) -> list[str]:
     r = raise_grade or {}
-    return [s for f in [r.get("action"), *(r.get("also_needed") or [])] if f for s in re.split(r"(?<=\.) ", f)]
+    return [s for f in [r.get("action"), *(r.get("also_needed") or [])] if f for s in _sentences(f)]
+
+
+def no_step(raise_grade: Mapping | None) -> bool:
+    """Whether no step raises the channel's grade yet (``NO_STEP``)."""
+    return NO_STEP in _steps(raise_grade)
 
 
 def test_raises(raise_grade: Mapping | None, channel: str) -> bool:
     """Whether a test is one of the steps that raise the channel's grade: a
     test, or a fix a test can stand in for ("…, or run a test"). Not while
-    the data blocks it, or it needs a second engine: no test lifts that
-    grade."""
+    the data blocks it, it needs a second engine, or no step raises it: no
+    test lifts that grade."""
     steps = _steps(raise_grade)
-    if FIX_DATA in steps or any(s.startswith(SECOND_ENGINE) for s in steps):
+    if FIX_DATA in steps or no_step(raise_grade) or any(s.startswith(SECOND_ENGINE) for s in steps):
         return False
     return any(ROUTE_TEST in fix_routes([s], channel) or s.rstrip(".").endswith("or run a test") for s in steps)
 
@@ -893,6 +948,15 @@ def current_step(text: str) -> str:
     return text.replace(SECOND_ENGINE + ", or run a test.", FIX_SECOND_MODEL)
 
 
+def for_client(text: str) -> str:
+    """A step as the dashboard words it: no settings' names (issue 175), and
+    said once when hb and PyMC-Marketing each need their own."""
+    for settings in (FIX_START_PYMC, FIX_START):
+        text = text.replace(settings, START_FOR_CLIENT)
+    before, step, after = text.partition(START_FOR_CLIENT)
+    return before + step + after.replace(" " + START_FOR_CLIENT, "")
+
+
 def only_a_test_raises(raise_grade: Mapping | None, channel: str) -> bool:
     """Whether every step is a test, so "a test is the only way" is true."""
     steps = _steps(raise_grade)
@@ -910,6 +974,7 @@ BUYING_UNIT = "percent of the channel's current spend, per quarter"
 BUYING_ACTIONS = {"A": "Act on the curves.", "B": "Act, in steps.",
                   "C": "Hold spend; run the fix before moving it.",
                   "D": "Don't use this model's figure for budget; fix the model or data first."}
+BUYING_NO_STEP = "Don't use this model's figure for budget."       # a D that nothing lifts yet
 
 
 def buying_limits(raw: object | None) -> dict:
@@ -943,13 +1008,16 @@ def buying_limits(raw: object | None) -> dict:
     return {"limits": limits, "unit": BUYING_UNIT, "from": BUYING_LIMITS_FILE}
 
 
-def buying(grade: str | None, limits: Mapping) -> dict | None:
-    """The action and limit for a headline grade, stating the limit used."""
+def buying(grade: str | None, limits: Mapping, raise_grade: Mapping | None = None) -> dict | None:
+    """The action and limit for a headline grade, stating the limit used.
+    ``raise_grade``: the channel's, so that a grade no step raises yet isn't
+    told to fix something first."""
     if grade is None:
         return None
     lim = limits["limits"][grade]
-    return {"action": BUYING_ACTIONS[grade], "limit_pct": lim,
-            "text": f"{BUYING_ACTIONS[grade]} Up to {lim}% of the channel's current spend per quarter "
+    action = BUYING_NO_STEP if no_step(raise_grade) else BUYING_ACTIONS[grade]
+    return {"action": action, "limit_pct": lim,
+            "text": f"{action} Up to {lim}% of the channel's current spend per quarter "
                     f"({'default' if limits['from'] == 'default' else limits['from']})."}
 
 

@@ -273,7 +273,7 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "interactions": pairs,
         "model_spec": {"saturation": sat, "l_max": l_max, "yearly_seasonality": k,
                        "interaction_prior_sd": gsd,
-                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2)),
+                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", GEO_POOLING_SD)),
                        "saturation_prior": _saturation_prior(spec_in, sat),
                        "effect_prior": _effect_prior(spec_in, sat),
                        "adstock_prior": dict(spec_in.get("adstock_prior") or {}),
@@ -1713,7 +1713,9 @@ def _common(p: argparse.ArgumentParser) -> None:
 # Half-saturation prior (v0.9): x_half ~ LogNormal(log x_ref, HALF_SAT_SDLOG),
 # 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
 HALF_SAT_SDLOG = 0.7
+GEO_POOLING_SD = 0.2                # how far a region's effect may be from the channel's, unless model_spec says
 ROI_PRIOR_SIGMA = ROI_PRIOR[1]      # the ROI prior's log-scale sigma, unless model_spec sets it
+SPREADS = {"half_saturation_sdlog": HALF_SAT_SDLOG, "geo_pooling_sd": GEO_POOLING_SD, "roi_prior_sigma": ROI_PRIOR_SIGMA}
 EFFECT_AT_REF_SD = 0.25
 # A creative's log weight: its attributes' effects, plus a part of its own.
 ATTRIBUTE_SD = 0.3                 # one attribute level's effect
@@ -2118,6 +2120,14 @@ def prior_sales(data: dict) -> dict:
         return sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
 
 
+def _recommended(data: dict) -> dict:
+    """The prepared data with the starting assumptions ``init`` writes, and
+    hb's own spreads around them."""
+    from .priors import RECOMMENDED, hb_effect_prior_mu
+    return {**data, **RECOMMENDED["hb"], **SPREADS,
+            "effect_prior_mu": hb_effect_prior_mu(data["x_ref"], data["scale"], data["ymean"])}
+
+
 def write_prior_check(data: dict, spec: dict, out) -> Path | None:
     """The prior predictive check beside the export (prior_check.json), so
     grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
@@ -2126,9 +2136,12 @@ def write_prior_check(data: dict, spec: dict, out) -> Path | None:
     check can't read (it covers the half-saturation logistic model only)
     writes nothing, and says why; grading then lists the check as not
     assessed."""
-    from .priors import hb_prior_check
+    from .priors import beside_recommended, hb_prior_check
+    seed = int(spec["sampling"]["seed"])
     try:
-        report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
+        report = beside_recommended(hb_prior_check(data, seed=seed),
+                                    lambda: hb_prior_check(_recommended(data), seed=seed),
+                                    any(data.get(k, v) != v for k, v in SPREADS.items()))
     except UserValueError:
         print(f"Note: prior_check.json not written: the prior check covers hb's half-saturation "
               f"logistic model only (this model: saturation {data['saturation']!r}, saturation_prior "

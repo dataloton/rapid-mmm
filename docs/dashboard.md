@@ -106,8 +106,8 @@ health stops nothing.
 
 With `--run`, the page also shows:
 - **Grades:** each channel's evidence grade beside its ROI, marginal ROI and
-  curve, and what would raise it. Without a grades file these say "not
-  graded".
+  curve, and what would raise it, or why nothing does yet. Without a grades
+  file these say "not graded".
 - **Experiments tab:** the run file's registry, worded as the report's
   experiments register.
 - **Calibration:** each channel's calibration names its test and how it

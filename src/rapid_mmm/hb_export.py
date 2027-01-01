@@ -644,14 +644,17 @@ def creative_weights(xp, data: dict, delta):
     return e / norm[data["creative_chan"]]
 
 
-def column_weights(xp, data: dict, weights=None):
-    """(J,) weight per spend column: 1 for a channel column, w_k for a creative."""
-    if weights is None or not len(data["creatives"]):
+def column_weights(xp, data: dict, weights):
+    """(J,) weight per spend column: 1 for a channel column, w_k for a creative.
+    ``weights`` is None for a model without creatives only."""
+    if not len(data["creatives"]):
         return data["plain"]
+    if weights is None:                 # or their spend would count as zero (issue 194)
+        raise InternalError("the model has creatives: pass their weights")
     return data["plain"] + xp.dot(data["creative_sel"], weights)
 
 
-def channel_input(xp, data: dict, params: dict, weights=None, mults=None):
+def channel_input(xp, data: dict, params: dict, weights, mults=None):
     """(C,G,T) weighted, adstocked spend per channel over its geo scale.
     Adstock is linear, so weighting creatives first gives the same series as
     adstocking each. ``mults``: (C,) spend multipliers."""
@@ -664,7 +667,7 @@ def channel_input(xp, data: dict, params: dict, weights=None, mults=None):
     return eff / data["scale"][:, :, None]
 
 
-def media_terms(xp, data: dict, params: dict, weights=None, mults=None):
+def media_terms(xp, data: dict, params: dict, weights, mults=None):
     """Saturated series (C,G,T), channel effects (C,G,T) and declared synergy
     terms (list of G,T), in scaled outcome units."""
     sats = saturate(xp, channel_input(xp, data, params, weights, mults), params,
@@ -980,13 +983,13 @@ def build_model(data: dict):
             K = len(data["creatives"])
             delta = pt.zeros(K)
             if data["attr_columns"]:
-                theta = pm.Normal("theta", 0, 0.3, dims="attribute")
+                theta = pm.Normal("theta", 0, ATTRIBUTE_SD, dims="attribute")
                 delta = delta + pt.dot(data["attr_rows"], theta)
             if data["free_creatives"]:
                 sel = np.zeros((K, len(data["free_creatives"])))
                 for j, n in enumerate(data["free_creatives"]):
                     sel[data["creatives"].index(n), j] = 1.0
-                tau = pm.HalfNormal("creative_sd", 0.15)
+                tau = pm.HalfNormal("creative_sd", CREATIVE_SD)
                 u = pm.Normal("creative_z", 0, 1, dims="free_creative")
                 delta = delta + tau * pt.dot(sel, u)
             weights = pm.Deterministic("creative_weight", creative_weights(pt, data, delta),
@@ -1712,6 +1715,9 @@ def _common(p: argparse.ArgumentParser) -> None:
 HALF_SAT_SDLOG = 0.7
 ROI_PRIOR_SIGMA = ROI_PRIOR[1]      # the ROI prior's log-scale sigma, unless model_spec sets it
 EFFECT_AT_REF_SD = 0.25
+# A creative's log weight: its attributes' effects, plus a part of its own.
+ATTRIBUTE_SD = 0.3                 # one attribute level's effect
+CREATIVE_SD = 0.15                 # the scale of the creatives' own parts
 HB_ADSTOCK_DEFAULT = (2.0, 2.0)     # alpha ~ Beta(2, 2) unless model_spec.adstock_prior
 EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome units
 

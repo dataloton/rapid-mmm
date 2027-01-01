@@ -1843,6 +1843,7 @@ Already merged for it: the split of `init`, `check` and `doctor` into functions 
 - **Found while building those, also for 0.12.4** (added 2026-12-30):
   - Meridian is never compared with the no-media forecast when `init` added a population column ([issue 168](https://github.com/dataloton/rapid-mmm/issues/168)).
   - PyMC-Marketing fits on national data skip the check on starting assumptions ([issue 171](https://github.com/dataloton/rapid-mmm/issues/171)).
+  - hb's check on starting assumptions counts spend that's split by creative as zero ([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)). It will draw each creative's weight from the model's own priors, as the fit does.
   - `rapid-mmm health MODEL` leaves the no-media forecast out ([issue 174](https://github.com/dataloton/rapid-mmm/issues/174)). It is fixed together with the sentence on left-out weeks.
   - hb fitted with the config `init` writes gets D on every channel ([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)).
   - The test planner takes the spend off a count ([issue 176](https://github.com/dataloton/rapid-mmm/issues/176)). Ranking tests without the value of an order waits for 0.13.

@@ -822,7 +822,9 @@ inside `model_spec`:
 With `"prior_gate": true`, the fit first draws from the priors. It stops
 if media's share of revenue under them has a 90% interval outside 1% to
 30%; that limit was fixed before any fit and isn't adjusted. The check
-covers the half-saturation logistic model only. When the gate fails,
+covers the half-saturation logistic model only. For spend split by creative
+it draws each creative's weight as well, so all of a channel's spend counts.
+When the gate fails,
 change the priors (for example `"model_spec": {"effect_prior": "roi"}`)
 and read `prior_check.json` for each channel's implied ROI. For example:
 

@@ -495,6 +495,19 @@ have the details. All data in the repo is synthetic.
     config no longer describes the model, the fit's own file is kept, or the
     model's own draws are read, and the command says so. A later export
     without `--config` then keeps the check. It used to remove it.
+- **hb's check on starting assumptions now counts spend that's split by
+  creative** ([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)). It
+  counted that spend as zero. So a model could fail that should pass, and pass
+  that should fail. With every channel split by creative, media's share was
+  always 0%, and every channel got D. This affects hb models with `creatives`:
+  their grades since 0.12.1, the limits that the budget tools take from those
+  grades by default, and fits with `"prior_gate": true` since 0.10.0. The fits
+  and their returns were right.
+
+  Export a model like that again with `rapid-mmm-export-hb`, then grade it again.
+  It needs no new fit. If the check stopped a fit, run the fit again. On the
+  sample in `data/hb`, the range goes from 1.6%–48.7% of revenue to 16.9%–87.8%,
+  which fails either way.
 
 ### Added
 

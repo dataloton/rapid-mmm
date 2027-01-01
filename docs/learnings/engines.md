@@ -513,6 +513,19 @@ What the defaults give, on models fitted with the config `init` writes:
 | Business F, national totals | 145%–690% (fails) |
 | Business F by region, not pooled | 183%–307% (fails) |
 
+*2026-12-30, v0.12.4:* hb's check counted spend split by creative as zero
+([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)).
+`media_terms` takes the creatives' weights, and without them it took the model
+for one that has no creatives. The check never passed them. On `data/hb` with
+`effect_prior: "roi"`, only TV split, media's range was 2.6% to 24.0%, a pass;
+with the weights it is 5.7% to 37.3%, a fail. One test did run the check on that
+sample, but asked only for a range that isn't empty. The weights now have no
+default, creatives without them are an error, and the check draws them from the
+model's own priors. They average 1 over a channel's spend, so splitting it by
+creative hardly moves the range (0.3 points at most here). The new tests compare
+the range with that of one column per channel, and with draws from hb's own PyMC
+model.
+
 ## A sensible media share doesn't make sensible sales
 
 *2026-12-23, v0.12.2.* The gate above looks at media's share of revenue

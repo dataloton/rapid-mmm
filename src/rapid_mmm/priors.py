@@ -128,7 +128,7 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
     """Draws from hb's priors for the media part (numpy, the model's own
     formulas), in the model's parameterisation."""
     import numpy as np
-    from .hb_export import EFFECT_AT_REF_SD, HALF_SAT_SDLOG
+    from .hb_export import ATTRIBUTE_SD, CREATIVE_SD, EFFECT_AT_REF_SD, HALF_SAT_SDLOG, creative_weights
 
     rng = np.random.default_rng(seed)
     C, G = len(data["channels"]), len(data["geos"])
@@ -158,6 +158,16 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
     geo_sd = np.abs(rng.normal(0, data["geo_pooling_sd"], size=(n, C)))
     geo_z = rng.normal(size=(n, G, C))
     p["beta"] = beta_ch[:, None, :] * np.exp(geo_sd[:, None, :] * geo_z)
+    if data.get("creatives"):
+        # Drawn last, so a model without creatives keeps its draws.
+        delta = np.zeros((n, len(data["creatives"])))
+        if data["attr_columns"]:
+            delta += rng.normal(0, ATTRIBUTE_SD, size=(n, len(data["attr_columns"]))) @ data["attr_rows"].T
+        if data["free_creatives"]:
+            own = [data["creatives"].index(c) for c in data["free_creatives"]]
+            tau = np.abs(rng.normal(0, CREATIVE_SD, size=(n, 1)))
+            delta[:, own] += tau * rng.normal(size=(n, len(own)))
+        p["creative_weight"] = np.array([creative_weights(np, data, d) for d in delta])
     return p
 
 
@@ -175,7 +185,7 @@ def hb_prior_check(data: Mapping, n: int = 1000, seed: int = 0) -> dict:
     for i in range(n):
         q = {"alpha": p["alpha"][i], "lam": p["lam"][i], "beta": p["beta"][i],
              "gamma": np.zeros(len(data["interactions"]))}
-        _, effects, _ = media_terms(np, data, q)
+        _, effects, _ = media_terms(np, data, q, p["creative_weight"][i] if data["creatives"] else None)
         share[i] = float((effects[:, :, train] * ym[None, :, None]).sum()) / revenue
         # Steady-state effect of the reference week (normalised adstock: the
         # adstocked level of a constant spend is that spend), through the curve.

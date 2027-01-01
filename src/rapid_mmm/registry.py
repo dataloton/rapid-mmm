@@ -782,7 +782,16 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
     for r in records:
         chans = r.get("channels") or [r.get("channel")]
         tag = f"experiment {r['id']} (revision {r['revision']})"
-        if any(c not in channels for c in chans):
+        missing = [c for c in chans if c not in channels]
+        if missing:
+            # Preserve registry order and name only the absent channels of a
+            # factorial test. Matching still excludes exactly the same tests.
+            if len(missing) == 1:
+                notes.append(f"{tag} tested a channel that isn't in the fit config: {missing[0]}; "
+                             "not used. If the channel was renamed, register the test again under its new name.")
+            else:
+                notes.append(f"{tag} tested channels that aren't in the fit config: {', '.join(missing)}; "
+                             "not used. If they were renamed, register the test again under their new names.")
             continue
         # First: a planned test starts after the data ends, and what matters
         # is that it hasn't run, not that its weeks are outside the data.

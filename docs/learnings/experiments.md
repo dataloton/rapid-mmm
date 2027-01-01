@@ -1274,3 +1274,14 @@ in the same way, back to 0.9.0.
 - **Guard where the prior is built as well as where tests are matched.** A
   test can also be written straight into a config, and scripts call
   `build_model` on their own.
+
+## Explain tests that no longer match a channel
+
+A renamed channel silently removed its test from registry calibration (#140).
+Keep matching's eligibility rule, but name the missing channel(s) in the
+same notes used by the fit. The preliminary national-spend and ROAS calls
+discard their notes; the final calibration record keeps the notes once.
+For a factorial, name only the missing channel(s), not the channels that
+remain in the fit. On the dashboard, put the refusal in the model's
+set-aside list, not a channel row that is no longer present. Use the run
+file's display name when available, otherwise the ordinary channel label.

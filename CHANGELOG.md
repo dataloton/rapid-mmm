@@ -16,6 +16,12 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Explain registered tests left out because a channel is absent from the fit**
+  ([issue 140](https://github.com/dataloton/rapid-mmm/issues/140)). Fit notes
+  name only absent channels, once per test, and suggest re-registering a
+  renamed channel. The dashboard shows the reason in English and French,
+  with display names, even when no channel row exists. Calibration is unchanged.
+
 - `rapid-mmm doctor` now explains that engine agreement alone cannot raise a grade above Unclear ([#161](https://github.com/dataloton/rapid-mmm/issues/161)).
 - The sample B regeneration test now tolerates last-digit rounding in `truth.json` on macOS ([issue 190](https://github.com/dataloton/rapid-mmm/issues/190)).
 - The doctor PyMC-Marketing timeout test now scopes its `subprocess.run` stub

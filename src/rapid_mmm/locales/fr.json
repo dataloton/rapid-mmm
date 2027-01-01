@@ -1341,6 +1341,8 @@
   "dash.refused.synthetic_control": {"text": "Son contrôle synthétique a échoué à ses propres vérifications.", "status": "machine draft, needs native review", "source": "4acefe4a"},
   "dash.refused.spend_missing": {"text": "Son enregistrement omet une partie des dépenses modifiées.", "status": "machine draft, needs native review", "source": "05892cea"},
   "dash.refused.outside_period": {"text": "Ses semaines ne sont pas toutes dans la période sur laquelle le modèle a été ajusté.", "status": "machine draft, needs native review", "source": "0d363bee"},
+  "dash.refused.missing_channel": {"text": "Son canal n’est pas dans le modèle : {channels}.", "status": "machine draft, needs native review", "source": "da971f18"},
+  "dash.refused.missing_channels": {"text": "Ces canaux ne sont pas dans le modèle : {channels}.", "status": "machine draft, needs native review", "source": "2d353c33"},
   "dash.refused.other_regions": {"text": "Ses régions ne sont pas toutes dans le modèle.", "status": "machine draft, needs native review", "source": "bda8fa6a"},
   "dash.refused.two_channels": {"text": "Il a testé deux canaux ensemble, ce que ce modèle ne peut pas utiliser.", "status": "machine draft, needs native review", "source": "990e445f"},
   "dash.refused.other_currency": {"text": "Il est mesuré dans une autre devise que le modèle.", "status": "machine draft, needs native review", "source": "f1705e3f"},

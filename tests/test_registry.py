@@ -146,10 +146,30 @@ def test_matching_skips_out_of_scope_tests_with_reasons():
     found, notes = registry.matching(recs, ["tv"], None, geos=["g01"])
     assert not found and "geos the model doesn't have" in notes[0]
     found, notes = registry.matching(recs, ["search"], None)
-    assert not found and not notes  # another channel: silently not relevant
+    assert not found and notes == [
+        "experiment c-tv-go-dark (revision 1) tested a channel that isn't in the fit config: tv; "
+        "not used. If the channel was renamed, register the test again under its new name."]
     disagree = [dict(go_dark(analysis={"verdict": "disagree"}), revision=1)]
     found, notes = registry.matching(disagree, ["tv"], None)
     assert not found and "disagree" in notes[0]
+
+
+@pytest.mark.parametrize("configured, missing", [
+    (["tv"], "search"), (["search"], "tv"), (["other"], "tv, search")])
+def test_matching_names_only_missing_channels_in_a_factorial(configured, missing):
+    rec = dict(factorial(), revision=2)
+    found, notes = registry.matching([rec], configured)
+    assert found == []
+    (note,) = notes
+    if configured == ["other"]:
+        assert note == ("experiment c-tv-search-factorial (revision 2) tested channels that aren't "
+                        "in the fit config: tv, search; not used. If they were renamed, "
+                        "register the test again under their new names.")
+    else:
+        assert note == (f"experiment c-tv-search-factorial (revision 2) tested a channel that isn't "
+                        f"in the fit config: {missing}; not used. If the channel was renamed, "
+                        "register the test again under its new name.")
+    assert registry.matching([rec], rec["channels"]) == ([rec], [])
 
 
 def test_a_single_method_result_never_calibrates():

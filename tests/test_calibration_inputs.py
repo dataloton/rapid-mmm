@@ -186,6 +186,20 @@ def test_business_es_converted_pull_uses_a_records_structural_spread(tmp_path):
     assert c1["prior"]["mu"] == pytest.approx(c0["prior"]["mu"], abs=0.1)
 
 
+def test_converted_prior_names_missing_channel_without_changing_the_prior(tmp_path):
+    reg = tmp_path / "experiments"
+    original = json.loads((BE / "experiments" / "e-tv-go-dark-atlantic.json").read_text(encoding="utf-8"))
+    original = {k: v for k, v in original.items() if k not in ("revision", "history")}
+    registry.register(reg, original)
+    before, rec_before = _pull_e(reg)
+    registry.register(reg, {**original, "id": "renamed-channel", "channel": "old_tv"})
+    after, rec_after = _pull_e(reg)
+    assert before["roi_priors"] == after["roi_priors"]
+    assert rec_before["used"] == rec_after["used"]
+    (note,) = [n for n in rec_after["notes"] if "renamed-channel" in n]
+    assert "old_tv; not used." in note and "register the test again" in note
+
+
 def test_a_spread_wide_enough_to_lose_the_sign_is_refused_by_the_routes_own_gate(tmp_path):
     """The gate (ratio positive on 90% of draws) is applied to the widened
     draws: with a spread the size of its se, E's TV go-dark is positive on
@@ -255,6 +269,19 @@ def test_a_national_models_lift_row_sits_at_national_spend(tmp_path):
     assert row["delta_y"] == pytest.approx(-96000 / 8)
     (note,) = _national_notes(rec["notes"])
     assert "c-tv-go-dark" in note and "40,000" in note
+
+
+@pytest.mark.parametrize("mode", ["lift", "roas"])
+def test_a_fit_names_a_missing_channel_once_when_matching_twice(tmp_path, mode):
+    folder = tmp_path / "experiments"
+    registry.register(folder, go_dark(), now="2026-12-08T10:00:00Z")
+    registry.register(folder, go_dark(id="renamed-channel", channel="old_tv"),
+                      now="2026-12-08T10:00:00Z")
+    cfg, rec = _national_pull(tmp_path, {k: 30000 for k in range(27, 35)}, calibration_mode=mode)
+    assert rec["used"] == [{"id": "c-tv-go-dark", "revision": 1}]
+    assert cfg["calibration" if mode == "lift" else "roas_calibration"]
+    (note,) = [n for n in rec["notes"] if "renamed-channel" in n]
+    assert "old_tv; not used." in note and "register the test again" in note
 
 
 def test_national_spend_is_the_last_13_on_air_weeks_before_the_test(tmp_path):

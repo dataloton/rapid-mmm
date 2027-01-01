@@ -81,6 +81,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 
 ## Experiments
 
+- 2026-12-30 · v0.13 · A test of a missing or renamed channel must be named once in the fit's notes and in the dashboard's model-level set-aside list; leave the calibration selection unchanged. [→](learnings/experiments.md#explain-tests-that-no-longer-match-a-channel)
+
 - 2026-12-08 · v0.9 · Registry and run history keep one JSON file per record so runs from different machines never conflict in git; revisions stay inside the file. [→](learnings/experiments.md#one-file-per-record)
 - 2026-12-08 · v0.9 · Calibrate with `sqrt(se² + tau²)`: the method's se plus the placebo check's structural spread. [→](learnings/experiments.md#a-calibration-is-only-as-precise-as-the-test-design)
 - 2026-12-08 · v0.9 · Split a pooled geo lift by spend change with sigmas whose variances sum to the test's: no extra information. [→](learnings/experiments.md#splitting-a-pooled-lift-across-geos)

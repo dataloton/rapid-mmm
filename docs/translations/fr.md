@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1984 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -1314,6 +1314,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `dash.refused.synthetic_control` | `` Its synthetic control failed its own checks. `` | `` Son contrôle synthétique a échoué à ses propres vérifications. `` |
 | draft | `dash.refused.spend_missing` | `` Its record leaves out part of the spend it changed. `` | `` Son enregistrement omet une partie des dépenses modifiées. `` |
 | draft | `dash.refused.outside_period` | `` Its weeks aren't all in the period the model was fitted on. `` | `` Ses semaines ne sont pas toutes dans la période sur laquelle le modèle a été ajusté. `` |
+| draft | `dash.refused.missing_channel` | `` Its channel isn't in the model: {channels}. `` | `` Son canal n’est pas dans le modèle : {channels}. `` |
+| draft | `dash.refused.missing_channels` | `` These channels aren't in the model: {channels}. `` | `` Ces canaux ne sont pas dans le modèle : {channels}. `` |
 | draft | `dash.refused.other_regions` | `` Its regions aren't all in the model. `` | `` Ses régions ne sont pas toutes dans le modèle. `` |
 | draft | `dash.refused.two_channels` | `` It tested two channels together, which this model can't use. `` | `` Il a testé deux canaux ensemble, ce que ce modèle ne peut pas utiliser. `` |
 | draft | `dash.refused.other_currency` | `` It is measured in another currency than the model. `` | `` Il est mesuré dans une autre devise que le modèle. `` |

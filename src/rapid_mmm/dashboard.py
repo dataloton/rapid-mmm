@@ -613,8 +613,16 @@ def _refusal(rest: str) -> str:
     return t("dash.refused." + next((name for key, name in REFUSALS if key in rest), "other"))
 
 
+# Match the specific registry notes before generic refusal phrases. For
+# the singular form keep the entire channel key (it may contain a comma).
+MISSING_CHANNEL = re.compile(r"^ tested a channel that isn't in the fit config: (.*); not used\. "
+                             r"If the channel was renamed, register the test again under its new name\.$", re.S)
+MISSING_CHANNELS = re.compile(r"^ tested channels that aren't in the fit config: (.*); not used\. "
+                              r"If they were renamed, register the test again under their new names\.$", re.S)
+
+
 def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
-                        why: dict | None = None) -> dict:
+                        why: dict | None = None, channel_label=None) -> dict:
     """Fix 3: each channel's calibration status for one model, worded here.
 
     "calibrated by <test id>, in-model" (simulated inside the model, or an
@@ -625,7 +633,8 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     (``REFUSALS``); "not calibrated"; or "not recorded" for an export that
     doesn't say. A calibrated channel lists any other test of its that was.
     Set-aside tests whose channel isn't known (no registry from a run file)
-    are listed under ``set_aside``.
+    or whose tested channels are missing from the fit are listed under
+    ``set_aside``.
 
     The reason shown is the register's (``why``, A15's wording), never the
     export's own note: those are written for the analyst and can cite the
@@ -645,7 +654,12 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     for ts in r.calibration.values():
         used_ids |= {x.get("experiment") for x in (ts if isinstance(ts, list) else [ts]) if isinstance(x, dict)}
     told = set()
+
+    def shown_channel(c):
+        return channel_label(c) if channel_label else labels.get("channels", {}).get(c, label(c))
+
     for note in ce.get("notes") or []:
+        missing = False
         m = EXCLUDED.match(note)
         if m:
             test = m.group(1)
@@ -655,14 +669,27 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
             # and its channel read "not calibrated". ``why`` isn't used: the
             # register only knows the tests a person set aside.
             m = NOTE_OF.match(note)
-            if not m or NOT_A_REFUSAL.search(m.group(2)):
+            if not m:
                 continue
-            test, reason = m.group(1), _refusal(m.group(2))
+            test, rest = m.groups()
+            single, multiple = MISSING_CHANNEL.fullmatch(rest), MISSING_CHANNELS.fullmatch(rest)
+            if single or multiple:
+                missing = True
+                names = [single.group(1)] if single else multiple.group(1).split(", ")
+                reason = t("dash.refused.missing_channel" if single else "dash.refused.missing_channels",
+                           channels=", ".join(shown_channel(c) for c in names))
+            elif NOT_A_REFUSAL.search(rest):
+                continue
+            else:
+                reason = _refusal(rest)
         if test in told or test in used_ids:
             continue
         told.add(test)
         ch = exp_channel.get(test)
-        (refused.setdefault(ch, []) if ch else set_aside).append({"test": test, "reason": reason})
+        # No channel row exists for a renamed channel. A partial factorial
+        # is also a model-level refusal, not a refusal of its remaining channel.
+        (refused.setdefault(ch, []) if ch and not missing else set_aside).append(
+            {"test": test, "reason": reason})
     # Calibration off: the fit's registry search was switched off and it
     # calibrated no channel from its own config either.
     off = bool(ce) and not searched and not any(r.calibration.values())
@@ -948,7 +975,8 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", sourc
         from .report.appendix import register_entries
         why = {e["record"]["id"]: e["why"]
                for e in register_entries(exps, inputs.readout_checks, inputs.grades)}
-    payload["calibration"] = {m: calibration_payload(r, exp_channel, payload["labels"], why)
+    payload["calibration"] = {m: calibration_payload(r, exp_channel, payload["labels"], why,
+                                                     channel_label=inputs.channel_label if inputs else None)
                               for m, r in ms.models.items()}
     payload["grades"] = grades_payload(inputs.grades if inputs else None, channels, payload["labels"],
                                        lacking(ms.models))

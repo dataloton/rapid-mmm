@@ -1340,6 +1340,8 @@
   "dash.refused.synthetic_control": {"text": "Its synthetic control failed its own checks."},
   "dash.refused.spend_missing": {"text": "Its record leaves out part of the spend it changed."},
   "dash.refused.outside_period": {"text": "Its weeks aren't all in the period the model was fitted on."},
+  "dash.refused.missing_channel": {"text": "Its channel isn't in the model: {channels}."},
+  "dash.refused.missing_channels": {"text": "These channels aren't in the model: {channels}."},
   "dash.refused.other_regions": {"text": "Its regions aren't all in the model."},
   "dash.refused.two_channels": {"text": "It tested two channels together, which this model can't use."},
   "dash.refused.other_currency": {"text": "It is measured in another currency than the model."},

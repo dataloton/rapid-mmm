@@ -184,6 +184,40 @@ def test_a_refused_test_is_on_screen_beside_the_one_that_was_used(node, run_e, t
     assert any("PyMC-Marketing: tv-second was set aside. Its two analysis methods disagree." in v for v in vis)
 
 
+@pytest.mark.parametrize("lang, reason, many", [
+    ("en", "Its channel isn't in the model: Archived TV.",
+     "These channels aren't in the model: Archived TV, Archived search."),
+    ("fr", "Son canal n’est pas dans le modèle\u00a0: Archived TV.",
+     "Ces canaux ne sont pas dans le modèle\u00a0: Archived TV, Archived search.")])
+def test_missing_channels_are_explained_once_on_screen(node, run_e, tmp_path, lang, reason, many):
+    from rapid_mmm import i18n, registry
+    from test_registry import go_dark, factorial
+
+    r = MMMResults.load(E / "pymc_likelihood")
+    missing = dict(go_dark(id="renamed-channel", channel="old_tv"), revision=1)
+    spend = factorial()["spend"]
+    pair = dict(factorial(id="missing-pair", channels=["old_tv", "old_search"],
+                          spend={"old_tv": spend["tv"], "old_search": spend["search"]}), revision=1)
+    partial = dict(factorial(id="partial-pair", channels=["tv", "old_tv"],
+                             spend={"tv": spend["tv"], "old_tv": spend["search"]}), revision=1)
+    _, notes = registry.matching([missing, pair, partial], r.list_channels())
+    ce = r.calibration_experiments
+    r = replace(r, calibration_experiments={**ce, "notes": [*ce["notes"], *notes, *notes]})
+    run = replace(run_e, experiments=[*run_e.experiments, missing, pair, partial],
+                  channel_labels={**run_e.channel_labels, "old_tv": "Archived TV",
+                                  "old_search": "Archived search"})
+    with i18n.use(lang):
+        payload = build_payload(ModelSet({"pymc_likelihood": r}), {"pymc_likelihood": "PyMC-Marketing"}, run)
+        set_aside = payload["calibration"]["pymc_likelihood"]["set_aside"]
+        by_id = {x["test"]: x["reason"] for x in set_aside}
+        assert by_id["renamed-channel"] == reason
+        assert by_id["missing-pair"] == many
+        assert by_id["partial-pair"] == reason
+        vis = read_page(node, write_page(payload, tmp_path, texts=dash.page_texts([lang], {}, lang)))["tabs"]["channels"]["visible"]
+    for test, text in [("renamed-channel", reason), ("missing-pair", many), ("partial-pair", reason)]:
+        assert len([line for line in vis if test in line and " ".join(text.split()) in " ".join(line.split())]) == 1
+
+
 def test_a_fit_with_calibration_off_says_so_on_every_channel(page_e, run_e):
     """Fits with registry calibration switched off (E's hb_fit, meridian_fit
     and the replaced pymc_fit): every channel, OLV (a test set aside

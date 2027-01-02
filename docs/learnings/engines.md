@@ -281,8 +281,9 @@ would have given the wrong answer for D's copy.
   varies widely (6–8 levels, 2.7–4.3×) and the half-saturation interval is
   still 89–167% as wide as its prior. Report two signals separately: too
   few spend levels ("don't trust predictions at other spend levels; a
-  scale-up test would help") and weak contraction alone ("returns near
-  current spend are reliable; large moves rely partly on assumptions").
+  scale-up test would help") and weak contraction alone ("large changes in
+  spend rely partly on assumptions"; until 0.12.4 it also called returns near
+  current spend reliable, [which it never checked](#a-check-speaks-only-of-what-it-checked)).
   Contraction alone can't show identification: business C's TV interval is
   narrow (24% of the prior) at only 3 spend levels, narrowed by the prior
   and the trade-off with the effect size.
@@ -1158,3 +1159,19 @@ An export without the record isn't one that left nothing out, so no comparison
 says anything about it. Its next export can fill the record in, but only from a
 config that gives exactly what the model kept. Otherwise the command says that
 the export can't name the weeks.
+
+## A check speaks only of what it checked
+
+*2026-12-31 · v0.12.4.* hb's curve-shape check compares how wide the
+half-saturation point is before and after the fit. Its message ended "returns
+near current spend are reliable", and the dashboard showed that for channels
+graded D. The check never looks at the return, so it can't call one reliable.
+The message now stops at the curve and points to the grade.
+
+The sentence is saved in every hb export, and an export can't be written again
+without its model. `results.shape_texts` puts it right as the export is read,
+so the tools, the report and the dashboard all get the new text. The committed
+exports stay as they were.
+
+Tests: `test_no_curve_shape_text_calls_a_return_reliable`, which reads every
+committed export, in `tests/test_client_statements.py`.

@@ -451,6 +451,17 @@ def written(text: str, translations: dict | None = None) -> str:
     return t(key) if key else text
 
 
+# Channel names, and words in one, that are written in capitals.
+ACRONYMS = {x.lower(): x for x in ("TV", "CTV", "OLV", "OOH", "DOOH", "SEO", "SEM", "PPC", "CRM", "SMS")}
+
+
+def usual_name(name: str) -> str:
+    """A channel's name in the data as people write it, for a channel nobody
+    gave a label: tv -> TV, paid_social -> Paid social, brand_tv -> Brand TV."""
+    words = [ACRONYMS.get(w, w) for w in name.replace("_", " ").lower().split(" ")]
+    return " ".join([words[0] if words[0].isupper() else words[0].capitalize(), *words[1:]])
+
+
 def in_english(text: str) -> str:
     """A catalogue text (a channel's name, say) as English has it; anything
     else as it is."""

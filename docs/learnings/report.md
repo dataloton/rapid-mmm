@@ -1168,3 +1168,38 @@ The recorded reports held that headline, so their tests passed.
   would, and again when a sentence beside it changes.
 
 Tests: `tests/test_next_test.py`.
+
+## Two figures side by side are one measure
+
+*2026-12-31, v0.12.4.* A channel's page said "next €1 returns 1.97, average
+0.67". The average was the median of the draws and the next euro was the slope of
+the mean curve, so a flattening channel had "room to grow". The dashboard showed
+about 3.9 for the same model's average, because it used the mean. Each figure was
+right on its own.
+
+Both now come from `results.at_median`, and the curves from `middle_curve`.
+A ranking and a summary sentence repeat the figures of a table, so they follow the
+same measure: on the first try the Comparison tab still put CRM first by the mean,
+beside a table of medians with TV first. What has to add up stays a mean ([decision](../DECISIONS.md#a-channels-return-is-the-median-everywhere-a-client-reads-it-2026-12-31)).
+
+## A reason comes from the part that set it
+
+*2026-12-31, v0.12.4.* Every channel graded D got one sentence: its budget "moved
+too little over three years". One was shown running in flights on the slide
+before, and another page said that no channel was held back by its data. The grade
+has two parts, the spend and how far the data narrowed the estimate, and only the
+first was ever read. `Facts.narrowing` reads the second, for the summary, the
+channel's page and the data page alike. 134 weeks were also "three years":
+rounding to years needs a limit on what it rounds away.
+
+An answer rests on its evidence as well. "Does media pay back?" said Yes with
+every channel graded D, because the rule only read the models' ranges.
+
+## A column name is read from the config
+
+*2026-12-31, v0.12.4.* The report parsed a column called `date` before it looked
+at the config, so a file with `week` stopped it, and so did every Meridian
+config, which keeps its column names in `coord_to_columns`. `column_names` turns
+each engine's config into one form, and it now runs first.
+
+Tests: `tests/test_client_statements.py`.

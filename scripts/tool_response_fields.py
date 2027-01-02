@@ -62,8 +62,11 @@ keep working; read each tool's own table.
   (such as `hb-f`).
 - **The engine:** `engine` everywhere except `get_model_health`, which
   calls it `source`.
-- **ROI's centre:** `roi` is the mean of the draws; `compare_models` also
-  gives `roi_median`, and no other tool does.
+- **ROI's centre:** `roi` and `mroi` are the mean of the draws, or for Robyn
+  the selected model's figures.
+  `get_channel_roi` and `get_model_summary` also give the medians,
+  `roi_median` and `mroi_median`, which the client report and the dashboard
+  show; `compare_models` gives `roi_median`.
 - **Intervals:** `*_ci` in most tools; `ci90` in `design_experiment` and
   `get_experiment`; `decay_ci90` for carryover; `ci` in
   `analyze_experiment`; separate `*_low` and `*_high` fields in
@@ -187,8 +190,10 @@ COMMON: dict[str, str] = {
     "incremental_outcome": "The outcome the channel added over the period: what would be lost if it were switched off.",
     "incremental_outcome_ci": "The interval for incremental_outcome.",
     "roi": "Return on investment: incremental outcome per unit of spend over the period.",
+    "roi_median": "The median of the model's ROI draws (roi is their mean, or Robyn's selected model); the figure the client report and the dashboard show.",
     "roi_ci": "The interval for roi.",
     "mroi": "Marginal ROI: the outcome from one more unit of spend at the current level.",
+    "mroi_median": "The median of the model's marginal ROI draws (mroi is their mean, or Robyn's selected model); the figure the client report and the dashboard show.",
     "mroi_ci": "The interval for mroi.",
     "roi_definition": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out).",
     "probability_roi_above_1": "The share of the model's draws in which ROI is above 1 (the channel pays back).",
@@ -306,7 +311,7 @@ _OPTIMIZER_COMPARE = {
 _CHANNELS_COMPARE = {
     "channels": "One row per channel: every model's estimate and whether they agree.",
     "channels[].models": "Per model, the channel's ROI, marginal ROI and share, with intervals.",
-    "channels[].models{model}.roi_median": "The median of the model's ROI draws (roi is their mean).",
+    "channels[].models{model}.roi_median": "The median of the model's ROI draws (roi is their mean, or Robyn's selected model).",
     "channels[].roi_overlap": "How much the models' ROI intervals overlap, as a share of the narrower one.",
     "channels[].mroi_overlap": "How much the models' marginal ROI intervals overlap, as a share of the narrower one.",
     "channels[].contribution_overlap": "How much the models' share-of-outcome intervals overlap, as a share of the narrower one.",

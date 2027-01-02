@@ -135,6 +135,6 @@ def test_curve_shape_signals_reach_scenario_messages(model):
     assert "curve_shape" not in _row(small, "search")                     # small move: fine
     big = shaped.run_scenario({"search": se * 1.25})
     assert _row(big, "search")["curve_shape"]["signal"] == "contraction"
-    assert "returns near current spend are reliable" in big["curve_shape_note"]
+    assert "This check doesn't cover the return itself; see its grade." in big["curve_shape_note"]
     assert "curve_shape_note" not in shaped.run_scenario({})
     assert "curve_shape" not in _row(model.run_scenario({"tv": tv * 1.5}), "tv")  # no notes

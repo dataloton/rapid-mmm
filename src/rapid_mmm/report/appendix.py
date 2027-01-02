@@ -18,6 +18,7 @@ from ..evidence import unbeaten
 from ..grades import also_limited_by
 from ..i18n import capped, formats, has, join, sentence, seq, t
 from ..known_text import known
+from ..results import at_median
 from . import answers, fmt, rules
 from .business import CHANNEL_COLOURS, Facts, _ynote, _years, _yshort, shown_lift
 from .data import ENGINE_COLOUR, ENGINE_LABEL, channel_spend, run_notes
@@ -698,7 +699,7 @@ def region_returns(f: Facts) -> Slide | None:
     if not hb:
         return None
     geos = hb.results.list_geos()
-    roi = {g: {c: hb.results.for_geo(g).channel_roi(c)["roi"] for c in f.every} for g in geos}
+    roi = {g: {c: at_median(hb.results.for_geo(g).channel_roi(c))["roi"] for c in f.every} for g in geos}
     cells = [[{"t": fmt.ratio(roi[g][c]), "fill": _roi_fill(roi[g][c], f.be)} for g in geos] for c in f.every]
     # Every channel is on the map; only those every model has are ranked (0.12.4).
     lead = [c for c in f.channels if all(roi[g][c] >= f.be for g in geos)]
@@ -729,7 +730,7 @@ def region_slides(f: Facts) -> list[Slide]:
     runs = _region_runs(f, hb)
     nat = hb.results
     nat_share = nat._total(nat._current_spend()) / nat.total_outcome
-    nat_roi = {c: nat.channel_roi(c)["roi"] for c in f.every}
+    nat_roi = {c: at_median(nat.channel_roi(c))["roi"] for c in f.every}
     nat_total_roi = nat._total(nat._current_spend()) / sum(c.spend for c in nat.channels.values())
     cfg = f.inp.config
     geo, date, target = cfg.get("geo_column"), cfg.get("date_column", "date"), cfg["target_column"]
@@ -739,7 +740,7 @@ def region_slides(f: Facts) -> list[Slide]:
         v = rf[g]
         rl = f.inp.region_label(g)
         r = v["r"]
-        roi = {c: r.channel_roi(c)["roi"] for c in f.every}
+        roi = {c: at_median(r.channel_roi(c))["roi"] for c in f.every}
         order = sorted(f.every, key=lambda c: -roi[c])
         # The bars show every channel; the words rank those every model has
         # (0.12.4), and one channel alone neither leads nor trails.
@@ -1146,10 +1147,12 @@ def funnel_view(f: Facts) -> Slide | None:
 
 # A deep dive's DATA line (v0.12 audit, item 37: it said "varies on its own"
 # by default, beside grade text blaming the spend). Drafted for approval.
-def _data_line(entry: dict, moves: str | None) -> str:
+def _data_line(entry: dict, moves: str | None, narrowing: str | None = None) -> str:
     """The DATA line from the channel's grades entry: the data part of its
     identifiability, the pairs it moves with, and whether its spend levels
-    can trace a curve. Without grades it claims nothing."""
+    can trace a curve. ``narrowing`` (``Facts.narrowing``) keeps it from
+    saying the models can separate a channel whose estimate the data barely
+    narrowed (0.12.4). Without grades it claims nothing."""
     if not entry:
         return t("dive.not_checked")
     v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
@@ -1160,7 +1163,10 @@ def _data_line(entry: dict, moves: str | None) -> str:
     elif v.get("data_part") in ("C", "D"):
         text = t("dive.little_variation")
     else:
-        text = t("dive.varies")
+        text = t({"barely": "dive.varies_barely", "unknown": "dive.varies_unknown"}.get(narrowing, "dive.varies"))
+        narrowing = None
+    if narrowing == "barely":
+        text = seq(text, t("dive.barely"))
     return seq(text, t("dive.few_levels")) if entry.get("curve_identifiable") is False else text
 
 
@@ -1235,7 +1241,7 @@ def deep_dives(f: Facts) -> list[Slide]:
                 t("dive.reasons", label=grading_words.CLIENT_ALSO_LABEL, reasons=seq(*also)) if also else "")
         regions, regions_text = [], None
         if hb:
-            rv = {geo: hb.results.for_geo(geo).channel_roi(c)["roi"] for geo in hb.results.list_geos()}
+            rv = {geo: at_median(hb.results.for_geo(geo).channel_roi(c))["roi"] for geo in hb.results.list_geos()}
             if len(rv) <= 6:
                 regions = [[inp.region_label(g_), fmt.ratio(v), _roi_fill(v, f.be)] for g_, v in rv.items()]
             else:   # too many tiles to read: the extremes in words
@@ -1281,13 +1287,14 @@ def deep_dives(f: Facts) -> list[Slide]:
                 fs = rows.groupby("funnel")["spend"].sum() / tot
                 funnel = t("dive.funnel", list=seq(*(f"{t('a9.stage_name', stage=k)} {fmt.pct(float(v))}"
                                                      for k, v in fs.items()), sep=" · "))
-        # response curve: each model's point curve, in the period's currency
+        # response curve: each model's median curve, in the period's currency
         series = []
         xmax = ymax = ymin = 0.0
         for m in has:
             pts = m.results.channels[c].response_curve
             if not pts:
                 continue
+            pts = list(zip((x for x, _ in pts), m.results.middle_curve(c, [x for x, _ in pts])))
             xmax = max(xmax, pts[-1][0])
             ymax, ymin = max(ymax, max(p[1] for p in pts)), min(ymin, min(p[1] for p in pts))
             series.append((m, pts))
@@ -1323,7 +1330,7 @@ def deep_dives(f: Facts) -> list[Slide]:
                     tail={"D": "weak", "C": "likely"}.get(g, "none"))
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  t("dive.many", n=len(pairs), a=f.low(pairs[0]), b=f.low(pairs[1])))
-        data_txt = _data_line(f.channel_grades(c), moves if pairs else None)
+        data_txt = _data_line(f.channel_grades(c), moves if pairs else None, f.narrowing(c))
         impl = (t("ans.stop", text=capped(t("move.hold_missing", names=f.low(c), n=1))) if c in f.missing else
                 block["buying"] if block else t(f"dive.use_{g if g in GRADES else 'none'}"))
         foot = [t("dive.breakeven", be=fmt.ratio(f.be), margin=margin)]
@@ -1654,15 +1661,11 @@ def _register_footnote(records: list[dict], readout_checks: dict | None) -> str:
     return seq(read, checked, t("a15.aside_note"))
 
 
-def _data_checks_head(f: Facts, first: dict) -> str:
-    """A16's heading from every data limit the grades record, not only the
-    pairs: it said "the data doesn't hold the grades back" on business C,
-    whose search and TV curves are capped for too few spend levels (v0.12
-    audit, item 38). Drafted for approval."""
-    if (f.inp.grades or {}).get("data_blocked"):
-        return t("a16.blocked")
+def _data_limits(f: Facts, first: dict) -> dict[str, list[str]]:
+    """The channels each data limit holds back, by the end of its ``a16.``
+    key; none when a data finding stopped the checks."""
     pairs, little, few = [], [], []
-    for c in f.every:
+    for c in f.every if not (f.inp.grades or {}).get("data_blocked") else ():
         entry = first.get(c) or {}
         v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
         if v.get("pairs"):
@@ -1671,11 +1674,24 @@ def _data_checks_head(f: Facts, first: dict) -> str:
             little.append(c)
         if entry.get("curve_identifiable") is False:
             few.append(c)
-    held = [c for c in f.every if c in pairs or c in little or c in few]
+    # Varied enough, and still the data hardly moved the estimate (0.12.4).
+    named = {*pairs, *little, *few}
+    barely = [c for c in f.every if c not in named and f.narrowing(c) == "barely"]
+    return {"moves": pairs, "little": little, "few": few, "barely": barely}
+
+
+def _data_checks_head(f: Facts, limits: dict[str, list[str]]) -> str:
+    """A16's heading from every data limit the grades record, not only the
+    pairs: it said "the data doesn't hold the grades back" on business C,
+    whose search and TV curves are capped for too few spend levels (v0.12
+    audit, item 38). Drafted for approval."""
+    if (f.inp.grades or {}).get("data_blocked"):
+        return t("a16.blocked")
+    held = {c for cs in limits.values() for c in cs}
     if not held:
         return t("a16.none", n=len(f.every))
     parts = []
-    for key, cs in (("moves", pairs), ("little", little), ("few", few)):
+    for key, cs in limits.items():
         if cs:
             parts.append(t(f"a16.{key}", names=f.lows(cs, cap=not parts), n=len(cs)))
     return t("a16.headline", n=len(held), total=len(f.every), parts=_clauses(*parts))
@@ -1697,6 +1713,7 @@ def data_checks(f: Facts) -> Slide | None:
             {"label": t("a16.high_weeks"), "w": 0.15}, {"label": t("a16.moves_with"), "w": 0.24},
             {"label": t("a16.grade"), "w": 0.08}]
     shapes = _spend_levels(f)
+    limits = _data_limits(f, first)
     rows = []
     for c in f.every:
         comp = (first.get(c) or {}).get("components") or {}
@@ -1711,9 +1728,10 @@ def data_checks(f: Facts) -> Slide | None:
                                {"t": t("a16.yes" if "flighted-channels-run-in-high-weeks" in kb else "a16.no")},
                                {"t": _listed(f.lab(p) for p in idv.get("pairs") or []) or "–", "wrap": True},
                                {"t": "", "chip": f.grade[c]}]})
-    return Slide("table", "appendix", t("a16.kicker"), _data_checks_head(f, first), "a16.pairs_explain_grades",
+    return Slide("table", "appendix", t("a16.kicker"), _data_checks_head(f, limits), "a16.pairs_explain_grades",
                  data={"columns": cols, "rows": rows, "size": 14},
-                 footnotes=[t("a16.footnote_one" if f.inp.one_series else "a16.footnote")])
+                 footnotes=[seq(t("a16.footnote_one" if f.inp.one_series else "a16.footnote"),
+                                t("a16.footnote_barely") if limits["barely"] else "")])
 
 
 def _rhat_cell(engine: str, h: dict) -> str:

@@ -8,6 +8,8 @@ slide is built, and listed by name only (``Inputs.left_out``).
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import math
 import re
@@ -19,7 +21,7 @@ from .. import currencies, data_check, data_file, i18n, outcomes, regions
 from ..errors import UserFacingError, UserFileNotFoundError, UserValueError, require_extra, user_data_dir
 from ..evidence import UNBEATEN, Benchmark, folder_kind, media_adds, unbeaten
 from ..i18n import DEFAULT, PSEUDO, resolve, t
-from ..results import MMMResults, quantile
+from ..results import MMMResults, at_median, quantile
 from . import fmt
 
 TAIL = 0.05  # 90% ranges
@@ -86,7 +88,7 @@ class ChannelStats:
     spend: float
     roi: float                 # median of the switch-off ROI draws (point ROI without draws)
     roi_ci: list[float] | None
-    mroi: float | None         # point mROI (the curve's slope at today's spend)
+    mroi: float | None         # median over draws, or point (the curve's slope at today's spend)
     mroi_ci: list[float] | None
     incremental: float         # median incremental revenue
 
@@ -117,7 +119,7 @@ def model_stats(key: str, engine: str, r: MMMResults, status: str) -> ModelStats
         inc, inc_ci = r._total(cur), None
     chans = {}
     for c in r.list_channels():
-        x = r.channel_roi(c)
+        x = at_median(r.channel_roi(c))      # the next dollar at the median, as the return is (0.12.4)
         draws = r.roi_draws(c)
         sp = x["spend"]
         if draws:
@@ -334,7 +336,7 @@ class Inputs:
 
     def label(self, channel: str) -> str:
         lab = (self.run.get("channel_labels") or {}).get(channel)
-        return self.written(lab or channel.replace("_", " ").capitalize())
+        return self.written(lab or i18n.usual_name(channel))
 
     def written(self, text: str) -> str:
         """The run file's own words, in the report's language when the run
@@ -548,21 +550,28 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
             exps.append(rj(p))
     config = opt("config", rj)
     geo_column = regions.column(config) if config else None
+    # The config says what the weekly data's columns are called. Its names go
+    # to every slide as one set (a Meridian config has its own keys for them);
+    # the run file's date_column is for a config that doesn't name one (0.12.4).
+    date_column = run.get("date_column", "date")
+    if config:
+        config = column_names(config, date_column)
+        date_column = config["date_column"]
     weekly = None
     if run.get("weekly_data"):
-        import io
-
         require_extra("report", "The client report")
-        date_column = run.get("date_column", "date")
         text = data_file.clean(run["weekly_data"], rt(root / run["weekly_data"]), date_column)
-        weekly = regions.read_frame(io.StringIO(text), geo_column, name=run["weekly_data"], parse_dates=[date_column])
+        # Without the column, check_weekly_data below says so in its own words.
+        header = next(csv.reader(io.StringIO(text)), [])
+        weekly = regions.read_frame(io.StringIO(text), geo_column, name=run["weekly_data"],
+                                    parse_dates=[c for c in header if c == date_column])
     check_same_data(run, root, models)
     check_channels(models, left_channels, left_out)
     if weekly is not None and config:
-        check_weekly_data(run["weekly_data"], weekly, config, run.get("date_column", "date"),
+        check_weekly_data(run["weekly_data"], weekly, config, date_column,
                           [data_check.recorded(h) for h in all_health.values()])
         check_spend_columns(weekly.columns, config, list(dict.fromkeys(c for m in models.values() for c in m.channels)),
-                            run.get("date_column", "date"))
+                            date_column)
     if weekly is not None:
         check_shares(run["weekly_data"], run, weekly)
     in_weekly = set(weekly[geo_column]) if weekly is not None and geo_column in weekly.columns else set()
@@ -573,8 +582,6 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         validation = rj(root / run["driver_validation"])
     media = None
     if run.get("media_detail"):
-        import io
-
         require_extra("report", "The client report")
         media = regions.read_frame(io.StringIO(rt(root / run["media_detail"])), geo_column,
                                    allow_empty=True)      # a national buy has no region

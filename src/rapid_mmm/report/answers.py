@@ -370,6 +370,11 @@ def _no_step(fix: str | None) -> str | None:
     return next((name for said, name in NO_STEP.items() if (fix or "").startswith(said)), None)
 
 
+def no_step(next_step: str | None) -> bool:
+    """Whether grades.json's next step says that nothing raises the grade yet."""
+    return _no_step(next_step) is not None
+
+
 def _start_action(fix: str | None) -> str | None:
     if _no_step(fix):
         return None                         # said on its own, before any other action
@@ -553,7 +558,7 @@ def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab
     test_ok = qs["test"]["letter"] == "A"
     start = fixes[_first(fixes, h.get("next_step"))][0] if fixes else None
     buying = buying_line(grade, quarter_limit(h, grade), limits_from, test_confirmed=test_ok, next_action=start,
-                         no_step=_no_step(h.get("next_step")) is not None)
+                         no_step=no_step(h.get("next_step")))
     word = t(f"grade.{grade}")
     return {"grade": grade, "words": word, "rows": rows, "buying": buying, "steps": steps,
             "headline": t("ans.headline", name=lab, grade=grade, word=word)}

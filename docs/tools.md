@@ -356,8 +356,8 @@ isn't flagged if it was ever off in the data. hb's curve-shape signals add
 `curve_shape` to a channel's row: for a shape that isn't identifiable (too
 few spend levels), on any move ("don't trust predictions at other spend
 levels; a scale-up test would help"); for one only weakly identified, on
-moves over 20% ("returns near current spend are reliable; large moves rely
-partly on assumptions"). `optimize_budget` builds its answer the same way,
+moves over 20% ("a move this large relies partly on the model's assumptions.
+This check doesn't cover the return itself; see its grade"). `optimize_budget` builds its answer the same way,
 so plans carry the same flags, the same net figures when `total_budget`
 isn't today's, and every model's answer to the plan: it is the best split
 for the model asked, and another model may say it loses money.

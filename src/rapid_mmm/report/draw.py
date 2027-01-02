@@ -553,17 +553,31 @@ def draw_map(c: Canvas, s: Slide, top: float):
     c.line(x0, py(d["be"]), x1, py(d["be"]), "#B45309", 1.5, dash=[6, 4])
     for v, lab in d["xticks"]:
         c.text(px(v), y1 + 28, lab, 15, "r", MUTED, "middle")
-    pays, below = t("map.pays_back"), t("map.below")
-    c.text(x1 - 8, y0 + 26, pays, 15, "xb", "#15803D", "end", ls=0.08)
-    c.text(x0 + 10, py(d["be"]) + 22, below, 15, "xb", "#B91C1C", ls=0.08)
     rmax = max(p["revenue"] for p in d["points"])
-    # label boxes (x0, y0, x1, y1), to keep labels apart; the two region labels come first
-    placed = [(x1 - 8 - text_width(pays, "xb", 15, 0.08), y0 + 12, x1 - 8, y0 + 30),
-              (x0 + 10, py(d["be"]) + 8, x0 + 10 + text_width(below, "xb", 15, 0.08),
-               py(d["be"]) + 26)]
-    bubbles = []
     ordered = sorted(d["points"], key=lambda q: -q["revenue"])
     radius = [8 + 34 * math.sqrt(max(p["revenue"], 0) / rmax) for p in ordered]
+    circles = [(px(p["spend"]), py(p["roi"]), r) for p, r in zip(ordered, radius)]
+    placed = []         # label boxes (x0, y0, x1, y1), to keep labels apart; the two areas' names come first
+
+    def name_area(text, colour, first, last, right):
+        """An area's name where no bubble covers it (0.12.4): the top corner
+        it has always had when that is free, else along the same line, else
+        lower down. With no free spot, the one the bubbles cover least."""
+        w = text_width(text, "xb", 15, 0.08)
+        ends = [x1 - 8, x0 + 10 + w]
+        ends = [*(ends if right else reversed(ends)), *(x0 + 10 + w + (x1 - x0 - 18 - w) * i / 4 for i in (2, 1, 3))]
+        spots = [(e, first + 20 * i) for i in range(int(max(last - first, 0) // 20) + 1) for e in ends]
+
+        def covered(spot):
+            e, y = spot
+            return max(0.0, *(r + 4 - math.hypot(max(e - w, min(cx, e)) - cx, max(y - 14, min(cy, y + 4)) - cy)
+                              for cx, cy, r in circles))
+        e, y = min(spots, key=covered)
+        c.text(*((e, y, text, 15, "xb", colour, "end") if right else (e - w, y, text, 15, "xb", colour)), ls=0.08)
+        placed.append((e - w, y - 14, e, y + 4))
+    name_area(t("map.pays_back"), "#15803D", y0 + 26, py(d["be"]) - 10, True)
+    name_area(t("map.below"), "#B91C1C", py(d["be"]) + 22, y1 - 10, False)
+    bubbles = []
     # A scatter on a log axis whose markers are the bubbles (a bubble chart
     # sizes by area from the largest; these radii aren't that).
     cid = c.chart("xy", (x0, y0, x1 - x0, y1 - y0), xmin=0.0, xmax=d["xmax"], ymin=lo, ymax=hi, ylog=True,
@@ -573,35 +587,26 @@ def draw_map(c: Canvas, s: Slide, top: float):
                                         "op": 0.35 if p["faded"] else 0.85, "sw": 2,
                                         "dash": [5, 4] if p["dashed"] else None}
                                        for p, r in zip(ordered, radius)]}])
-    for p, r in zip(ordered, radius):
+    for p, (cx, cy, r) in zip(ordered, circles):
         col = GRADE_COLOUR.get(p["grade"], DARK)
-        cx, cy = px(p["spend"]), py(p["roi"])
         with c.marks(cid):
             c.circle(cx, cy, r, fill=col, opacity=0.35 if p["faded"] else 0.85)
             c.circle(cx, cy, r, stroke=col, sw=2, dash=[5, 4] if p["dashed"] else None)
         bubbles.append((p, cx, cy, r))
 
     def clash(b):
-        return any(not (b[2] < q[0] or b[0] > q[2] or b[3] < q[1] or b[1] > q[3]) for q in placed)
+        """How much of a label's box the ones already placed cover."""
+        return sum(max(0.0, min(b[2], q[2]) - max(b[0], q[0]) + 0.01) * max(0.0, min(b[3], q[3]) - max(b[1], q[1]) + 0.01)
+                   for q in placed)
     for p, cx, cy, r in sorted(bubbles, key=lambda b: b[2]):
         tw = text_width(p["label"], "sb", 16)
-        choice = None
-        for dy in (0, 18, -18, 34, -34, 50, -50):
-            for right in (True, False):
-                lx = cx + r + 6 if right else cx - r - 6 - tw
-                if lx < x0 or lx + tw > x1:
-                    continue
-                box = (lx - 2, cy + dy - 12, lx + tw + 2, cy + dy + 6)
-                if not clash(box):
-                    choice = (lx, cy + dy, box)
-                    break
-            if choice:
-                break
-        if choice is None:
-            lx = cx + r + 6
-            choice = (lx, cy, (lx, cy - 12, lx + tw, cy + 6))
-        placed.append(choice[2])
-        c.text(choice[0], choice[1] + 5, p["label"], 16, "sb", INK)
+        sides = [lx for lx in (cx + r + 6, cx - r - 6 - tw) if lx >= x0 and lx + tw <= x1] or [cx + r + 6]
+        # The nearest free spot; with none, the one with the least of it covered.
+        spots = [(lx, cy + dy) for dy in (0, 18, -18, 34, -34, 50, -50, 66, -66, 82, -82) for lx in sides]
+        boxes = [(lx - 2, y - 12, lx + tw + 2, y + 6) for lx, y in spots]
+        i = min(range(len(spots)), key=lambda i: clash(boxes[i]))
+        placed.append(boxes[i])
+        c.text(spots[i][0], spots[i][1] + 5, p["label"], 16, "sb", INK)
     c.text((x0 + x1) / 2, y1 + 56, d["xlabel"], 14, "r", MUTED, "middle")
     sx = L + lw + 36
     sw_ = CW - lw - 36

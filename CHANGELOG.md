@@ -162,6 +162,43 @@ have the details. All data in the repo is synthetic.
   saturation and S-shaped curves, which describe curves that rise. A page with
   every channel above zero reads as before.
 - The web page's cover read "prepared forBusiness F". The space is back.
+- **The client report reads the date column your config names.** It stopped
+  with "Missing column provided to 'parse_dates': 'date'" when the column had
+  another name, such as `week`, and with any Meridian config.
+- **A channel's average return, its next dollar and its curve are all the
+  median of the model's draws,** in the report and the dashboard. The report
+  set a median average beside a mean next dollar, and the dashboard showed
+  means for both. A few extreme draws can pull a mean a long way: on business
+  E, Meridian's return on CRM reads 3.08 where the dashboard showed 8.33, and
+  CRM's page no longer says "room to grow".
+  - The dashboard's Comparison tab ranks and quotes the same medians. For that
+    model it had put CRM first, and TV comes first.
+  - The dashboard's contributions and totals, and every budget plan, are still
+    means, so that they add up. Its Channels tab says so. The report's total
+    return on media was already a median.
+  - For Robyn the median is taken across its candidate models. Its
+    contributions and plans are still those of the selected model.
+  - `get_channel_roi` and `get_model_summary` give `roi_median` and
+    `mroi_median` beside `roi` and `mroi`, which are unchanged.
+- **The report says why a channel can't be read.** It blamed budgets that
+  "moved too little" for every channel graded D, also for channels that ran in
+  flights. When the data barely narrowed the models' estimate, the summary,
+  the channel's page and the data page now all say that. A period is called
+  years only when it is within two weeks of whole years.
+- **"Does media pay back?" says Partly when over half the spend is graded C or
+  D,** and the summary tile reads "may pay back". It said Yes even with every
+  channel at D. A report without grades answers as before. When nothing raises
+  those grades yet, it says so instead of sending you to a next step.
+- **The dashboard says when a plan keeps today's split, and why.** With every
+  channel graded D it read "would move about $0 out of Online video and most
+  into TV".
+- **The curve-shape check no longer calls a return reliable.** It said "returns
+  near current spend are reliable" of channels graded D, and it only looks at
+  the curve's shape. The new text sends you to the grade. Models exported
+  before 0.12.4 show it too, with no new export.
+- Slide 12 draws a channel once when it is both the strongest and the largest.
+- On slide 10 no bubble covers "Pays back" or "Below profit breakeven", and a
+  channel with no label in the run file reads "TV", where it read "Tv".
 - **The budget scenarios show how far each grade lets spend move in a
   quarter** (part of [issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).
   Business E's best case raised TV, graded C, by 50% with no warning, while

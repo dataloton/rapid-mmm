@@ -1657,8 +1657,9 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                        "levels): don't trust predictions at other spend levels; a scale-up "
                        "test would help")
         if soft:
-            msg.append(f"weakly identified for {', '.join(soft)}: returns near current spend "
-                       "are reliable, large moves rely partly on assumptions")
+            msg.append(f"weakly identified for {', '.join(soft)}: large changes in spend "
+                       "rely partly on assumptions. This check doesn't cover the return itself; "
+                       "see its grade")
         health["checks"].append({"name": "Curve shape", "status": "REVIEW", "channels": weak,
                                  "message": "Curve shape " + "; ".join(msg) + "."})
         if health["status"] == "PASS":
@@ -1745,9 +1746,9 @@ X_HALF_PRIOR_90 = (math.log(3) / _LAM_Q95, math.log(3) / _LAM_Q05)
 SHAPE_LEVELS_NOTE = ("Curve shape not identifiable from this data: {why}. Don't trust "
                      "predictions at other spend levels; a scale-up test (spend at a new "
                      "level in some regions) would show the shape.")
-SHAPE_CONTRACTION_NOTE = ("Curve shape only weakly identified: {why}. Returns near current "
-                          "spend are reliable; large moves rely partly on the model's "
-                          "assumptions about the curve.")
+SHAPE_CONTRACTION_NOTE = ("Curve shape only weakly identified: {why}. Large changes in "
+                          "spend rely partly on the model's assumptions about the curve. "
+                          "This check doesn't cover the return itself; see its grade.")
 
 
 # Regional differences. Threshold set 2026-12-08 before the rule was applied

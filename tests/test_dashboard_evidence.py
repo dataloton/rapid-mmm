@@ -102,6 +102,22 @@ def test_business_e_health_names_channels_as_the_run_file_does(page_e, run_e):
            "Paid search, Paid social" in health
 
 
+def test_the_comparison_ranks_and_quotes_the_returns_it_shows(page_e, run_e):
+    """Meridian's CRM returns 8.33 at the mean and 3.08 at the median, and the
+    ranking put CRM first beside a table of medians led by TV (0.12.4)."""
+    from rapid_mmm.dashboard import build_payload as build
+    data = build(run_e.models, run_e.labels, run_e)
+    names = data["labels"]["channels"]
+    for m, pm in data["per_model"].items():
+        order = data["compare_ranking"]["by_roi"][m]
+        assert order == sorted(order, key=lambda c: -pm["roi"][c]["roi"]), m
+    (m,) = [m for m in data["per_model"] if "meridian" in m]
+    first = data["compare_ranking"]["by_roi"][m][0]
+    assert names.get(first, first) == "TV"
+    said = " ".join(page_e["tabs"]["compare"]["visible"])
+    assert "3.08" in said and "8.33" not in said and "8.33" not in data["compare_summary"]
+
+
 def test_an_undefined_rhat_is_the_convergence_check_failing(node, tmp_path):
     r = MMMResults.load(ROOT / "data" / "pymc_sample")
     h = {k: v for k, v in r.health.items() if k != "max_r_hat"}

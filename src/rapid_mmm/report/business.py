@@ -22,6 +22,7 @@ from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, 
                       identifiability_reason, one_engine_note)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
 from . import fmt, next_test, rules
+from .answers import no_step
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs, channel_spend, context_columns
 from .model import Slide
 
@@ -108,7 +109,10 @@ class Facts:
         # Of the channels every model has: the others have their own reason.
         self.any_ungraded = any(self.grade[c] == rules.NOT_GRADED for c in self.channels)
         self.weeks = first.results.period_weeks
-        self.years = round(self.weeks / 52) if self.weeks else None
+        # Years only for a period of whole years, give or take two weeks:
+        # 134 weeks were called three years (0.12.4).
+        years = round((self.weeks or 0) / 52)
+        self.years = years if years and abs(self.weeks - 52 * years) <= 2 else 0
         self._next = None
 
     def lab(self, c):
@@ -364,6 +368,35 @@ class Facts:
             if entry:
                 return entry
         return {}
+
+    def narrowing(self, c) -> str | None:
+        """How far the data narrowed the channel's estimate, where that is
+        what holds its evidence down: "barely", "unknown" when it couldn't be
+        checked, None when the spend itself or nothing holds it. Judged on
+        the model that sets the grade, else on the weakest one."""
+        graded = (self.inp.grades or {}).get("models") or {}
+        h = self.inp.headline(c)
+        parts = {m: ((((graded.get(m) or {}).get("channels") or {}).get(c) or {}).get("components") or {})
+                 .get("identifiability") or {} for m in h.get("models") or graded}
+        sets = [m for m, rs in (h.get("set_by") or {}).items() if "identifiability" in rs and parts.get(m)]
+        weakest = max((parts[m] for m in sets or parts), key=lambda p: p.get("level") or "", default={})
+        if weakest.get("level") not in ("C", "D"):
+            return None
+        return {grades.IDENT_PRIOR: "barely", grades.IDENT_PRIOR_NOT_ASSESSED: "unknown"}.get(
+            identifiability_reason(weakest))
+
+    def weak_share(self) -> float | None:
+        """The share of spend graded C or D, when it is over half and media
+        pays back: too weak to answer yes (0.12.4). None otherwise, and for a
+        run without grades, whose answer rests on the models alone."""
+        share = sum(self.share[c] for c in self.every if self.grade[c] in ("C", "D"))
+        return share if share > 0.5 and self.profit_verdict() == "pays back" else None
+
+    def no_step_yet(self) -> bool:
+        """No channel graded C or D has a step that raises its grade: each
+        one's page says "None yet." and why."""
+        weak = [c for c in self.every if self.grade[c] in ("C", "D")]
+        return bool(weak) and all(no_step(self.inp.headline(c).get("next_step")) for c in weak)
 
     def reason_words(self, c, r: str) -> str:
         """The client sentence for a grade reason. Identifiability is worded
@@ -731,7 +764,15 @@ def _finding_unreadable(f: Facts):
     cs = [c for c in f.need_variation() if f.grade[c] == "D"]
     if not cs:
         return None
-    return cs, t("find.unreadable", names=f.lows(cs)), t("find.unreadable_why", years=f.years or 0)
+    # Why, by what put each at D: an estimate the data barely narrowed, or
+    # under 10% of weeks on air (grades.data_level). It blamed their budgets
+    # for moving too little, also for channels running in flights (0.12.4).
+    def on_air_too_little(c):
+        idv = ((f.channel_grades(c, "identifiability").get("components") or {}).get("identifiability") or {})
+        return (idv.get("value") or {}).get("data_part") == "D"
+    why = {"barely" if f.narrowing(c) == "barely" else "few_weeks" if on_air_too_little(c) else "other" for c in cs}
+    key = why.pop() if len(why) == 1 else "other"
+    return cs, t("find.unreadable", names=f.lows(cs)), t(f"find.unreadable_{key}", n=len(cs))
 
 
 def executive(f: Facts) -> Slide:
@@ -745,7 +786,7 @@ def executive(f: Facts) -> Slide:
                  "exec.test_first" if f.graded else "exec.ungraded")
     headline = seq(t("exec.earned", amount=about), tail)
     inc = [m.incremental for m in f.whole]
-    verdict = f.profit_verdict()
+    verdict = "weak" if f.weak_share() else f.profit_verdict()
     kpis = [
         {"label": t("kpi.revenue"), "value": fmt.money_range(min(inc), max(inc)),
          "sub": t("kpi.of_revenue", share=fmt.pct_range(min(f.total_share()), max(f.total_share()))),
@@ -753,10 +794,10 @@ def executive(f: Facts) -> Slide:
         {"label": t("kpi.per_unit"), "value": fmt.ratio_range(lo_r, hi_r),
          "sub": t("kpi.across_whole" if f.missing else "kpi.across", n=len(f.whole)), "warn": False},
         {"label": t("kpi.spend"), "value": fmt.compact(f.total_spend),
-         "sub": t("kpi.channels", n=len(f.every), years=f.years or 0), "warn": False},
+         "sub": t("kpi.channels", n=len(f.every), years=f.years, weeks=f.weeks or 0), "warn": False},
         {"label": t("kpi.at_margin", margin=fmt.pct(inp.margin)),
          "value": t({"pays back": "kpi.pays_back", "below breakeven": "kpi.below",
-                     "around breakeven": "kpi.around"}[verdict]),
+                     "around breakeven": "kpi.around", "weak": "kpi.may_pay_back"}[verdict]),
          "sub": t("kpi.breakeven_is", be=fmt.ratio(f.be)), "warn": verdict != "pays back"},
     ]
     findings = []
@@ -872,7 +913,10 @@ def questions(f: Facts) -> Slide:
     v = f.profit_verdict()
     above = sum(m.roi > f.be for m in f.whole)
     q2 = t("q.profit", margin=rules.margin_label(inp.margin))
-    if v == "pays back":
+    if weak := f.weak_share():
+        ask(q2, "partly", t("q.profit_weak_whole" if some else "q.profit_weak", be=be, share=fmt.pct(weak), **some),
+            t("q.profit_weak_no_step" if f.no_step_yet() else "q.profit_weak_path"))
+    elif v == "pays back":
         ask(q2, "yes", t("q.profit_yes_whole" if some else "q.profit_yes", be=be, **some))
     elif v == "below breakeven":
         ask(q2, "not_yet", t("q.profit_no_whole" if some else "q.profit_no", be=be, **some), t("q.profit_no_path"))
@@ -993,7 +1037,8 @@ def top10(f: Facts) -> Slide:
                 "head": t("top.drove_whole" if f.missing else "top.drove",
                           share=fmt.pct_range(min(f.total_share()), max(f.total_share())),
                           range=fmt.ratio_range(lo_r, hi_r), n=len(f.whole)),
-                "sub": t("top.drove_sub", margin=rules.margin_label(inp.margin),
+                "sub": t("top.drove_sub", margin=rules.margin_label(inp.margin), weak=bool(f.weak_share()),
+                         share=fmt.pct(f.weak_share() or 0),
                          verdict={"pays back": "above", "below breakeven": "below",
                                   "around breakeven": "around"}[v])})
     c, head, sub, g = _finding_strongest(f)
@@ -1496,8 +1541,9 @@ def curves(f: Facts) -> Slide:
     # lacks isn't replaced by the next largest: its line is left out.
     best, big = f.highest(), f.largest() if f.largest() not in f.missing else None
     ranked = [c for c in sorted(f.channels, key=lambda c: -f.roi_mid[c]) if c not in (best, big)]
-    picks = [best, *([big] if big else [])]
-    picks += ranked[:3 - len(picks) if big is None else 1]
+    # The strongest channel can also be the largest budget: drawn once (0.12.4).
+    picks = [best, *([big] if big and big != best else [])]
+    picks += ranked[:3 - len(picks)]
     panels = []
     for c in picks:
         lines = []
@@ -1505,9 +1551,8 @@ def curves(f: Facts) -> Slide:
         xmax = cur * 3
         ymax = ymin = 0.0
         for m in f.models:
-            ch = m.results.channels[c]
             xs = [xmax * i / 40 for i in range(41)]
-            ys = [ch.predict(x) for x in xs]
+            ys = m.results.middle_curve(c, xs)
             ymax, ymin = max(ymax, max(ys)), min(ymin, min(ys))
             lines.append({"engine": m.engine, "colour": ENGINE_COLOUR.get(m.engine, "#64748B"),
                           "x": xs, "y": ys})

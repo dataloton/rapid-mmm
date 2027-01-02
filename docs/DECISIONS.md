@@ -1884,6 +1884,23 @@ Always-on channels with 6 weeks of spend lost, share where a lost stretch is nam
 - **Open for 0.13:** the refresh makes the forecast again. The forecast's export has to record its config for that. Held-out weeks given as dates also need a rule, because they have to move when weeks are added.
 - **Where:** `cli.refresh.forecasts`, `cli.refresh.forecast_again`; `tests/test_cli_refresh.py`, `tests/test_dashboard_takeaways.py`; [the learning](learnings/tooling.md#a-verdict-can-rise-because-a-check-went-missing).
 
+### A channel's return is the median, everywhere a client reads it (2026-12-31)
+
+- **Decision:** the report and the dashboard show a channel's average return, the return on its next dollar and its response curve at the median of the model's draws. The dashboard's contributions and totals, and every budget plan, stay at the mean. The report's total return on media was already the median of the draws. The tools keep `roi` and `mroi` as the mean and give `roi_median` and `mroi_median` beside them.
+- **Why:** the report compared a median average with a mean next dollar, so a channel whose curve flattens could read "room to grow". The grades and the comparison between models already used the median. A mean moves a long way with a few extreme draws: on business E, Meridian's CRM has a mean return of 8.33 and a median of 3.08.
+- **Rejected:** the mean everywhere, which would show 8.33 for a channel whose middle estimate is 3.08; medians for contributions too, since medians don't add up to the total.
+- **Robyn:** its point is the selected model and its draws are the candidate models, so its median is taken across the candidates, as the report did before. On business F the selected model gives TV 1.00 and the candidates' median is 1.23.
+- **The price:** a contribution divided by its spend can differ from the return shown. The dashboard says so on its Channels tab.
+- **Effect on the samples:** the figures change most on business E (Meridian's CRM: next dollar 4.80 to 1.44, and the highest return on its page is TV's, no longer CRM's) and least on business F (none by over 10%). No add, hold or cut decision changes.
+- **Where:** `results.at_median`, `results.MMMResults.middle_curve`, `compare.at_medians` for the page's ranking and summary; `tests/test_client_statements.py`.
+
+### "Does media pay back?" needs grades behind a yes (2026-12-31)
+
+- **Decision:** when every model's 90% range is above breakeven and over half the spend is graded C or D, the answer is Partly and the summary tile reads "may pay back". A report without grades answers from the models alone, as before.
+- **Why:** the models can agree and share a fault. Every channel at D means the data couldn't confirm any of them. Over half is my choice of line. A channel that one model lacks has no grade, so its spend counts as neither.
+- **No step to offer:** when every channel graded C or D has "None yet." as its next step, the answer says that no step raises these grades yet. One channel with a step is enough for the usual sentence.
+- **Where:** `business.Facts.weak_share`, `business.Facts.no_step_yet`; `tests/test_client_statements.py`.
+
 ### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
 Cut on 2026-12-25 to three pull requests, in the order below, to ship by 2027-01-01. The last two stop false claims to clients, which wait only for a release that ships within 7 days ([How releases work](#how-releases-work)), and the release couldn't do that with the wizard in it. The wizard and the two slide bugs moved to [0.12.4](#planned-for-0124-2026-12-25). If 0.12.3 can't ship by then, the two fixes go out alone as a `.postN` of 0.12.2.
 

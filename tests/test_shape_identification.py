@@ -62,7 +62,7 @@ def test_a_posterior_as_wide_as_the_prior_is_flagged():
     v = hb.judge_shape(hb.spend_levels(x), ratio)
     assert not v["shape_identified"] and v["status"] == "weakly identified"
     assert v["spend_levels_ok"] and not v["contraction_ok"]
-    assert "Returns near current spend are reliable" in v["note"]
+    assert "This check doesn't cover the return itself; see its grade." in v["note"]
     assert "rely partly on the model's assumptions" in v["note"]
 
 

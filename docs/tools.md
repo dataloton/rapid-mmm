@@ -23,7 +23,7 @@ were fitted. Every field of every answer, with its type and meaning, is in
 | `get_creative_effectiveness(channel?)` | hb only: each creative's effect per unit of spend against its channel's average, with interval, P(above average) and a plain reading; flagged creatives; attribute effects (such as 15s vs 30s) |
 | `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Seven groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
 | `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary. Answers are saved only for a config inside the models folder or rapid-mmm's user folder; asking works for any config |
-| `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`; the folder must be inside the models folder or rapid-mmm's user folder) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade |
+| `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`; the folder must be inside the models folder or rapid-mmm's user folder) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade, or with "None yet." and why |
 | `design_experiment(design?, channel?, channels?, creatives?, weeks?, spend_change_pct?, geos?, rope?, seed?, register_as?, planned_on_air?, planned_weekly_spend?, cooldown_weeks?, diagnosis_config?, fold_strategy?)` | A geo test (go-dark, scale-up, creative swap or 2×2 factorial): matched groups, pre-period balance, each model's expected effect and a placebo check of how likely a clear answer is; optionally registered as planned. Worked designs in [experiments.md](experiments.md) |
 | `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost ([experiments.md](experiments.md)) |
 | [`list_experiments(channel?)`](#list_experiments-and-get_experiment) | Every registered test, latest revision: design, dates, geos per group, the lift with its interval, and the methods' verdict and reliability when recorded |
@@ -139,7 +139,10 @@ The MMM saw the held-out weeks' actual spend and controls, so beating the
 benchmark is necessary, not sufficient, evidence that the media effects are
 right: the benchmark rules models out, it can't rule them in. With a short
 holdout (8 or 9 weeks) the MAPE gap is noisy, which is why "about the same"
-covers ±5%. It isn't comparable when the two held out different weeks.
+covers ±5%. It isn't comparable when the two held out different weeks or read
+different data. The copy with a population column that `init` makes for Meridian,
+when the data has none, counts as the same data as long as rapid-mmm can rebuild
+it from the forecast's file. When it can't, the answer says why.
 
 A real case of the benchmark doing its job: the Robyn fit saved in
 `tests/fixtures/robyn_3_12_1` is deliberately under-trained, a quick test

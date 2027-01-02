@@ -109,6 +109,33 @@ def test_hb_roi_prior_implies_meridians_default_roi_at_reference_spend():
         assert r["ci"][1] == pytest.approx(target["ci"][1], rel=0.25), c
 
 
+@needs_pymc
+def test_hb_prior_check_matches_hbs_own_prior_with_creatives():
+    """The numpy prior check reproduces hb's own prior where spend is split by
+    creative: media's share of revenue, and how far each creative's weight
+    can be from its channel's average, from pm.draw of the model itself."""
+    import numpy as np
+    import pymc as pm
+    from rapid_mmm import hb_export as hb
+
+    cfg = json.loads((ROOT / "data" / "hb" / "hb_config.json").read_text(encoding="utf-8"))
+    cfg["model_spec"]["effect_prior"] = "roi"
+    spec = hb.parse_hb_config(cfg, ROOT / "data" / "hb")
+    data = hb.prepare(spec, hb.read_panel(spec))
+    model = hb.build_model(data)
+    names = ["alpha", "lam", "beta", "creative_weight"]
+    drawn = dict(zip(names, pm.draw([model[v] for v in names], draws=1500, random_seed=7)))
+    own = []
+    for i in range(1500):
+        q = {v: drawn[v][i] for v in names[:3]} | {"gamma": np.zeros(1)}
+        _, effects, _ = hb.media_terms(np, data, q, drawn["creative_weight"][i])
+        own.append((effects[:, :, data["train"]] * data["ymean"][None, :, None]).sum() / data["y"][:, data["train"]].sum())
+    share = priors.hb_prior_check(data, n=1500, seed=1)["gate"]["media_share"]
+    assert np.quantile(own, [0.05, 0.5, 0.95]) == pytest.approx([share["ci"][0], share["median"], share["ci"][1]], rel=0.12)
+    weight = priors.hb_prior_draws(data, 1500, 1)["creative_weight"]
+    assert np.log(weight).std(axis=0) == pytest.approx(np.log(drawn["creative_weight"]).std(axis=0), rel=0.12)
+
+
 @needs_pmm
 def test_pymc_prior_check_matches_pymc_marketings_own_prior():
     """The numpy prior check reproduces PyMC-Marketing's own prior: media's

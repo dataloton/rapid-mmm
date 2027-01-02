@@ -193,6 +193,46 @@ def test_set_aside_replaces_the_word_not_the_letter_or_the_binding_words():
     assert "converged but wrong" in a["test"]["reason"].lower()     # what set the letter stays in the reason
 
 
+def test_an_entrys_own_step_on_one_model_leaves_the_others_as_they_are():
+    graded = {"roi_grade": "D", "set_by": ["kb"], "also_limited_by": []}
+    entries = [("priors-imply-absurd-media-share", "D", "Effect priors that allow media an implausible share of the outcome"),
+               ("baseline-level-tradeoff", "D", "The baseline trades off with media")]
+    plain, own = (grades.answer_questions(graded, {}, entries, {}, "tv", entry_fix=fix)["checks"]["fix"]
+                  for fix in (None, {"priors-imply-absurd-media-share": grades.FIX_START}))
+    assert plain == grades.QUESTION_FIX["checks"] and own == f"{grades.FIX_START} {plain}"
+    # None: the export doesn't say what the model started from.
+    assert grades.answer_questions(graded, {}, entries, {}, "tv", entry_fix={entries[0][0]: None})["checks"]["fix"] == plain
+
+
+def test_an_answer_without_a_step_yet_says_so_first():
+    """Even when another entry, listed before it, has a step of its own."""
+    graded = {"roi_grade": "D", "set_by": ["kb"], "also_limited_by": []}
+    entries = [("stuck-chain-or-competing-modes", "D", "Stuck chain"),
+               ("priors-imply-absurd-media-share", "D", "Effect priors that allow media an implausible share")]
+    fix = grades.answer_questions(graded, {}, entries, {}, "tv",
+                                  entry_fix={entries[1][0]: grades.FIX_START_COUNT})["checks"]["fix"]
+    first, *rest = grades._sentences(fix)
+    assert first == "None yet." and fix.startswith(grades.FIX_START_COUNT) and rest[1:]
+
+
+@pytest.mark.parametrize("fixes,said", [
+    ([grades.FIX_START_KEPT, grades.FIX_START_PYMC], grades.FIX_START_KEPT),     # one fails with the settings, one without
+    ([grades.FIX_START, grades.FIX_START_KEPT], grades.FIX_START_KEPT),
+    ([grades.FIX_START_COUNT, grades.FIX_START_COUNT], grades.FIX_START_COUNT),
+    ([grades.FIX_START_COUNT, grades.FIX_START_KEPT], grades.FIX_START_KEPT),    # one reason is enough
+    ([grades.FIX_START_EITHER, grades.FIX_START_KEPT], grades.FIX_START_KEPT),
+    ([f"{grades.FIX_START} Refit with longer sampling.", f"{grades.FIX_START_KEPT} Rerun it."],
+     f"{grades.FIX_START_KEPT} Refit with longer sampling. Rerun it."),
+    ([grades.FIX_START, grades.FIX_START_PYMC], f"{grades.FIX_START} {grades.FIX_START_PYMC}"),
+    ([f"{grades.FIX_VARIATION} Refit it.", "Refit it."], f"{grades.FIX_VARIATION} Refit it.")])
+def test_a_channels_fix_doesnt_offer_settings_that_dont_raise_it(fixes, said):
+    """A channel's grade is its lowest model's: the settings one model lacks
+    raise nothing while another fails with them. Each sentence appears once."""
+    q = {"letter": "D", "reason": "r", "found": "R.", "evidence": "E.", "answer": "No"}
+    per_model = {f"m{i}": {"questions": dict.fromkeys(grades.QUESTIONS, {**q, "fix": fix})} for i, fix in enumerate(fixes)}
+    assert grades.headline_questions(per_model, list(per_model))["checks"]["fix"] == said
+
+
 def test_every_knowledge_entry_and_every_cap_belongs_to_one_question():
     assert {e["id"] for e in knowledge.entries()} <= set(grades.ENTRY_QUESTION)
     every = grades.grade_channel({"convergence": None, "identifiability": "A", "agreement": None,
@@ -254,6 +294,22 @@ def test_the_data_answer_names_every_cause_and_never_rounds_onto_a_threshold():
                                    {}, {"reason": "x"}, None, f, prior, None, False, None)
     assert "spend varies 9.7% within a region" in ev["data"] and "10%" not in ev["data"]
     assert grading._pct(0.0999, 0.10) == "9.99%" and grading._pct(0.62, 0.10) == "62%"
+
+
+@pytest.mark.parametrize("share, said", [
+    ([0.012, 0.3004], "1% to 30.04%"), ([0.0096, 0.246], "0.96% to 25%"), ([0.0999, 0.43], "10% to 43%"),
+    ([0.0104, 0.2996], "1% to 30%")])                                                                 # inside the limits
+def test_a_range_that_fails_the_check_never_reads_as_its_limits(tmp_path, share, said):
+    """1.2% to 30.04% gave a D, and the evidence beside it read "1% to 30%"."""
+    (tmp_path / "prior_check.json").write_text(json.dumps({"gate": {"media_share": {"ci": share}}}), encoding="utf-8")
+    gate = grading.prior_check(tmp_path)
+    assert gate["fired"] == (share[0] < 0.01 or share[1] > 0.30)
+    assert gate["detail"] == f"media's prior share of the outcome is {said} (90%)"
+    f = {"on_air_share": 1, "within_geo_cv": 0.5, "pairs": [], "curve_identifiable": True}
+    none = {"level": None, "reason": "x"}
+    seen = grading.question_evidence("tv", {"agreement": none, "experiment": none}, {}, none, gate, f,
+                                     {"level": "A", "contraction": 0.6}, None, False, None)
+    assert f"the priors put media at {said} of the outcome" in seen["checks"]
 
 
 def test_the_lowest_answer_must_be_the_grade():

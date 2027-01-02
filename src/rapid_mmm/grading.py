@@ -23,9 +23,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping
 
-from . import grades, knowledge, prior_sensitivity, regions, registry
+from . import grades, knowledge, outcomes, prior_sensitivity, regions, registry
 from .errors import UserFileNotFoundError, UserValueError
 from .health_rules import holdout_label, sampler_checks
+from .knowledge.signals import percent as _pct
 from .textfiles import write_text
 
 RULES = "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)"
@@ -454,7 +455,9 @@ PRIOR_GATE_ENTRY = "priors-imply-absurd-media-share"
 def prior_check(export: str | Path) -> dict | None:
     """The export's prior predictive check (prior_check.json, written by the
     hb and PyMC-Marketing exporters from 0.12.1) judged by the knowledge
-    entry's own thresholds, or None when the export has none."""
+    entry's own thresholds, or None when the export has none, or one that
+    gives no number: a PyMC-Marketing fit before 0.12.4 wrote that when its
+    data had a gap (issue 171)."""
     from . import knowledge
     path = Path(export) / PRIOR_CHECK
     if not path.is_file():
@@ -462,11 +465,44 @@ def prior_check(export: str | Path) -> dict | None:
     report = json.loads(path.read_text(encoding="utf-8"))
     entry = knowledge.get(PRIOR_GATE_ENTRY)
     res = knowledge.check(entry, report)
-    if not res["applicable"]:                  # a file without gate.media_share.ci: not a check
+    # A file without gate.media_share.ci, or with NaN there, isn't a check.
+    if not res["applicable"] or not all(map(math.isfinite, res["values"]["media_share_ci"])):
         return None
     th = entry["symptom"]["thresholds"]
     return {"file": PRIOR_CHECK, "media_share_ci": res["values"]["media_share_ci"],
             "low": th["low"], "high": th["high"], "fired": bool(res["fired"]), "detail": res["detail"]}
+
+
+def start_fix(results, model_info: Mapping, export: str | Path) -> str | None:
+    """The step for a model whose starting assumptions fail the check (issue
+    175): the settings that start each channel from its return, or why there
+    is none yet: it explains a count, or those settings don't pass on its data
+    either, as its export says from 0.12.4. None, for the general step, when
+    nothing shows that they are enough: the model has spreads of its own, which
+    the step doesn't name, or a curve they aren't made for, it starts there
+    already, or its export or its outcome's label doesn't say. Only hb's setting
+    is named without that answer, for an export from before 0.12.4."""
+    if outcomes.says_count(results):
+        return grades.FIX_START_COUNT
+    if not results.money_outcome:
+        return None
+    pymc = grades.engine_family(results.engine) == "pymc"
+    with_them = json.loads((Path(export) / PRIOR_CHECK).read_text(encoding="utf-8")).get("with_effect_prior_roi")
+    if with_them is None and pymc:             # exported without the fit's config, or before 0.12.4
+        return None
+    if with_them:
+        if with_them["own_spreads"] or with_them["passed"] is None:
+            return None
+        if not with_them["passed"]:
+            return grades.FIX_START_KEPT if with_them["in_use"] else grades.FIX_START_EITHER
+    notes = model_info.get("notes") or {}
+    plan = notes.get("plan_options") or {}
+    if plan.get("effect_prior") != "default":
+        return None
+    if pymc:
+        return grades.FIX_START_PYMC
+    curve = (notes.get("model_version") or {}).get("parameterisation", "half_saturation")
+    return grades.FIX_START if curve == "half_saturation" else None
 
 
 def model_entries(name: str, results, model_info: Mapping, channels, uncalibrated=None,
@@ -663,17 +699,6 @@ def _n(x: float, fmt: str = ".2f") -> str:
     return format(x, fmt).replace("-", "\u2212")
 
 
-def _pct(x: float, below: float | None = None) -> str:
-    """A share as a percent. With ``below`` (a threshold the value is
-    under), enough decimals that it can't print at or over it: 0.097 under
-    0.10 is "9.7%", never "10%"."""
-    for nd in range(0, 6):
-        s = _n(x * 100, f".{nd}f")
-        if below is None or not x < below or float(s.replace("\u2212", "-")) < below * 100:
-            return s + "%"
-    return s + "%"
-
-
 ANALYST_LEFT_OUT = "left out of this channel by the analyst: "
 _OVERLAP = re.compile(r"overlap by (\d+)%")
 
@@ -801,8 +826,9 @@ def question_evidence(ch: str, comps: Mapping[str, Mapping], hf: Mapping, ppc: M
         ev["checks"].append(f"health: {hf.get('summary') or hf.get('verdict') or hf.get('status')}")
     ev["checks"].append("holdout: " + ppc["reason"])
     if gate:
-        lo, hi = gate["media_share_ci"]
-        ev["checks"].append(f"the priors put media at {_pct(lo)} to {_pct(hi)} of the outcome")
+        lo, hi = gate["media_share_ci"]         # a range that fails the check must not read as its limits
+        ev["checks"].append(f"the priors put media at {_pct(lo, below=gate['low'])} to "
+                            f"{_pct(hi, above=gate['high'])} of the outcome")
     share, cv = f["on_air_share"], f["within_geo_cv"]
     if share is not None:
         ev["data"].append("on air every week" if share >= 1 else f"on air in {_pct(share, 0.10)} of weeks")
@@ -967,6 +993,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         med = mediator_entries(diag, controls)
         gate = prior_check(spec["export"])
         own = model_entries(m, r, mi, r.channels, unc, prior_gate=gate)
+        own_fix = {PRIOR_GATE_ENTRY: start_fix(r, mi, spec["export"])} if gate and gate["fired"] else {}
         robyn = "robyn" in (r.engine or "").lower()
         sens_summary = None if robyn else prior_sensitivity.read(spec["export"])
         hf = health[m]
@@ -1125,7 +1152,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             per[ch]["questions"] = grades.answer_questions(
                 g, words, [(e, caps.get(e, (None,))[0], titles.get(e, e)) for e, _ in fired],
                 question_evidence(ch, comps, hf, ppc, gate, f, prior, rows, robyn, blocked_why), ch,
-                set_aside=aside if comps["experiment"]["level"] is None else None)
+                set_aside=aside if comps["experiment"]["level"] is None else None, entry_fix=own_fix)
             if f["one_series"]:
                 # Varying spend by region adds nothing a model of one series
                 # can see. The headline's steps are read from these answers.
@@ -1177,7 +1204,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             # One source (0.12.1): both come from the weakest answers' fixes, after the ceiling.
             h["raise_grade"] = grades.raise_grade(h["questions"])
             h["next_step"] = grades.next_step(h["questions"])
-            h["buying"] = grades.buying(h["roi_grade"], limits)
+            h["buying"] = grades.buying(h["roi_grade"], limits, h["raise_grade"])
         headline[ch] = h
     # R6: rank by spend share, from the first healthy model's export.
     first = healthy[0] if healthy else next(iter(models))
@@ -1207,14 +1234,22 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
     }
     no_gate = sorted(m for m in models if "prior_check" not in out_models[m])
+    no_number = [m for m in no_gate if (Path(models[m]["export"]) / PRIOR_CHECK).is_file()]
+    no_gate = [m for m in no_gate if m not in no_number]
     # Listed only for the models whose export has no prior_check.json (0.12.1);
     # with none at all, the wording committed grades already carry.
+    no_share = []
     if len(no_gate) == len(models):
-        not_assessed["priors_imply_absurd_media_share"] = f"{PRIOR_CHECK} is not committed for any fit"
+        no_share.append(f"{PRIOR_CHECK} is not committed for any fit")
     elif no_gate:
-        not_assessed["priors_imply_absurd_media_share"] = (
+        no_share.append(
             f"no {PRIOR_CHECK} beside the export for {', '.join(no_gate)} (the hb and PyMC-Marketing "
             "exporters write it from 0.12.1; re-export to add it)")
+    if no_number:
+        no_share.append(f"{PRIOR_CHECK} beside the export for {', '.join(no_number)} gives no number for media's "
+                        "share (re-export with --config to add it)")
+    if no_share:
+        not_assessed["priors_imply_absurd_media_share"] = "; ".join(no_share)
     not_assessed |= {
         "converged_but_wrong": (
             "no registry record usable as a reference (go-darks measure the experiment, not switch-off "

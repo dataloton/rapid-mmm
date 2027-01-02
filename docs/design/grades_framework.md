@@ -56,6 +56,9 @@ Each limit is a share of that channel's current spend, per quarter.
 | C Unclear | Hold spend; run the fix before moving it. | Up to 5% per quarter. |
 | D Unreliable | Don't use this model's figure for budget; fix the model or data first. | 0%. |
 
+When no step raises a D yet, its action is only "Don't use this model's
+figure for budget."
+
 The limits live in one file beside `models.json`, and every answer
 states the limit it used. The report uses the same limits.
 

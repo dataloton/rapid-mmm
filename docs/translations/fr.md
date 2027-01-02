@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1997 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -279,8 +279,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `q.next_second` | `` No test can raise a grade until a second kind of model is fitted. `` | `` Aucun test ne peut améliorer un niveau de preuve tant qu'un deuxième type de modèle n'est pas ajusté. `` |
 | draft | `q.next_second_path` | `` Fit a second kind of model on the same data first, so the two can be compared. `` | `` Ajuster d'abord un deuxième type de modèle sur les mêmes données, pour pouvoir comparer les deux. `` |
 | draft | `q.next_no_path` | `` Each channel's own next step comes first. `` | `` La prochaine étape propre à chaque canal passe en premier. `` |
+| draft | `q.next_no_step` | `` No step raises these grades yet. Each channel's deep dive says why. `` | `` Aucune étape n'améliore encore ces niveaux de preuve. L'analyse de chaque canal explique pourquoi. `` |
 | draft | `q.all_answered` | `` All {n, spell} questions are answered now. `` | `` Les {n, spell} questions ont toutes une réponse. `` |
-| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui. `` |
+| draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell}. `` |
 | draft | `q.rules` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux. `` |
 | draft | `q.rules_ungraded` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles. Ce rapport n'a pas encore de niveau de preuve par canal. `` |
 | draft | `top.kicker` | `` TOP 10 FINDINGS `` | `` LES 10 CONSTATS CLÉS `` |
@@ -521,7 +522,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `draw.prepared_by` | `` prepared by ``<br>before the name of the person who prepared the report, on the cover | `` préparé par `` |
 | draft | `draw.prepared_for` | `` prepared for ``<br>before the client's name on the cover | `` préparé pour `` |
 | draft | `draw.decision` | `` THE DECISION `` | `` LA DÉCISION `` |
-| draft | `draw.path` | `` PATH TO YES ``<br>heading: what would turn this answer into a yes | `` POUR ARRIVER AU OUI `` |
+| draft | `draw.path` | `` WHAT WOULD HELP ``<br>heading over a question's next step, on the slide Your questions | `` CE QUI AIDERAIT `` |
 | draft | `draw.series_base` | `` base ``<br>a series name in a PowerPoint chart's data sheet, as the next four | `` base `` |
 | draft | `draw.series_step` | `` step ``<br>one driver's change in a waterfall chart | `` variation `` |
 | draft | `draw.series_channels` | `` channels `` | `` canaux `` |
@@ -591,6 +592,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `ans.short.moves_with` | `` it moves with other media `` | `` ce canal évolue avec d'autres médias `` |
 | draft | `ans.short.apart` | `` one model sits apart `` | `` un modèle s'écarte des autres `` |
 | draft | `ans.short.setup_review` | `` the model's setup needs review `` | `` la configuration du modèle est à revoir `` |
+| draft | `ans.short.start_share` | `` the starting assumptions are out of range `` | `` les hypothèses de départ sont hors limites `` |
 | draft | `ans.short.baselines_differ` | `` the models' baselines differ `` | `` les niveaux de base des modèles diffèrent `` |
 | draft | `ans.short.mediator` | `` a control may carry part of its effect `` | `` une variable de contrôle porte peut-être une partie de son effet `` |
 | draft | `ans.short.follows_demand` | `` its spend follows demand `` | `` ses dépenses suivent la demande `` |
@@ -660,7 +662,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `ans.found.left_out` | `` one model was left out of this channel by the analyst `` | `` l'analyste a exclu un modèle pour ce canal `` |
 | draft | `ans.found.cant_count` | `` a test was run, but its result can't count here `` | `` un test a été réalisé, mais son résultat ne peut pas compter ici `` |
 | draft | `ans.found.pairs` | `` its spend moves with {names} `` | `` ses dépenses évoluent avec {names} `` |
-| draft | `ans.found.absurd_share` | `` the model's starting assumptions would put media at most of revenue `` | `` les hypothèses de départ du modèle attribueraient aux médias la plus grande partie du chiffre d'affaires `` |
+| draft | `ans.found.start_share` | `` {n, plural, one {the model's} other {the models'}} starting assumptions put media at {lo} to {hi} of revenue, and this check accepts {low} to {high} `` | `` les hypothèses de départ {n, plural, one {du modèle} other {des modèles}} attribuent aux médias de {lo} à {hi} du chiffre d'affaires, alors que cette vérification accepte de {low} à {high} `` |
 | draft | `ans.found.baselines_differ` | `` the models' baselines move at different speeds, so they split the credit differently `` | `` les niveaux de base des modèles évoluent à des vitesses différentes : ils répartissent donc les effets différemment `` |
 | draft | `ans.found.pinned_carryover` | `` a starting assumption about how long its effect lasts holds the estimate at its limit `` | `` une hypothèse de départ sur la durée de son effet retient l'estimation à sa limite `` |
 | draft | `ans.found.level_tradeoff` | `` the model's national baseline and its regions trade a constant level, so its estimate isn't settled `` | `` le niveau de base national du modèle et ses régions s'échangent un niveau constant : son estimation n'est donc pas stabilisée `` |
@@ -685,6 +687,10 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `ans.act.vary` | `` vary its spend more, by region or over time ``<br>actions, lower case and with no full stop, after Next step and a colon; several can be joined | `` faire varier davantage ses dépenses, par région ou dans le temps `` |
 | draft | `ans.act.proxy` | `` add a measure of demand to the models `` | `` ajouter une mesure de la demande aux modèles `` |
 | draft | `ans.act.setup` | `` review the model's setup and refit it `` | `` revoir la configuration du modèle et le réajuster `` |
+| draft | `ans.act.start` | `` refit the model with starting assumptions based on each channel's return `` | `` réajuster le modèle avec des hypothèses de départ fondées sur le rendement de chaque canal `` |
+| draft | `ans.act.start_kept` | `` none yet. The model already has the recommended starting assumptions, and at this level of media spend they don't pass this check ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. Le modèle a déjà les hypothèses de départ recommandées et, à ce niveau de dépenses médias, elles ne passent pas cette vérification `` |
+| draft | `ans.act.start_either` | `` none yet. At this level of media spend, the recommended starting assumptions don't pass this check either ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. À ce niveau de dépenses médias, les hypothèses de départ recommandées ne passent pas non plus cette vérification `` |
+| draft | `ans.act.start_count` | `` none yet. There are no recommended starting assumptions for a count, such as orders ``<br>after Next step: nothing raises the grade yet, and why | `` aucune pour l'instant. Il n'y a pas encore d'hypothèses de départ recommandées pour une quantité, comme des commandes `` |
 | draft | `ans.act.geo_test` | `` run a geo test on {name} `` | `` lancer un test géographique sur {name} `` |
 | draft | `ans.act.run_test` | `` run a test `` | `` lancer un test `` |
 | draft | `ans.act.check_test` | `` check the test's design, then rerun it `` | `` vérifier la conception du test, puis le relancer `` |
@@ -730,6 +736,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `ans.buy.B` | `` Move up to {pct} per quarter {default, select, true {(default)} other {(your limit)}}, in steps, or {more} to unlock more. ``<br>more: an action, such as run a test | `` Bouger jusqu'à {pct} par trimestre {default, select, true {(par défaut)} other {(votre limite)}}, par étapes. Pour aller plus loin : {more}. `` |
 | draft | `ans.buy.C` | `` Move spend at most {pct} per quarter {default, select, true {(default)} other {(your limit)}} until the next step is done. `` | `` Bouger au plus {pct} des dépenses par trimestre {default, select, true {(par défaut)} other {(votre limite)}} tant que la prochaine étape n'est pas faite. `` |
 | draft | `ans.buy.D` | `` Don't move spend on this figure: fix the model or the data first. `` | `` Ne pas déplacer de dépenses sur la base de ce chiffre : corriger d'abord le modèle ou les données. `` |
+| draft | `ans.buy.no_step` | `` Don't move spend on this figure. `` | `` Ne pas déplacer de dépenses sur la base de ce chiffre. `` |
 | draft | `ans.grade_line` | `` Grade {grade}, {word}. `` | `` Niveau {grade}, {word}. `` |
 | draft | `ans.col_question` | `` Question `` | `` Question `` |
 | draft | `ans.col_answer` | `` Answer `` | `` Réponse `` |
@@ -1305,6 +1312,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `dash.bench_weak` | `` {models} {n, plural, one {does} other {do}} not beat a forecast using the same controls but no media: treat their channel results with caution. `` | `` {models} {n, plural, one {ne fait} other {ne font}} pas mieux qu'une prévision utilisant les mêmes variables de contrôle mais sans médias : à lire avec prudence pour les résultats par canal. `` |
 | draft | `dash.bench_apart` | `` {models} couldn't be compared with the benchmark ({n, plural, one {its row says} other {their rows say}} why). `` | `` {models} : comparaison à la référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
 | draft | `dash.bench_apart_too` | `` {models} couldn't be compared with it ({n, plural, one {its row says} other {their rows say}} why). ``<br>follows dash.bench_better or dash.bench_weak | `` {models} : comparaison à cette référence impossible ({n, plural, one {sa ligne indique} other {leurs lignes indiquent}} pourquoi). `` |
+| draft | `dash.bench_other_files` | `` {model} and the no-media forecast read different files, and nothing shows that they hold the same data. Their errors on the held-out weeks can't be compared. ``<br>the reason in the row of a model marked page.media.not_comparable | `` {model} et la prévision sans médias ont lu des fichiers différents, et rien n'indique qu'ils contiennent les mêmes données. Leurs erreurs sur les semaines mises de côté ne peuvent donc pas être comparées. `` |
 | draft | `dash.failed` | `` {model} fails {checks}, so none of its results are on this page. Its checks are under Model health. `` | `` {model} échoue ({checks}) : aucun de ses résultats n'est sur cette page. Ses contrôles sont dans Fiabilité des modèles. `` |
 | draft | `dash.shared_standard` | `` the shared health standard `` | `` la norme de fiabilité commune `` |
 | draft | `dash.set_aside` | `` Set aside in the registry before calibration. `` | `` Écarté dans le registre avant la calibration. `` |
@@ -1339,6 +1347,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `dash.set_by` | `` set by: {reasons} `` | `` fixé par : {reasons} `` |
 | draft | `dash.also_limited` | `` also limited by: {reasons} `` | `` aussi limité par : {reasons} `` |
 | draft | `dash.raise` | `` to raise it: {action} `` | `` pour le relever : {action} `` |
+| draft | `dash.raise_none` | `` no step raises it yet: {action} ``<br>it: a channel's grade; then why, as in the model already has the recommended starting assumptions | `` aucune étape ne le relève pour l'instant : {action} `` |
 | draft | `dash.register` | `` {n, spell, cap} {n, plural, one {test} other {tests}} registered: {used, spell} used as evidence{unused, plural, =0 { and {aside, spell} set aside.} other {, {aside, spell} set aside and {unused, spell} not used.}} `` | `` {n, spell, cap} {n, plural, one {test enregistré} other {tests enregistrés}} : {used, spell} {used, plural, one {sert} other {servent}} de preuve{unused, plural, =0 { et {aside, spell} {aside, plural, one {est écarté} other {sont écartés}}.} other {, {aside, spell} {aside, plural, one {est écarté} other {sont écartés}} et {unused, spell} {unused, plural, one {n'est pas utilisé} other {ne sont pas utilisés}}.}} `` |
 | draft | `dash.register_ungraded` | `` {n, spell, cap} {n, plural, one {test} other {tests}} registered: {aside, spell} set aside, and none used as evidence yet because the channels aren't graded. `` | `` {n, spell, cap} {n, plural, one {test enregistré} other {tests enregistrés}} : {aside, spell} {aside, plural, one {écarté} other {écartés}}, et aucun ne sert encore de preuve, car les canaux n'ont pas de niveau. `` |
 | draft | `dash.weeks_apart` | `` {models} {n, plural, one {was} other {were}} fitted with {weeks, spell} more {weeks, plural, one {week} other {weeks}} left out ({places}{notes, select, true {; see the data note} other {}}), so {n, plural, one {its} other {their}} results aren't compared line by line with the other models. `` | `` {models} {n, plural, one {a été ajusté} other {ont été ajustés}} en excluant {weeks, plural, one {une semaine} other {{weeks, spell} semaines}} de plus ({places}{notes, select, true { ; voir la note sur les données} other {}}) : {n, plural, one {ses} other {leurs}} résultats ne sont donc pas comparés ligne à ligne aux autres modèles. `` |
@@ -1909,7 +1918,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `tool.kb.placebo` | `` placebo error that depends on which windows were drawn `` | `` erreur placebo qui dépend des fenêtres tirées `` |
 | draft | `tool.kb.wider` | `` a posterior wider than its prior `` | `` une loi a posteriori plus large que son a priori `` |
 | draft | `tool.kb.override` | `` a prior can't override strong confounded evidence; add the experiment as a likelihood `` | `` un a priori ne peut pas l'emporter sur des données fortes mais confondues ; ajoutez le test comme vraisemblance `` |
-| draft | `tool.kb.share` | `` effect priors that imply media is most of revenue `` | `` des a priori d'effet qui attribuent aux médias l'essentiel du chiffre d'affaires `` |
+| draft | `tool.kb.share` | `` effect priors that allow media an implausible share of the outcome `` | `` des a priori d'effet qui laissent aux médias une part peu plausible du résultat `` |
+| draft | `tool.kb.share_before` | `` effect priors that imply media is most of revenue ``<br>the same finding in a grades file from before 0.12.4 | `` des a priori d'effet qui attribuent aux médias l'essentiel du chiffre d'affaires `` |
 | draft | `tool.kb.raw` | `` controls in raw units act as a second intercept `` | `` des variables de contrôle en unités brutes agissent comme une seconde constante `` |
 | draft | `tool.kb.chains` | `` high R-hat: a stuck chain or competing modes `` | `` R-hat élevé : une chaîne bloquée ou des modes concurrents `` |
 | draft | `tool.kb.pair` | `` VIF passes while a pair of channels can't be separated `` | `` le VIF est accepté alors que deux canaux ne peuvent pas être séparés `` |
@@ -1970,6 +1980,11 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1982 texts are re
 | draft | `tool.plan.p10` | `` pairwise moves maximising the 10th percentile of total outcome; scored on {n} {noun, select, draws {posterior draws} other {models}}; step from 1/{lo} to 1/{hi} of the budget ``<br>how the optimiser searched, after: Method: | `` mouvements par paires maximisant le 10e centile du résultat total ; évalués sur {n} {noun, select, draws {tirages a posteriori} other {modèles}} ; pas de 1/{lo} à 1/{hi} du budget `` |
 | draft | `tool.fix.off_peak` | `` Run flights in off-peak weeks, or run a test. `` | `` Diffuser des vagues hors des semaines de pointe, ou lancer un test. `` |
 | draft | `tool.fix.setup` | `` Review the model's setup and refit it. `` | `` Revoir la configuration du modèle et le réajuster. `` |
+| draft | `tool.fix.start` | `` Refit the model with starting assumptions based on each channel's return. `` | `` Réajuster le modèle avec des hypothèses de départ fondées sur le rendement de chaque canal. `` |
+| draft | `tool.fix.none_yet` | `` None yet. ``<br>in place of a fix or a step: nothing raises the grade yet; the next sentence says why | `` Aucune pour l'instant. `` |
+| draft | `tool.fix.start_kept` | `` The model already has the recommended starting assumptions, and at this level of media spend they don't pass this check. `` | `` Le modèle a déjà les hypothèses de départ recommandées et, à ce niveau de dépenses médias, elles ne passent pas cette vérification. `` |
+| draft | `tool.fix.start_either` | `` At this level of media spend, the recommended starting assumptions don't pass this check either. `` | `` À ce niveau de dépenses médias, les hypothèses de départ recommandées ne passent pas non plus cette vérification. `` |
+| draft | `tool.fix.start_count` | `` There are no recommended starting assumptions for a count, such as orders. `` | `` Il n'y a pas encore d'hypothèses de départ recommandées pour une quantité, comme des commandes. `` |
 | draft | `tool.fix.design` | `` Check the test's design, then rerun it. `` | `` Vérifier la conception du test, puis le relancer. `` |
 | draft | `tool.fix.recalibrate` | `` Recalibrate on the test, or refit, before using this figure. `` | `` Recalibrer sur le test, ou réajuster, avant d'utiliser ce chiffre. `` |
 | draft | `tool.fix.refit_first` | `` Fix or refit the model before comparing it. `` | `` Corriger ou réajuster le modèle avant de le comparer. `` |

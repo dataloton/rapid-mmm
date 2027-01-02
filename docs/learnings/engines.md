@@ -487,6 +487,45 @@ model raised before this was caught by its test). Grading adds the
 per-model `prior_check` and the not-assessed line only where they apply,
 so grades with no such file stay byte-identical.
 
+*2026-12-30, v0.12.4:* the numpy check knows one PyMC-Marketing model:
+regions pooled, geometric adstock, logistic saturation. Every other one was
+skipped, and its channels' grades didn't say so (issue 171). Those models are
+now read from the export's own prior draws (`prior_roi`, there since 0.10.0):
+return times spend, added up over the channels draw by draw, over the outcome.
+Business F's config gives its priors, so both ways can be compared: 3.9% to
+25.0% from the config, 3.6% to 25.7% from the draws.
+
+Four things to keep. The saved model decides which way it is, since a config
+changed after the fit describes another model and could pass one that fails.
+PyMC-Marketing saves each model's curves and priors, so build the config's
+model and compare those: in a list of settings, one is easily left out. Read
+the data and the seed from the model too: two earlier years without spend, added
+to the file after the fit, would have turned a D into a pass. Read a blank in
+that data as 0, as the fit did. Left blank, media's share was NaN to NaN, and no
+comparison with NaN is true, so a grade took the check as passed. And returns
+add up to media's total only when the link is identity.
+
+What the defaults give, on models fitted with the config `init` writes:
+
+| PyMC-Marketing model | Media's prior share of revenue |
+|---|---|
+| Business E, national totals, four of its ten channels | 155%–854% (fails) |
+| Business F, national totals | 145%–690% (fails) |
+| Business F by region, not pooled | 183%–307% (fails) |
+
+*2026-12-30, v0.12.4:* hb's check counted spend split by creative as zero
+([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)).
+`media_terms` takes the creatives' weights, and without them it took the model
+for one that has no creatives. The check never passed them. On `data/hb` with
+`effect_prior: "roi"`, only TV split, media's range was 2.6% to 24.0%, a pass;
+with the weights it is 5.7% to 37.3%, a fail. One test did run the check on that
+sample, but asked only for a range that isn't empty. The weights now have no
+default, creatives without them are an error, and the check draws them from the
+model's own priors. They average 1 over a channel's spend, so splitting it by
+creative hardly moves the range (0.3 points at most here). The new tests compare
+the range with that of one column per channel, and with draws from hb's own PyMC
+model.
+
 ## A sensible media share doesn't make sensible sales
 
 *2026-12-23, v0.12.2.* The gate above looks at media's share of revenue

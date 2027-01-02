@@ -443,6 +443,153 @@ have the details. All data in the repo is synthetic.
   in an R error. An apostrophe or a hyphen ended in one that blamed the dates,
   or said that the column wasn't in the data. The message now names the column
   and suggests a name that works.
+- **Meridian is compared with the no-media forecast on data by region without a
+  population column too** ([issue 168](https://github.com/dataloton/rapid-mmm/issues/168)).
+  For such data `rapid-mmm init` gives Meridian a copy of the file with
+  `population` = 1, and the forecast reads the original. The two counted as
+  different data, so a Meridian model that predicts no better than the forecast
+  stayed "Healthy", where the other engines go down to "Usable with caution".
+  The copy's record is now checked, as `compare_models` already did. A copy that
+  doesn't check out is still refused, and the answer now says why. So is any
+  other file. No sample changes its verdict.
+  - The dashboard's Other evidence tab says in plain words that the two read
+    different files. It used to show their names and hashes.
+  - Its Model comparison tab has the client report's sentences on a copied or
+    prepared file. It could show the file's name, hash and folder, or a raw error.
+  - The page's data doesn't hold these details either. They stay in the answers of
+    `get_model_health` and `compare_models`. Build a page made with 0.12.0 to
+    0.12.3 again before you send it to a client.
+- **Some PyMC-Marketing grades will drop, because a check that was skipped now
+  runs** ([issue 171](https://github.com/dataloton/rapid-mmm/issues/171)).
+  A model's starting assumptions give media a share of the outcome before the
+  model has seen any data. When the 90% range of that share isn't inside 1% to
+  30%, every channel gets D at most. From 0.12.1 to 0.12.3 this ran only on
+  models that pool regions, with geometric adstock and logistic saturation. For
+  the others, such as every model on national data, the channel's grade didn't
+  say that it hadn't run.
+
+  National PyMC-Marketing fits with the default settings will often go from C
+  to D, and their buying limit from 5% to 0%. On business F's national totals
+  those settings start with media at 145% to 690% of revenue. Fits by region
+  that don't pool, as with the configs `rapid-mmm init` wrote until now, will
+  often go to D too. The limits haven't changed.
+
+  - **For a model you have already fitted,** export the saved model again with
+    `rapid-mmm-export-pymc`, `--config` and the config it was fitted with, then
+    grade it again. That adds the check, with no new fit.
+  - **For a model that fails,** fit it again with starting assumptions about
+    each channel's return. In PyMC-Marketing that is
+    `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`, by region
+    and on national data. hb needs only `"model_spec": {"effect_prior": "roi"}`,
+    and Meridian starts from returns by default. A business that spends more than
+    about 8% of its revenue on media may still fail. These settings are for an
+    outcome in money. I have none to recommend yet for a model of orders or
+    sign-ups.
+  - **For a model that pools regions, fitted on a file with an empty cell or
+    with weeks missing for one region,** complete the file and fit it again.
+    PyMC-Marketing had read the gap as zero, and the check gave no number,
+    which counted as passed. Grading now lists such a check as not assessed.
+  - **A saved model exported again with `--config` is checked as it was
+    fitted.** A config or a data file changed since the fit could make a model
+    pass that fails. The check now reads the data saved with the model. When the
+    config no longer describes the model, the fit's own file is kept, or the
+    model's own draws are read, and the command says so. A later export
+    without `--config` then keeps the check. It used to remove it.
+- **hb's check on starting assumptions now counts spend that's split by
+  creative** ([issue 194](https://github.com/dataloton/rapid-mmm/issues/194)). It
+  counted that spend as zero. So a model could fail that should pass, and pass
+  that should fail. With every channel split by creative, media's share was
+  always 0%, and every channel got D. This affects hb models with `creatives`:
+  their grades since 0.12.1, the limits that the budget tools take from those
+  grades by default, and fits with `"prior_gate": true` since 0.10.0. The fits
+  and their returns were right.
+
+  Export a model like that again with `rapid-mmm-export-hb`, then grade it again.
+  It needs no new fit. If the check stopped a fit, run the fit again. On the
+  sample in `data/hb`, the range goes from 1.6%–48.7% of revenue to 16.9%–87.8%,
+  which fails either way.
+- **hb and PyMC-Marketing no longer get D on every channel just because of the
+  configs `init` writes** ([issue 175](https://github.com/dataloton/rapid-mmm/issues/175)).
+  Without a setting for it, both start out assuming that media brings most of the
+  revenue, or several times all of it. The check on starting assumptions refuses
+  that, and every channel gets D, whatever the data say: from 0.12.1 for hb, and
+  from this release for the PyMC-Marketing models that `init` sets up, which the
+  check couldn't read before. A channel's grade is the lowest of its models', so
+  one of the two was enough.
+
+  For an outcome in money, `init` now writes settings that start each channel at a
+  return of about 1.2 per 1 spent, Meridian's default. hb's are
+  `"model_spec": {"effect_prior": "roi"}`, and PyMC-Marketing's
+  `"model_spec": {"geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}`. The example
+  configs in `docs/engines.md` and `examples/pymc_config.example.json` have them too.
+  - With them, media starts at 4% to 26% of revenue on business F and 7% to 27% on
+    business E, with either engine, by region or national. The check accepts 1% to
+    30%. Business C still fails, with 6% to 48%: it spends 11% of its revenue on
+    media.
+  - Passing this check doesn't make a fit healthy. That still depends on your
+    data, so read the model's health before its results.
+  - Your media budget decides too. On business F's national totals, both engines
+    pass when media is about 2% to 7.5% of revenue with four channels, and about
+    3% to 6.5% with two. With one channel, hardly any budget passes with both. On
+    business E's, with ten channels, it's about 1.5% to 9%.
+  - `geo_pooling` now works on national data too. The fit puts every row in one
+    region for it. The model, its export, the dashboard and the report stay
+    national.
+  - `intercept_prior` works whatever your region column is called. The fit used to
+    stop unless its name was `geo`.
+  - By region, PyMC-Marketing's regions now share one curve per channel, and their
+    effects differ a little from a shared one. Without the setting, each region has
+    its own.
+  - After a D for this reason, the next step in `grades.json` and in your AI app's
+    answers now names the settings and the engine. The dashboard and the client
+    report say "Refit the model with starting assumptions based on each channel's
+    return." All of them said "Review the model's setup and refit it." For a
+    PyMC-Marketing model you have already fitted, export it again with `--config`
+    to get the new step.
+  - The client report now gives the figures behind that D: "The model's starting
+    assumptions put media at 6% to 42% of revenue, and this check accepts 1% to 30%."
+    It said that they "would put media at most of revenue", which is false of a range
+    like that one. The answer beside it says "the starting assumptions are out of
+    range" and no longer "the model's setup needs review". `grades.json` and the
+    dashboard name the fault "effect priors that allow media an implausible share of
+    the outcome", which is also right for a model of orders (part of
+    [issue 180](https://github.com/dataloton/rapid-mmm/issues/180)).
+  - A range that fails the check is written with enough decimals to show it, on the
+    dashboard and in `grades.json` too: 1.2% to 30.04% read "1% to 30%" there, the
+    limits themselves.
+  - Where no setting raises that D, the next step now says "None yet." and why, on
+    the dashboard and in the client report too: the model already has these starting
+    assumptions, they fail as well on its data, or the model explains a count, such
+    as orders, and there are none to recommend for one. It used to ask for a refit
+    that ends in the same D. The line on spend no longer asks to "fix the model or
+    the data first" there.
+  - To tell whether they would fail as well, hb and PyMC-Marketing now work the
+    check out a second time with these settings when a model fails it, and
+    `prior_check.json` holds the result as `with_effect_prior_roi`. It takes as long
+    as the check itself, a few seconds on the samples, and no new fit. Export a model
+    from before 0.12.4 again to add it, for PyMC-Marketing with `--config`.
+  - A PyMC-Marketing fit whose config has `"seed": null`, or a seed for each chain,
+    is checked with seed 0. From 0.12.1 the check of a model with `geo_pooling`
+    stopped on such a seed, after the sampling and before the model was saved.
+  - A config you already have stays as it is. Add the settings by hand and fit
+    again. It is another model, so its returns will differ. `init --force` replaces
+    an older config with one that has the settings, also when you run it only
+    because your data file has moved or changed, and says so.
+  - A model of a count, such as orders, keeps both engines' defaults and its D. The
+    settings would make it worse, since 1 spent brings far less than one order.
+- **The client report no longer promises "a path to yes"**
+  ([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)). On "Your
+  questions", the headline said it of every question without a yes, and so did the
+  heading over each next step. No figure showed that the step leads there. On
+  business E, everything that would help the next test ends at a 28% chance of a
+  clear answer, against a target of 80%. The headline now stops at the count, for
+  example "Two of five questions are answered now.", and the heading is "What would
+  help".
+  - "Is media driving revenue?" also named a test on the largest channel when the
+    report recommends another test or none. It then says to re-run the models on
+    new data.
+  - Reports from 0.11.0 to 0.12.3 have the old words. Build the report again to
+    correct them.
 
 ### Added
 

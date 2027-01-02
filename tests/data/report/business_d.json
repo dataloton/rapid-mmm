@@ -186,7 +186,7 @@
    "kind": "questions",
    "section": "business",
    "kicker": "YOUR QUESTIONS",
-   "headline": "Two of five questions are answered now; the other three have a path to yes.",
+   "headline": "Two of five questions are answered now.",
    "headline_rule": "questions.count_yes",
    "data": {
     "questions": [

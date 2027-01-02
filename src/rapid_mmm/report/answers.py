@@ -223,6 +223,23 @@ def _set_aside(ctx: Ctx) -> str:
     return t("ans.found.set_aside", test=ctx.match.group(1), zero=bool(ctx.match.group(2)))
 
 
+def _beside(share: float, limit: float) -> str:
+    """A share as a percent, with the decimals it needs not to read as a
+    limit it isn't: 30.4% beside 30%, never "30%"."""
+    nd = next((d for d in range(9) if fmt.half_up(share * 100, d) != fmt.half_up(limit * 100, d)), 0)
+    return fmt.points(share * 100, nd)
+
+
+def _start_share(ctx: Ctx) -> str:
+    """Media's share before the models see the data: one range over those that fail the check."""
+    seen = [pc for m in ctx.models if (pc := ctx.model_info[m].get("prior_check")) and pc["fired"]]
+    low, high = seen[0]["low"], seen[0]["high"]
+    return t("ans.found.start_share", n=len(seen),
+             lo=_beside(min(pc["media_share_ci"][0] for pc in seen), low),
+             hi=_beside(max(pc["media_share_ci"][1] for pc in seen), high),
+             low=fmt.points(low * 100, 0), high=fmt.points(high * 100, 0))
+
+
 def _unseen(ctx: Ctx) -> str:
     """Why no holdout check ran, from the rest of grading's reason."""
     why = ctx.match.group(1)
@@ -316,7 +333,7 @@ PATTERN: list[tuple[str, re.Pattern, Piece]] = [
 # The knowledge entries' pieces (their titles, lower-cased) by id.
 ENTRY_CLIENT: dict[str, Piece] = {
     "stuck-chain-or-competing-modes": Piece("two_answers", "two_answers", "setup"),
-    "priors-imply-absurd-media-share": Piece("setup_review", "absurd_share", "setup"),
+    "priors-imply-absurd-media-share": Piece("start_share", _start_share, "setup"),
     "baseline-speed-differs-across-engines": Piece("baselines_differ", "baselines_differ", "setup"),
     "benchmark-prior-pins-carryover": Piece("setup_review", "pinned_carryover", "setup"),
     "baseline-level-tradeoff": Piece("setup_review", "level_tradeoff", "setup"),
@@ -339,9 +356,32 @@ ENTRY_CLIENT: dict[str, Piece] = {
 }
 NOTHING_FOUND = Piece("nothing", "nothing")
 
+# The starting assumptions' step depends on the model (issue 175): grades.json
+# names the settings it lacks, or says why no step raises the grade yet.
+START = ENTRY_CLIENT["priors-imply-absurd-media-share"]
+START_SETTINGS = (grades.FIX_START, grades.FIX_START_PYMC)
+NO_STEP = {grades.FIX_START_KEPT: "start_kept", grades.FIX_START_EITHER: "start_either",
+           grades.FIX_START_COUNT: "start_count"}
+
+
+def _no_step(fix: str | None) -> str | None:
+    """The action that says why no step raises the grade yet, when that is
+    how grades.json's fix starts."""
+    return next((name for said, name in NO_STEP.items() if (fix or "").startswith(said)), None)
+
+
+def _start_action(fix: str | None) -> str | None:
+    if _no_step(fix):
+        return None                         # said on its own, before any other action
+    return "start" if any(s in (fix or "") for s in START_SETTINGS) else START.action
+
+
+# An entry's title in grades files from before 0.12.4, reworded since (issue 180).
+FORMER_TITLES = {"effect priors that imply media is most of revenue": "priors-imply-absurd-media-share"}
+
 
 def _entry_titles() -> dict[str, str]:
-    return {e["title"][:1].lower() + e["title"][1:]: e["id"] for e in knowledge.entries()}
+    return {**FORMER_TITLES, **{e["title"][:1].lower() + e["title"][1:]: e["id"] for e in knowledge.entries()}}
 
 
 def _one(q: str, text: str, titles: Mapping[str, str]) -> tuple[Piece, re.Match | None] | None:
@@ -432,9 +472,12 @@ def limit_text(limit: float) -> str:
 
 
 def buying_line(grade: str, limit: float, limits_from: str = "default", *, test_confirmed: bool = False,
-                next_action: str | None = None) -> str:
+                next_action: str | None = None, no_step: bool = False) -> str:
     """The buying action for a grade (approved 2026-12-21), with its limit
-    and where the limit came from."""
+    and where the limit came from. ``no_step``: nothing raises the grade yet,
+    so it doesn't ask to fix something first."""
+    if no_step:
+        return t("ans.buy.no_step")
     said = {"pct": limit_text(limit), "default": limits_from == "default"}
     if grade == "B":
         said["more"] = next_action if test_confirmed and next_action else t("ans.act.run_test")
@@ -494,19 +537,23 @@ def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab
         # say it once, and the narrowing figures as one span.
         clauses = _merge_narrowing(list(dict.fromkeys(clauses)))
         at_grade = a["letter"] == grade and a["letter"] != "A"
-        action = _action(["set_aside"] if aside else [p.action for p, _ in pieces if p.action], low,
+        none = _no_step(a.get("fix"))
+        asked = [_start_action(a.get("fix")) if p is START else p.action for p, _ in pieces]
+        action = _action(["set_aside"] if aside else [x for x in asked if x], low,
                          one_engine=grades.needs_second_engine(h), one_series=one_series)
         purposes = [] if aside else [t(f"ans.why.{p.purpose}") for p, _ in pieces if p.action and p.purpose]
-        if at_grade and not action:
+        if at_grade and not (action or none):
             raise InternalError(f"{channel}: the {q} answer holds the grade but has no client fix (report.answers)")
         if at_grade:
             fixes[q] = (action, list(dict.fromkeys(purposes)), a.get("fix"))
+        fix = seq(*(sentence(x) for x in (none and _action([none], low), action) if x))
         rows.append({"q": q, "question": t(f"ans.question.{q}"), "answer": answer, "letter": a["letter"],
-                     "found": sentence(*clauses), "fix": sentence(action) if at_grade else t("ans.nothing")})
+                     "found": sentence(*clauses), "fix": fix if at_grade else t("ans.nothing")})
     steps = next_steps(fixes, h.get("next_step"))
     test_ok = qs["test"]["letter"] == "A"
     start = fixes[_first(fixes, h.get("next_step"))][0] if fixes else None
-    buying = buying_line(grade, quarter_limit(h, grade), limits_from, test_confirmed=test_ok, next_action=start)
+    buying = buying_line(grade, quarter_limit(h, grade), limits_from, test_confirmed=test_ok, next_action=start,
+                         no_step=_no_step(h.get("next_step")) is not None)
     word = t(f"grade.{grade}")
     return {"grade": grade, "words": word, "rows": rows, "buying": buying, "steps": steps,
             "headline": t("ans.headline", name=lab, grade=grade, word=word)}
@@ -521,12 +568,15 @@ def next_steps(fixes: Mapping[str, tuple], next_step: str | None) -> list[list[s
     """"Next step:" when one action settles every answer at the grade,
     else "Start with:" (the answer grades.json's next_step names) and
     "Also needed:" (the others). Answers asking for the same action are
-    one step, their purposes joined."""
-    if not fixes:
+    one step, their purposes joined. When no step raises the grade yet,
+    "Next step:" says so and why, and every action is under "Also needed:"."""
+    none = _no_step(next_step)
+    fixes = {q: f for q, f in fixes.items() if f[0]}
+    if not fixes and not none:
         return []
-    groups: dict[str, list[str]] = {}
-    first = _first(fixes, next_step)
-    order = [first] + [q for q in fixes if q != first]
+    groups: dict[str, list[str]] = {_action([none], ""): []} if none else {}
+    first = _first(fixes, next_step) if fixes else None
+    order = [q for q in fixes if q == first] + [q for q in fixes if q != first]
     for q in order:
         action, purposes, _ = fixes[q]
         groups.setdefault(action, [])
@@ -538,4 +588,4 @@ def next_steps(fixes: Mapping[str, tuple], next_step: str | None) -> list[list[s
         return [[t("ans.next_step"), lead]]
     rest = seq(*(t("ans.also", action=a, why=bool(p), purposes=join(p)) for a, p in items[1:]),
                sep=formats()["clause_break"])
-    return [[t("ans.start_with"), lead], [t("ans.also_needed"), t("ans.stop", text=rest)]]
+    return [[t("ans.next_step" if none else "ans.start_with"), lead], [t("ans.also_needed"), t("ans.stop", text=rest)]]

@@ -37,6 +37,44 @@ def project(folder: Path, engine: str, column: str = "revenue", **named) -> Path
     return path
 
 
+class Curve:
+    """A PyMC-Marketing curve, told apart by its class and its settings."""
+    def __init__(self, **settings):
+        self.settings = settings
+
+    def to_dict(self) -> dict:
+        return self.settings
+
+
+CURVES = {name: type(name, (Curve,), {}) for name in (
+    "GeometricAdstock", "WeibullCDFAdstock", "LogisticSaturation", "HillSaturation")}
+
+
+def saved_pymc(config: dict, channels: list[str] | None = None, rows=None) -> SimpleNamespace:
+    """The PyMC-Marketing model a fit config gives, as far as
+    rapid-mmm-export-pymc reads it to choose how its priors are checked, with
+    the seed its fit records. With effect_prior roi, they also follow the
+    ``rows`` it is fitted on. test_prior_check_export compares it with models
+    the library built."""
+    channels = channels or list(config["channel_columns"].values())
+    spec = config.get("model_spec") or {}
+    pooling, effect = spec.get("geo_pooling"), spec.get("effect_prior", "default")
+    dims = ["channel"] if pooling is not None or "geo_column" not in config else ["geo", "channel"]
+    adstock = {"geometric": "GeometricAdstock", "weibull_cdf": "WeibullCDFAdstock"}[spec.get("adstock", "geometric")]
+    saturation = {"logistic": "LogisticSaturation", "hill": "HillSaturation"}[spec.get("saturation", "logistic")]
+    centres = None if rows is None or effect != "roi" else [
+        float(rows[c].max()) for c in (*channels, config["target_column"])]
+    seed = {"seed": (config.get("sampling") or {}).get("seed", 0)}
+    return SimpleNamespace(
+        date_column=config["date_column"], target_column=config["target_column"], channel_columns=channels,
+        adstock=CURVES[adstock](dims=dims, l_max=spec.get("l_max", 8), alpha=spec.get("adstock_prior")),
+        saturation=CURVES[saturation](
+            dims=dims, sd=None if pooling is None else pooling.get("sd", 0.2), lam=spec.get("lam_prior", [3, 1]),
+            effect=effect, centres=centres, roi_sigma=spec.get("roi_prior_sigma", 0.9) if effect == "roi" else None),
+        idata=SimpleNamespace(attrs={pymc_export.ATTR_SAMPLER: json.dumps(seed)}, posterior={
+            "saturation_beta": 0, **({} if pooling is None else {"saturation_beta_raw_sigma": 0})}))
+
+
 def numbers(csv_path, currency: str = "", model_name: str = "m", outcome: str = "revenue", **_) -> dict:
     """An export with the currency, name and outcome its engine's `extract` was given."""
     row = {"channel": "tv", "spend": 1.0, "incremental_outcome": 1.0, "roi": 1.0, "mroi": 1.0}
@@ -92,8 +130,11 @@ def engine_free(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "save_model", saved)
         monkeypatch.setattr(module, "load_model", lambda path: mmm)
     monkeypatch.setattr(pymc_export, "fitted_regions", lambda *a: GEOS)
-    for name in ("write_prior_check", "prior_check_report", "_save_prior_check", "_record_trial"):
+    for name in ("write_prior_check", "prior_check_report", "check_from_export", "_config_kind", "_save_prior_check",
+                 "_record_trial"):
         monkeypatch.setattr(pymc_export, name, lambda *a: None)
+    monkeypatch.setattr(pymc_export, "_read_frame", lambda cfg: (None, []))
+    monkeypatch.setattr(pymc_export, "_is_its_config", lambda *a: True)
     monkeypatch.setattr(hb_export, "fit", hb_fit)
     monkeypatch.setattr(hb_export, "load_saved", lambda d: ({}, None, json.loads(
         (Path(d) / "meta.json").read_text(encoding="utf-8")), {}))

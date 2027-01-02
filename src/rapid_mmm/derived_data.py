@@ -139,7 +139,8 @@ def check(export_dir: str | Path, fingerprint: dict | None) -> Derivation | None
         rec = json.loads(path.read_text(encoding="utf-8"))
         fitted, src, step = rec["fitted_on"], rec["derived_from"], rec["step"]
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        return Derivation(path.name, {}, {}, {}, problem=f"{path.name} can't be read ({exc})")
+        why = getattr(exc, "strerror", None) or exc            # an OSError's own words give the file's full path
+        return Derivation(path.name, {}, {}, {}, problem=f"{path.name} can't be read ({why})")
     d = dict(note=path.name, fitted_on=fitted, derived_from=src, step=step)
     own = (fingerprint or {}).get("sha256")
     if not own or own != fitted.get("sha256"):
@@ -155,7 +156,8 @@ def check(export_dir: str | Path, fingerprint: dict | None) -> Derivation | None
     try:
         rebuilt = sha256(rebuild(raw, step))
     except (ValueError, TypeError) as exc:
-        return Derivation(**d, problem=f"the recorded step can't be run ({exc})")
+        why = str(getattr(exc, "what", exc)).rstrip(".")          # one line, inside a sentence
+        return Derivation(**d, problem=f"the recorded step can't be run ({why})")
     if rebuilt != fitted["sha256"]:
         return Derivation(**d, problem=(f"rebuilding {fitted.get('file')} from {src.get('file')} gives "
                                         f"{rebuilt[:12]}, not {fitted['sha256'][:12]}"))

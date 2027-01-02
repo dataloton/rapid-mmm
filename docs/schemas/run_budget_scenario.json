@@ -60,7 +60,7 @@
               },
               "net_change": {
                 "type": "number",
-                "description": "The outcome change minus the spend change."
+                "description": "The outcome change minus the spend change. Left out when the outcome isn't recorded as revenue, as are its interval and probability."
               },
               "net_change_ci": {
                 "type": "array",
@@ -85,9 +85,6 @@
               "total_change",
               "total_change_ci",
               "probability_change_positive",
-              "net_change",
-              "net_change_ci",
-              "probability_net_positive",
               "range_is"
             ]
           }
@@ -198,7 +195,7 @@
     },
     "net_change": {
       "type": "number",
-      "description": "The outcome change minus the spend change."
+      "description": "The outcome change minus the spend change. Left out when the outcome isn't recorded as revenue, as are its interval and probability."
     },
     "net_change_ci": {
       "type": "array",
@@ -222,6 +219,10 @@
     "note": {
       "type": "string",
       "description": "How the answer was computed, and its limits."
+    },
+    "net_note": {
+      "type": "string",
+      "description": "Only when the total spend changes: what that means for the figures beside it. When the outcome isn't recorded as revenue, why the spend can't be taken off."
     }
   },
   "required": [
@@ -238,9 +239,6 @@
     "total_change_ci",
     "probability_change_positive",
     "spend_change",
-    "net_change",
-    "net_change_ci",
-    "probability_net_positive",
     "ci_level",
     "uncertainty",
     "note"

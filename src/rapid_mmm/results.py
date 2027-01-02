@@ -844,6 +844,7 @@ class MMMResults:
             "roi_definition": ROI_DEFINITION_KEY,
             "currency": self.currency,
             "period": self.period,
+            **self._roi_note(),
         }
         own = {"incremental_outcome": c.incremental_outcome, "roi": c.roi, "mroi": c.mroi}
         if self.n_draws and c.spend > 0:
@@ -853,7 +854,8 @@ class MMMResults:
             out["incremental_outcome_ci"] = self._ci(inc)
             out["roi_ci"] = self._ci([v / c.spend for v in inc])
             out["mroi_ci"] = self._ci([m for _, m in pairs])
-            out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
+            if not outcomes.says_count(self):      # 1 isn't the break-even for orders per 1 spent (issue 176)
+                out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
             if syn:
                 own_inc = [c.predict(c.spend, d) for d in draws]
                 bump = c.spend * (1 + MROI_STEP)
@@ -1303,6 +1305,17 @@ class MMMResults:
     def per_unit(self, v: float) -> str:
         """A return per unit of spend, in a sentence: a count's needs three digits."""
         return three_digits(v) if outcomes.says_count(self) else f"{v:.2f}"
+
+    def _roi_note(self) -> dict:
+        """What a count's ROI counts: beside a currency, 0.0034 reads as a loss (issue 176)."""
+        said = outcomes.says_count(self)
+        if not said:
+            return {}
+        name = outcomes.name_of(self) or self.outcome
+        what = f"The outcome column, {name}, {outcomes.LOOKS}" if said == "column" else f"The outcome, {name}, is a count"
+        paid = f"1 {self.currency}".strip()
+        return {"roi_note": f"{what}: ROI is {name} per {paid} of spend, so 1 isn't the point where the channel "
+                            "pays back."}
 
     def _net_note(self, extra: float) -> str:
         """What a change in total spend means for the figures beside it."""

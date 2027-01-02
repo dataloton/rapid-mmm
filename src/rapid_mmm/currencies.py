@@ -59,6 +59,17 @@ def for_command(args, config: Mapping, *, undone: str = "Nothing was fitted.") -
     return named or given
 
 
+# The places that set models side by side: what they are called there, what is done with them, and the way out
+# when each one's currency is right.
+PLACES = {
+    "report": ("the models in this run", "adds up and compares their amounts", "put the models in separate reports."),
+    "dashboard": ("the models on this page", "compares their amounts", "put the models in separate dashboards."),
+    "test planner": ("these models", "averages what they expect",
+                     "keep only the models in one currency in models.json (or the models setting). Either way, restart any "
+                     "app connected to rapid-mmm afterwards."),
+}
+
+
 def of_run(named: object, models: Mapping[str, str], page: str = "report", *,
            left_out: Mapping[str, str] | None = None, run_file: str = "") -> str:
     """The currency of a run's amounts: the one any of its models names, since
@@ -66,11 +77,11 @@ def of_run(named: object, models: Mapping[str, str], page: str = "report", *,
     or the one its run file names. "" when none does: its amounts then have no
     symbol, because a guess would call a business's euros dollars.
 
-    ``models``: the currency of each model the ``page`` ("report" or
-    "dashboard") shows. Two that differ stop it, since it sets their amounts
-    side by side and nothing converts them. So does a run file (``run_file``:
-    its name) that names another currency than they do: it would only change
-    the symbol beside their amounts.
+    ``models``: the currency of each model the ``page`` (one of ``PLACES``)
+    shows. Two that differ stop it, since it sets their amounts side by side
+    and nothing converts them. So does a run file (``run_file``: its name)
+    that names another currency than they do: it would only change the symbol
+    beside their amounts.
 
     ``left_out``: the currency of each model left out for its health. None of
     their amounts is shown, so they stop nothing, but they were fitted on the
@@ -82,6 +93,39 @@ def of_run(named: object, models: Mapping[str, str], page: str = "report", *,
     if given and recorded and given != recorded:
         _stop_on_the_run_file(given, recorded, names, page, run_file)
     return recorded or given or (next(iter(others)) if len(others) == 1 else "")
+
+
+def beside_regional_data(data: object, models: Mapping[str, str]) -> None:
+    """Stops a test plan when ``workspace.json`` names another currency for
+    its regional data (``data``) than the ``models`` recorded (issue 196). It
+    follows ``of_run``, which has compared the models with each other: "$"
+    beside a code can be the same one or another, and none isn't another."""
+    given, by = code(data), _by_currency(models)
+    if not given or not by or given in by:
+        return
+    recorded, one = next(iter(by)), len(models) == 1
+    who, own = ("the model", "the model's") if one else ("the models", "the models'")
+    if is_code(given) and is_code(recorded):
+        raise UserValueError(
+            what=f"the regional data is in {given} and {who} {'is' if one else 'are'} in {recorded}.",
+            why=(f"a test's cost and its noise come from that data and its expected effect from {who}, and the test "
+                 "planner doesn't convert currencies."),
+            next_step=('check which currency the data is in. If workspace.json has the wrong one, correct "currency" under '
+                       "geo_data. If a model recorded the wrong one, correct \"currency\" in its fit config, export that "
+                       "model again with --config, which needs no new fit, and restart any app connected to rapid-mmm. If "
+                       f"both are right, use data in {own} currency."))
+    said = [c if is_code(c) else f'"{c}"' for c in (given, recorded)]
+    vague = [s for s in said if not is_code(s)]
+    no_code = "isn't a currency code" if len(vague) == 1 else "aren't currency codes"
+    raise UserValueError(
+        what=(f"the regional data and {who} may be in different currencies: the data says {said[0]} and {who} "
+              f"{'says' if one else 'say'} {said[1]}."),
+        why=(f"{' and '.join(vague)} {no_code}, so the test planner can't tell whether they are the same, and it doesn't "
+             "convert currencies."),
+        next_step=('name both by the three-letter code, such as USD. The data\'s is "currency" under geo_data in '
+                   'workspace.json. A model\'s is "currency" in its fit config: export that model again with --config, '
+                   "which needs no new fit, and restart any app connected to rapid-mmm. If the currencies do differ, use "
+                   f"data in {own} currency."))
 
 
 def _by_currency(models: Mapping[str, str]) -> dict[str, list[str]]:
@@ -133,22 +177,20 @@ def _stop_on_two(by: Mapping[str, list[str]], page: str) -> None:
         listed = i18n.join([f"{i18n.join(names)} recorded {said[c]}" for c, names in by.items()], style)
         vague, old = i18n.join([said[c] for c in unclear]), [name for c in unclear for name in by[c]]
         renamed = i18n.join(old)
-    where = "in this run" if page == "report" else "on this page"
+    who, does, apart = PLACES[page]
     if may_be_one:
         one = len(old) == 1
         no_code = "isn't a currency code" if len(unclear) == 1 else "aren't currency codes"
         raise UserValueError(
-            what=f"the models {where} may be in different currencies: {listed}.",
+            what=f"{who} may be in different currencies: {listed}.",
             why=(f"{vague} {no_code}, so the {page} can't tell whether they are the same, "
                  "and it doesn't convert currencies."),
             next_step=(f'set "currency" to the three-letter code, such as USD, in the fit config{"" if one else "s"} of '
                        f"{renamed}, and export {'that model' if one else 'those models'} again with --config. "
-                       f"{'It needs' if one else 'They need'} no new fit. If the currencies do differ, put the models "
-                       f"in separate {page}s."))
+                       f"{'It needs' if one else 'They need'} no new fit. If the currencies do differ, {apart}"))
     raise UserValueError(
-        what=f"the models {where} are in different currencies: {listed}.",
-        why=(f"the {page} {'adds up and compares' if page == 'report' else 'compares'} their amounts, "
-             "and it doesn't convert currencies."),
+        what=f"{who} are in different currencies: {listed}.",
+        why=f"the {page} {does}, and it doesn't convert currencies.",
         next_step=('check which currency your data is in. If a model recorded the wrong one, correct "currency" in its '
                    "fit config and export that model again with --config. It needs no new fit. "
-                   f"If {'both are' if two else 'they are all'} right, put the models in separate {page}s."))
+                   f"If {'both are' if two else 'they are all'} right, {apart}"))

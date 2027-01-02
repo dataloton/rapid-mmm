@@ -25,6 +25,12 @@ def test_bundled_samples_load_in_order():
     assert ms.get("robyn").uncertainty_kind == "model_selection"
 
 
+def test_the_default_samples_run_file_is_there():
+    from rapid_mmm.dashboard import load_run
+    from rapid_mmm.models import DEFAULT_DATA_DIR, sample_run
+    assert sample_run().parent == DEFAULT_DATA_DIR and load_run(sample_run())
+
+
 def test_single_export_folder_still_works():
     """MMM_DATA_DIR pointing at one export, as before v0.4."""
     ms = ModelSet.from_env({"MMM_DATA_DIR": str(MERIDIAN)})

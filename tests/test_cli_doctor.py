@@ -130,6 +130,12 @@ def test_doctor_reports_the_basics_and_ends_with_a_next_step(capsys):
     assert lines[-1].startswith("Next:")
 
 
+def test_with_nothing_to_fix_it_points_to_the_sample(capsys, monkeypatch):
+    """Not to `rapid-mmm start`, which opens the setup wizard the first time."""
+    monkeypatch.setattr(doctor, "render", lambda facts: ("the findings", []))
+    assert run(capsys, "doctor")[1].strip().endswith(": rapid-mmm sample")
+
+
 def test_doctor_names_the_install_route(capsys, tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "prefix", str(tmp_path))
     (tmp_path / "uv-receipt.toml").write_text(
@@ -409,15 +415,19 @@ def test_report_writes_one_file_with_the_last_error_log(capsys):
 NO_AVX2 = {"meridian": errors.no_avx2("the meridian engine").message}
 
 
-def summary(capsys, monkeypatch, tmp_path, installed=(), unavailable=None, r=None, checkout=None) -> list[str]:
-    """The lines between "Engines, in short" and the end block, for an
-    installed rapid-mmm (``checkout``: the source checkout it runs from)."""
+def an_install(monkeypatch, tmp_path, installed=(), unavailable=None, r=None, checkout=None) -> None:
+    """An installed rapid-mmm with these extras (``checkout``: the source checkout it runs from)."""
     from rapid_mmm.cli import engine_setup
     monkeypatch.setattr(engine_setup, "source_checkout", lambda: checkout)
     monkeypatch.chdir(tmp_path)                   # setup's environments are looked for in this folder
     fake_extras(monkeypatch, installed=installed, unavailable=unavailable)
     if r:
         monkeypatch.setattr(doctor, "_r_for_robyn", lambda: r)
+
+
+def summary(capsys, monkeypatch, tmp_path, **install) -> list[str]:
+    """The lines between "Engines, in short" and the end block."""
+    an_install(monkeypatch, tmp_path, **install)
     code, out = run(capsys, "doctor")
     assert code == 0, out                         # a missing engine is a gap, not a failure
     lines = [line.rstrip() for line in out.splitlines()]
@@ -539,13 +549,139 @@ def test_an_environments_answer_survives_a_library_that_prints_at_exit(monkeypat
     assert engine_setup.check(tmp_path / "python", "pymc")["state"] == state
 
 
+# ---------------------------------------------------------------- the same for the wizard's page, as data
+
+R_READY = {"rscript": "/usr/bin/Rscript", "robyn": "3.12.1"}
+PYTHON = {"meridian": "doesn't run on this Python"}
+
+
+def a_step(why: str, *commands: str, seconds: int | None = None, arviz: str | None = None) -> dict:
+    return {"why": why, "commands": list(commands), "seconds": seconds, "arviz": arviz}
+
+
+def engine_for_page(facts: dict, engine: str) -> tuple[str, str | None, list[dict]]:
+    [row] = [row for row in doctor.for_page(facts)["engines"] if row["engine"] == engine]
+    return row["status"], row["env"], row["steps"]
+
+
+def test_the_page_gets_each_engines_state_and_what_to_do(monkeypatch, tmp_path):
+    an_install(monkeypatch, tmp_path, installed=["hb"], unavailable=NO_AVX2)
+    facts = doctor.gather()
+    assert [row["engine"] for row in doctor.for_page(facts)["engines"]] == ["hb", "pymc", "meridian", "robyn"]
+    assert engine_for_page(facts, "hb") == ("ready", None, [])
+    assert engine_for_page(facts, "pymc") == ("missing", None, [a_step("missing", "rapid-mmm setup pymc")])
+    assert engine_for_page(facts, "meridian") == ("unavailable", None, [a_step("avx2")])
+    r = a_step("r", 'install.packages("Robyn")')                   # R comes first, as in the documents
+    assert engine_for_page(facts, "robyn") == ("missing", None, [r, a_step("missing", "rapid-mmm setup robyn")])
+
+
+def test_the_page_gets_the_commands_that_make_another_python(monkeypatch, tmp_path):
+    an_install(monkeypatch, tmp_path, installed=["robyn"], unavailable=PYTHON, r={"rscript": "Rscript", "robyn": None})
+    facts = doctor.gather()
+    assert engine_for_page(facts, "meridian") == ("missing", None, [a_step("python", "rapid-mmm setup meridian")])
+    assert engine_for_page(facts, "robyn") == ("missing", None, [a_step("r_package", 'install.packages("Robyn")')])
+    # setup refuses to run from a source checkout, so there it gets the installer's own.
+    an_install(monkeypatch, tmp_path, unavailable=PYTHON, r=R_READY, checkout=tmp_path)
+    facts = doctor.gather()
+    steps = errors.other_python_commands("meridian", "3.13")
+    assert engine_for_page(facts, "meridian") == ("missing", None, [a_step("python", *steps)]) and len(steps) == 2
+    assert engine_for_page(facts, "hb") == ("missing", None, [a_step("missing", errors.install_command("hb"))])
+
+
+@pytest.mark.parametrize("fails, why, more", [
+    (COMPUTE_ECDF, "arviz", {"arviz": "1.4.0"}), ("ImportError: no", "broken", {}),
+    (subprocess.TimeoutExpired("python", 120), "unchecked", {"seconds": 120})], ids=["arviz", "broken", "too long"])
+def test_the_page_never_reinstalls_what_it_runs_from(monkeypatch, tmp_path, fails, why, more):
+    """The wizard runs from this installation, and Windows won't replace a program that is running."""
+    def fail(module, timeout):
+        if isinstance(fails, Exception):
+            raise fails
+        return fails
+    an_install(monkeypatch, tmp_path, installed=["pymc"])
+    monkeypatch.setattr(doctor, "_import_error", fail)
+    monkeypatch.setattr(doctor.metadata, "version", lambda name: {"arviz": "1.4.0"}[name])
+    status, env, [step] = engine_for_page(doctor.gather(), "pymc")
+    by_hand = f'{errors.program(sys.executable)} -c "import pymc_marketing"'
+    assert (status, env, step) == ("broken", None, a_step(why, by_hand if more.get("seconds") else "rapid-mmm setup pymc",
+                                                          **more))
+
+
+@pytest.mark.parametrize("answer, status, steps", [
+    ({"state": "ready"}, "ready", []),
+    ({"state": "broken", "reason": "x", "fix": "x"}, "broken", [a_step("broken", "rapid-mmm setup pymc")]),
+    ({"state": "unchecked", "by_hand": "python -c 1", "seconds": 300}, "broken",
+     [a_step("unchecked", "python -c 1", seconds=300)]),
+], ids=["ready", "broken", "too long"])
+def test_the_page_names_the_environment_an_engine_is_in(monkeypatch, tmp_path, answer, status, steps):
+    from rapid_mmm.cli import engine_setup
+    an_install(monkeypatch, tmp_path, installed=["hb"])
+    python = engine_setup.env_python(tmp_path / ".venv-pymc")
+    python.parent.mkdir(parents=True)
+    python.write_text("", encoding="utf-8")
+    (tmp_path / ".venv-pymc" / engine_setup.MARKER).write_text('{"engine": "pymc"}', encoding="utf-8")
+    monkeypatch.setattr(engine_setup, "check", lambda *a: dict(answer))
+    assert engine_for_page(doctor.gather(), "pymc") == (status, ".venv-pymc", steps)
+    fake_extras(monkeypatch, installed=["hb", "pymc"])         # installed here too: its command is the one from here
+    assert engine_for_page(doctor.gather(), "pymc") == ("ready", None, [])
+
+
+def test_the_page_says_what_keeps_a_computer_from_showing_results(monkeypatch, tmp_path):
+    an_install(monkeypatch, tmp_path)
+    facts = doctor.gather()
+    assert doctor.for_page(facts)["problems"] == [] and doctor.core_works(facts)
+    python = facts["python"] | {"supported": False, "version": "3.11.9"}
+    models = {"where": "here", "problem": "it isn't JSON"}
+    folders = [{"path": "kept", "writable": False, "core": True}, {"path": "other", "writable": False},
+               {"path": "fine", "writable": True, "core": True}]
+    for change, problem in (({"python": python}, {"why": "python", "version": "3.11.9"}),
+                            ({"models": models}, {"why": "models", **models}),
+                            ({"folders": folders}, {"why": "folder", "where": "kept"})):
+        assert doctor.core_problems(facts | change) == [problem] and not doctor.core_works(facts | change)
+    assert len(doctor.for_page(facts | {"python": python, "models": models, "folders": folders})["problems"]) == 3
+
+
+@pytest.mark.parametrize("memory, disk, figures, levels", [
+    (None, None, (None, None), (None, None)), (7.19, 4.99, (7.1, 4.9), ("low", "low")), (7.2, 5, (7.2, 5), ("some", "some")),
+    (14.39, 9.99, (14.3, 9.9), ("some", "some")), (14.4, 10, (14.4, 10), ("enough", "enough"))])
+def test_the_page_gets_the_figures_and_which_limit_they_reach(memory, disk, figures, levels):
+    computer = {"memory_gb": memory, "disk_gb": disk, "folder": "work", "avx2": True, "avx2_matters": True}
+    page = doctor.for_page(doctor.gather(say=lambda line: None) | {"computer": computer})
+    assert (page["memory"], page["disk"]) == tuple({"gb": gb, "level": level}
+                                                   for gb, level in zip(figures, levels, strict=True))
+    assert page["needs"] == {"python": "3.12", "memory": 8, "memory_good": 16, "disk": 5, "disk_good": 10}
+    # The terminal's line stands on the same limits.
+    lines = doctor.computer_lines(computer)
+    assert [line.split()[0] for line in lines] == ["note" if level in (None, "low") else "ok" for level in levels]
+
+
+def test_the_page_gets_the_processor_r_and_the_forecast(monkeypatch, tmp_path):
+    an_install(monkeypatch, tmp_path, r=R_READY)
+    monkeypatch.setattr(errors, "cpu_avx2", lambda: None)
+    for matters, says in ((True, None), (False, "not needed")):
+        monkeypatch.setattr(errors, "avx2_matters", lambda: matters)
+        page = doctor.for_page(doctor.gather())
+        assert (page["avx2"], page["r"]) == (says, {"there": True, "robyn": "3.12.1"})
+    assert page["forecast"]["command"] == errors.install_command("arima") and not page["forecast"]["ready"]
+    assert doctor.for_page(doctor.gather() | {"r": None})["r"] is None         # it wasn't looked for
+    an_install(monkeypatch, tmp_path, installed=["arima"])
+    assert doctor.for_page(doctor.gather())["forecast"]["ready"]
+
+
+@pytest.mark.parametrize("platform, mode, stops", [
+    ("win32", "uv-tool", True), ("win32", "pipx", True), ("win32", "uv", False), ("win32", "pip", False),
+    ("linux", "uv-tool", False), ("darwin", "pipx", False)])
+def test_a_command_that_replaces_the_program_it_runs_from_says_so(monkeypatch, platform, mode, stops):
+    monkeypatch.setattr(errors, "this_platform", lambda: platform)
+    assert doctor.to_install("arima", mode) == {"command": errors.install_command("arima"), "stop_first": stops}
+
+
 # ---------------------------------------------------------------- memory, disk, and who hears the progress
 
 def test_progress_goes_to_the_caller_when_it_gives_a_say(capsys, monkeypatch):
     fake_extras(monkeypatch, installed=["pymc"])
     said = []
     doctor.gather(say=said.append)
-    assert said == ["Checking PyMC-Marketing…"]
+    assert said == ["Checking PyMC-Marketing…"] and [(line.engine, line.env) for line in said] == [("pymc", None)]
     assert capsys.readouterr() == ("", "")
     doctor.gather()
     assert capsys.readouterr().out == "Checking PyMC-Marketing…\n"      # the command still prints it
@@ -563,6 +699,7 @@ def test_an_engines_own_environment_tells_the_caller_too(capsys, monkeypatch, tm
     said = []
     doctor.gather(say=said.append)
     assert said == ["Checking PyMC-Marketing in .venv-pymc…"]
+    assert [(line.engine, line.env) for line in said] == [("pymc", ".venv-pymc")]
     assert capsys.readouterr() == ("", "")
 
 

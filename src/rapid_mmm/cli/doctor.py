@@ -57,6 +57,7 @@ ENGINE_NAMES = {"meridian": "Google Meridian", "pymc": "PyMC-Marketing", "robyn"
 # What a first report and data check need; doctor offers them as one command.
 FIRST_STEPS = ("report", "diagnose")
 R_DOWNLOAD = "https://www.r-project.org/"
+R_PACKAGE = 'install.packages("Robyn")'
 ROUTES = {"uv-tool": "as a uv tool (uv tool install)", "pipx": "as a pipx app",
           "uv": "with uv pip", "pip": "with pip"}
 # An engine that is installed is imported in a child process (seconds, so
@@ -86,6 +87,18 @@ MEMORY_MARGIN = 0.9
 
 
 # ---------------------------------------------------------------- the facts
+
+class Checking(str):
+    """A progress line. It also carries, for the wizard's page, which engine
+    is being checked and in which environment (None: this one)."""
+    engine: str
+    env: str | None
+
+    def __new__(cls, engine: str, env: str | None = None):
+        line = super().__new__(cls, f"Checking {ENGINE_NAMES[engine]}{f' in {env}' if env else ''}…")
+        line.engine, line.env = engine, env
+        return line
+
 
 def _say(line: str) -> None:
     """Where doctor's progress lines go unless a caller gives its own."""
@@ -133,7 +146,7 @@ def _computer() -> dict:
         disk = None
     return {"memory_gb": None if memory is None else memory / 1024**3,
             "disk_gb": None if disk is None else disk / 1024**3,
-            "folder": str(folder), "avx2": errors.cpu_avx2()}
+            "folder": str(folder), "avx2": errors.cpu_avx2(), "avx2_matters": errors.avx2_matters()}
 
 
 def _python() -> dict:
@@ -260,8 +273,7 @@ def _extra(extra: str, cant: dict[str, str], installed: set[str], modules: str |
         row.update(state="ready" if packages and all(map(_found, packages)) else "missing",
                    guessed=True)
     if row["state"] == "ready" and modules:
-        # The one line doctor says while it gathers: the import takes seconds.
-        say(f"Checking {ENGINE_NAMES.get(extra, purpose)}…")
+        say(Checking(extra))              # the one line doctor says while it gathers: the import takes seconds
         try:
             failed = _import_error(modules, timeout)
         except subprocess.TimeoutExpired:
@@ -301,7 +313,7 @@ def _import_error(module: str, timeout: int = IMPORT_TIMEOUT) -> str | None:
 def _unchecked(module: str, timeout: int) -> dict:
     """An installed extra whose import didn't finish in time: not known to work or to fail."""
     by_hand = f'{errors.program(sys.executable)} -c "import {module}"'
-    return {"state": "unchecked", "by_hand": by_hand,
+    return {"state": "unchecked", "by_hand": by_hand, "seconds": timeout,
             "reason": f"importing {module} took more than {timeout} seconds, so doctor stopped waiting",
             "fix": f"run the import by hand to see whether it works: {by_hand}"}
 
@@ -310,12 +322,12 @@ def _broken(extra: str, error: str) -> dict:
     """An installed extra that doesn't import: why, and what to do."""
     if ARVIZ_14 in error:
         try:
-            have = f"ArviZ {metadata.version('arviz')} is installed. "
+            have = metadata.version("arviz")
         except metadata.PackageNotFoundError:
-            have = ""
-        return {"state": "broken",
-                "reason": (f"{have}ArviZ 1.4 moved compute_ecdf, which PyMC-Marketing imports "
-                           f"({error})"),
+            have = None
+        return {"state": "broken", "arviz": have,
+                "reason": ((f"ArviZ {have} is installed. " if have else "")
+                           + f"ArviZ 1.4 moved compute_ecdf, which PyMC-Marketing imports ({error})"),
                 "fix": f"reinstall it, which brings arviz<1.4: {errors.install_command(extra)}"}
     return {"state": "broken", "reason": error,
             "fix": f"reinstall it: {errors.install_command(extra)}"}
@@ -328,7 +340,7 @@ def _r_for_robyn() -> dict:
         rscript = find_rscript()
     except errors.UserFacingError:
         return {"rscript": None,
-                "fix": (f"install R from {R_DOWNLOAD}, then in R run: install.packages(\"Robyn\"). "
+                "fix": (f"install R from {R_DOWNLOAD}, then in R run: {R_PACKAGE}. "
                         "If R is installed somewhere unusual, set RSCRIPT to the full path of Rscript.")}
     try:
         got = subprocess.run([rscript, "-e", "cat(as.character(packageVersion('Robyn')))"],
@@ -340,7 +352,7 @@ def _r_for_robyn() -> dict:
     # C:/Program Files/R\R-x.y.z\bin\Rscript.exe. R is started by the path found.
     out = {"rscript": os.path.normpath(rscript), "robyn": version}
     if not version:
-        out["fix"] = 'in R, run: install.packages("Robyn")'
+        out["fix"] = f"in R, run: {R_PACKAGE}"
     return out
 
 
@@ -451,7 +463,7 @@ def _own_environments(extras: list[dict], say=_say) -> dict[str, dict]:
         if (not e["engine"] or e["state"] == "ready" or not python.is_file()
                 or (engine_setup.marker(env) or {}).get("engine") != e["extra"]):
             continue
-        say(f"Checking {ENGINE_NAMES[e['extra']]} in {env.name}…")
+        say(Checking(e["extra"], env.name))
         out[e["extra"]] = {**engine_setup.check(python, e["extra"]), "env": env.name}
     return out
 
@@ -471,8 +483,17 @@ def gather(say=_say) -> dict:
 
 
 def core_works(facts: dict) -> bool:
-    return (facts["python"]["supported"] and "problem" not in facts["models"]
-            and all(f["writable"] is not False for f in facts["folders"] if f.get("core")))
+    return not core_problems(facts)
+
+
+def core_problems(facts: dict) -> list[dict]:
+    """What keeps this computer from showing results: Python, the models or the user folder."""
+    py, m = facts["python"], facts["models"]
+    out = [] if py["supported"] else [{"why": "python", "version": py["version"]}]
+    if "problem" in m:
+        out.append({"why": "models", "where": m["where"], "problem": m["problem"]})
+    return out + [{"why": "folder", "where": f["path"]} for f in facts["folders"]
+                  if f.get("core") and f["writable"] is False]
 
 
 # ---------------------------------------------------------------- the text
@@ -490,47 +511,75 @@ SHORT_NAMES = {**ENGINE_NAMES, "hb": "hb"}
 SUMMARY_ORDER = ("hb", "pymc", "meridian", "robyn")
 
 
-def engine_summary(facts: dict) -> tuple[dict[str, str], dict[str, str]]:
-    """({engine: its name} for those that can fit, {engine: why not and the
-    fix} for the rest). An engine counts when it imports here or in an
-    environment setup made in this folder; Robyn also needs R's Robyn."""
+def engine_rows(facts: dict) -> list[dict]:
+    """Each engine: whether it can fit here and, if not, what is in the way.
+
+    An engine counts when it imports here or in an environment setup made in
+    this folder (``env``); Robyn also needs R's Robyn. ``status``: ready,
+    missing, broken (installed, but not usable) or unavailable (it can't run
+    on this computer). Each of the ``steps`` has a code (``why``) and its
+    ``commands``, for the wizard's page, and the same in the summary's words
+    (``said`` and ``fix``). Where an installed engine doesn't import, the
+    page's command makes an environment of its own: the wizard runs from the
+    installation that a reinstall would replace, and Windows won't replace a
+    program that is running.
+    """
     from . import engine_setup
     # setup refuses to run from a source checkout: name the install command there.
     checkout = engine_setup.source_checkout() is not None
-    rows = {e["extra"]: e for e in facts["extras"] if e["engine"]}
+    extras = {e["extra"]: e for e in facts["extras"] if e["engine"]}
     own, r = facts.get("own") or {}, facts.get("r") or {}
-    ready, gaps = {}, {}
+    rows = []
     for engine in SUMMARY_ORDER:
-        e, there = rows[engine], own.get(engine)
-        name, why, fixes = SHORT_NAMES[engine], [], []
+        e, there, steps = extras[engine], own.get(engine) or {}, []
         add = errors.install_command(engine) if checkout else f"rapid-mmm setup {engine}"
-        if e["state"] != "ready" and (there or {}).get("state") == "ready":
-            name += f" (in {there['env']})"
-        elif e["state"] != "ready":
-            if e["state"] == "unavailable" and engine in errors.CPU_NEEDS_AVX2 and "AVX2" in e["reason"]:
-                gaps[engine] = f"needs AVX2, or use the Colab notebook. How: {errors.AVX2_DOCS}"
-                continue
-            if there:
-                why.append(f"in {there['env']}, but " + ("it couldn't be checked" if there["state"] == "unchecked"
-                                                         else "it doesn't import"))
-                fixes.append(add)
-            elif e["state"] in ("broken", "unchecked"):
-                why.append("installed, but " + ("it couldn't be checked" if e["state"] == "unchecked"
-                                                else "it doesn't import"))
-                fixes.append(e["fix"])
-            elif e["state"] == "unavailable":          # setup makes an environment with a Python it runs on
-                why.append(f"doesn't run on Python {facts['python']['version']}")
-                fixes.append(errors.other_python_steps(engine, "3.13").rstrip(".") if checkout else add)
-            else:
-                why.append("its Python package isn't installed" if engine == "robyn" else "not installed")
-                fixes.append(add)
-        if engine == "robyn" and facts.get("r") is not None and not r.get("robyn"):
-            why.append("R has no Robyn package" if r.get("rscript") else "R not found")
-            fixes.append(r.get("fix") or f"install R from {R_DOWNLOAD}")
-        if why:
-            gaps[engine] = f"{'; '.join(why)}. Fix: {'; '.join(fixes)}"
+        commands = errors.install_commands(engine) if checkout else [add]
+        if e["state"] == "ready" or there.get("state") == "ready":
+            pass
+        elif e["state"] == "unavailable" and engine in errors.CPU_NEEDS_AVX2 and "AVX2" in e["reason"]:
+            steps.append({"why": "avx2", "commands": [], "said": "needs AVX2, or use the Colab notebook",
+                          "fix": errors.AVX2_DOCS})
+        elif there or e["state"] in ("broken", "unchecked"):
+            found = there or e
+            waited = found["state"] == "unchecked"
+            steps.append({"why": "unchecked" if waited else "arviz" if found.get("arviz") else "broken",
+                          "commands": [found["by_hand"]] if waited else commands, "arviz": found.get("arviz"),
+                          "seconds": (found.get("seconds") or (engine_setup.IMPORT_WAIT if there else IMPORT_TIMEOUT)
+                                      if waited else None),
+                          "said": (f"in {there['env']}" if there else "installed")
+                                  + (", but it couldn't be checked" if waited else ", but it doesn't import"),
+                          "fix": add if there else e["fix"]})
+        elif e["state"] == "unavailable":          # setup makes an environment with a Python it runs on
+            steps.append({"why": "python",
+                          "commands": errors.other_python_commands(engine, "3.13") if checkout else commands,
+                          "said": f"doesn't run on Python {facts['python']['version']}",
+                          "fix": errors.other_python_steps(engine, "3.13").rstrip(".") if checkout else add})
         else:
-            ready[engine] = name
+            steps.append({"why": "missing", "commands": commands, "fix": add,
+                          "said": "its Python package isn't installed" if engine == "robyn" else "not installed"})
+        if engine == "robyn" and facts.get("r") is not None and not r.get("robyn"):
+            steps.append({"why": "r_package" if r.get("rscript") else "r", "commands": [R_PACKAGE],
+                          "said": "R has no Robyn package" if r.get("rscript") else "R not found",
+                          "fix": r.get("fix") or f"install R from {R_DOWNLOAD}"})
+        reasons = {s["why"] for s in steps}
+        rows.append({"engine": engine, "steps": steps,
+                     "env": there.get("env"),
+                     "status": ("ready" if not steps else "unavailable" if "avx2" in reasons
+                                else "broken" if reasons & {"broken", "arviz", "unchecked"} else "missing")})
+    return rows
+
+
+def engine_summary(facts: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """({engine: its name} for those that can fit, {engine: why not and the
+    fix} for the rest), from `engine_rows`."""
+    ready, gaps = {}, {}
+    for row in engine_rows(facts):
+        engine, steps = row["engine"], row["steps"]
+        if not steps:
+            ready[engine] = SHORT_NAMES[engine] + (f" (in {row['env']})" if row["env"] else "")
+        else:
+            gaps[engine] = (f"{'; '.join(s['said'] for s in steps)}. {'How' if row['status'] == 'unavailable' else 'Fix'}: "
+                            + "; ".join(s["fix"] for s in steps))
     return ready, gaps
 
 
@@ -556,10 +605,31 @@ def summary_lines(facts: dict) -> list[str]:
     return out
 
 
+def down(value: float) -> float:
+    """7.63 -> 7.6; rounded down, so a figure never reads as reaching a limit it is under."""
+    return int(value * 10) / 10
+
+
 def _gb(value: float) -> str:
-    """7.63 -> "7.6 GB", 16.0 -> "16 GB"; rounded down, so a figure never
-    reads as reaching a limit it is under."""
-    return f"{int(value * 10) / 10:g} GB"
+    """7.63 -> "7.6 GB", 16.0 -> "16 GB"."""
+    return f"{down(value):g} GB"
+
+
+def memory_level(gb: float | None) -> str | None:
+    """Memory against what fitting needs: "low" (under the minimum), "some"
+    (under the recommended), "enough"; None when it isn't known."""
+    if gb is None:
+        return None
+    return ("low" if gb < MEMORY_GB["minimum"] * MEMORY_MARGIN
+            else "some" if gb < MEMORY_GB["recommended"] * MEMORY_MARGIN else "enough")
+
+
+def disk_level(gb: float | None) -> str | None:
+    """The same for free disk space: "low" (under what two engines need),
+    "some" (under what all four need), "enough"."""
+    if gb is None:
+        return None
+    return "low" if gb < DISK_GB["hb and PyMC-Marketing"] else "some" if gb < DISK_GB["all four engines"] else "enough"
 
 
 def computer_lines(computer: dict) -> list[str]:
@@ -567,25 +637,60 @@ def computer_lines(computer: dict) -> list[str]:
     faults: reading results works with less."""
     low, good = MEMORY_GB["minimum"], MEMORY_GB["recommended"]
     memory = computer["memory_gb"]
-    if memory is None:
+    level = memory_level(memory)
+    if level is None:
         out = [_line("note", "memory: couldn't be read")]
-    elif memory < low * MEMORY_MARGIN:
+    elif level == "low":
         out = [_line("note", f"memory: {_gb(memory)}, under the {low} GB minimum for fitting models")]
-    elif memory < good * MEMORY_MARGIN:
+    elif level == "some":
         out = [_line("ok", f"memory: {_gb(memory)} (under the recommended {good} GB: fit one engine at a "
                            "time, with other apps closed)")]
     else:
         out = [_line("ok", f"memory: {_gb(memory)}")]
     two, four = DISK_GB["hb and PyMC-Marketing"], DISK_GB["all four engines"]
     disk = computer["disk_gb"]
-    if disk is None:
+    level = disk_level(disk)
+    if level is None:
         out.append(_line("note", f"free disk space: couldn't be read for {computer['folder']}"))
     else:
         needs = (f" ({two} GB is recommended to add hb and PyMC-Marketing, {four} GB for all four engines)"
-                 if disk < four else "")
-        out.append(_line("ok" if disk >= two else "note",
+                 if level != "enough" else "")
+        out.append(_line("note" if level == "low" else "ok",
                          f"free disk space: {_gb(disk)}, on the disk that holds {computer['folder']}{needs}"))
     return out
+
+
+def for_page(facts: dict) -> dict:
+    """What the wizard's system check shows, as data. The page writes the
+    sentences; every decision is the one the text below makes."""
+    computer, r, mode = facts["computer"], facts["r"], facts["install"]["mode"]
+    memory, disk = computer["memory_gb"], computer["disk_gb"]
+    forecast = next(e for e in facts["extras"] if e["extra"] == "arima")
+    return {
+        "problems": core_problems(facts),
+        "python": facts["python"]["version"],
+        "needs": {"python": ".".join(map(str, MIN_PYTHON)), "memory": MEMORY_GB["minimum"],
+                  "memory_good": MEMORY_GB["recommended"], "disk": DISK_GB["hb and PyMC-Marketing"],
+                  "disk_good": DISK_GB["all four engines"]},
+        "avx2": computer["avx2"] if computer["avx2_matters"] else "not needed",
+        "memory": {"gb": None if memory is None else down(memory), "level": memory_level(memory)},
+        "disk": {"gb": None if disk is None else down(disk), "level": disk_level(disk)},
+        # None: not looked for, because Robyn's own packages can't be installed on this Python.
+        "r": None if r is None else {"there": bool(r["rscript"]), "robyn": r.get("robyn")},
+        # Of Robyn's two steps R comes first, as in the documents.
+        "engines": [{**row, "steps": [{k: s.get(k) for k in ("why", "commands", "seconds", "arviz")}
+                                      for s in sorted(row["steps"], key=lambda s: s["why"] not in ("r", "r_package"))]}
+                    for row in engine_rows(facts)],
+        "forecast": {"ready": forecast["state"] == "ready", **to_install("arima", mode)},
+    }
+
+
+def to_install(extra: str, mode: str) -> dict:
+    """The command that adds ``extra`` to this installation. ``stop_first``:
+    it replaces the program it is run from, which Windows won't do while the
+    wizard is running from it."""
+    return {"command": errors.install_command(extra),
+            "stop_first": errors.this_platform() == "win32" and mode in ("uv-tool", "pipx")}
 
 
 def render(facts: dict) -> tuple[str, list[str]]:
@@ -816,6 +921,6 @@ def main(argv: list[str] | None = None) -> int:
         step = ("read the report (it holds folder paths from this computer), then attach it to "
                 f"your issue at {errors.ISSUES}")
     else:
-        step = "see the sample models compared and graded, with no fitting: rapid-mmm start"
+        step = "see the sample models compared and graded, with no fitting: rapid-mmm sample"
     print(end_block(made, step, nothing="nothing: doctor only reads"))
     return 0 if core_works(facts) else 1

@@ -384,13 +384,13 @@ def structure(p: Panel) -> list[dict]:
                       f"{count(len(rows), 'repeated week')}, e.g. {', '.join(rows[:3])}."
                       + (" National data has one row per week; if the file is by region, name its region "
                          "column (rapid-mmm init --geo COLUMN)." if p.geo == NATIONAL else ""),
-                      rows=rows[:20]) if rows
+                      repeated=len(rows), rows=rows[:20]) if rows
                    else _c("structure.duplicates", "pass", "No repeated weeks."))
     elif dup.any():
         rows = df.loc[dup, [p.geo, p.date]].astype(str).agg(" ".join, axis=1).tolist()
         out.append(_c("structure.duplicates", "block",
                       f"{count(int(dup.sum()), 'repeated geo-week row')}, e.g. {', '.join(rows[:3])}.",
-                      rows=rows[:20]))
+                      repeated=len(rows), rows=rows[:20]))
     else:
         out.append(_c("structure.duplicates", "pass", "No repeated geo-weeks."))
 
@@ -706,12 +706,13 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
     z = (wr / wr.std()).to_numpy(float)
     sv = np.linalg.svd(z, compute_uv=False) if len(keep) > 1 else np.array([1.0, 1.0])
     cond = float(sv[0] / sv[-1]) if sv[-1] > 0 else float("inf")
-    out.append(_c("collinearity.condition_number", "warn" if cond > MAX_CONDITION else "pass",
+    redundant, cond = cond > MAX_CONDITION, round(cond, 2)       # the text says what the details hold, so they round alike
+    out.append(_c("collinearity.condition_number", "warn" if redundant else "pass",
                   (f"The channels together are close to redundant{p.inside} (condition number "
                    f"{cond:.0f}, over {MAX_CONDITION:g}): some mix of channels barely varies, so their "
-                   "split is fragile.") if cond > MAX_CONDITION
+                   "split is fragile.") if redundant
                   else f"Condition number {cond:.1f}: the channels vary independently enough.",
-                  condition_number=round(cond, 2)))
+                  condition_number=cond))
     return out
 
 

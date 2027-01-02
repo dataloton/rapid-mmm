@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_channel_roi.json",
   "title": "get_channel_roi response",
-  "description": "Spend, incremental outcome, ROI and marginal ROI for one channel, with credible intervals and P(ROI > 1) when posterior draws are available. For a Robyn model these become the range across its Pareto-optimal models and \"k of N models\" with ROI above 1 (model-selection spread, not a posterior). Says whether the channel's ROI was calibrated with a lift test, lists any warnings the model's checks raised about the channel, flags a response curve that isn't concave (curve_shape) and lists the channel's synergies with their intervals. `geo`: that geo's ROI, for a geo-level model.",
+  "description": "Spend, incremental outcome, ROI and marginal ROI for one channel, with credible intervals and P(ROI > 1) when posterior draws are available (no P(ROI > 1) for a count, such as orders: 1 isn't its break-even). For a Robyn model these become the range across its Pareto-optimal models and \"k of N models\" with ROI above 1 (model-selection spread, not a posterior). Says whether the channel's ROI was calibrated with a lift test, lists any warnings the model's checks raised about the channel, flags a response curve that isn't concave (curve_shape) and lists the channel's synergies with their intervals. `geo`: that geo's ROI, for a geo-level model.",
   "type": "object",
   "properties": {
     "sample_note": {
@@ -68,7 +68,7 @@
     },
     "probability_roi_above_1": {
       "type": "number",
-      "description": "The share of the model's draws in which ROI is above 1 (the channel pays back)."
+      "description": "The share of the model's draws in which ROI is above 1 (the channel pays back). Left out for a count."
     },
     "ci_level": {
       "type": "number",
@@ -95,6 +95,10 @@
         "calibrated",
         "note"
       ]
+    },
+    "roi_note": {
+      "type": "string",
+      "description": "For a count, such as orders: what the ROI counts, and that 1 isn't where the channel pays back."
     }
   },
   "required": [
@@ -110,7 +114,6 @@
     "incremental_outcome_ci",
     "roi_ci",
     "mroi_ci",
-    "probability_roi_above_1",
     "ci_level",
     "uncertainty",
     "calibration"

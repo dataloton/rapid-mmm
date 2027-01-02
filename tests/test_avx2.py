@@ -184,3 +184,11 @@ def test_when_the_system_cant_say_jax_is_tried_in_a_separate_process(monkeypatch
 def test_a_github_runner_has_avx2():
     if errors.machine_name() in errors._X86:
         assert errors.cpu_avx2() is True
+
+
+@pytest.mark.parametrize("processor, matters", [("amd64", True), ("x86_64", True), ("arm64", False), ("aarch64", False)])
+def test_only_intel_and_amd_need_it(monkeypatch, processor, matters):
+    """The wizard's page says "not needed" for the others."""
+    monkeypatch.setattr(errors, "machine_name", lambda: processor)
+    monkeypatch.setattr(errors, "cpu_avx2", lambda: False)
+    assert errors.avx2_matters() == matters == (errors.avx2_problem("the meridian engine") is not None)

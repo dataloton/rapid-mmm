@@ -1317,6 +1317,14 @@ What I learned writing it:
   the page and `design` was "always present". It is now also called on
   business E's registry.
 
+*Added 2026-12-30, v0.12.4:*
+
+- **No sample explains a count,** so the schemas required fields that a model of
+  orders doesn't have: `net_change` in the budget tools, `cost.net` in
+  `design_experiment`, a number for `rank`. The script now also calls these tools
+  on business F's exports with their outcome named orders. The figures aren't
+  orders, but only names and types are read.
+
 ## An installed package can still fail to import
 
 ArviZ 1.4 (released 2026-12-21) moved `compute_ecdf` out of
@@ -1838,3 +1846,92 @@ A check that lowers a verdict has three answers: passed, failed, and not made. T
 third has to be said where the verdict is read, not only where the check lives: here
 in the refresh's summary and on the Model health tab. The Other evidence tab had said
 it all along, to nobody who read only the verdict.
+
+## On Windows another program can take a server's port
+
+*2026-12-29 · v0.12.4.* Python's `http.server` sets `allow_reuse_address`,
+so that a server can start again on a port it has just left. On Windows the
+same option lets another program bind the port of a server that is still
+running, if it asks for reuse too. On Windows 10 a second socket took a
+standard server's port, and was refused once the option was off.
+
+The setup wizard's page sends a data file to its port. So `wizard.door.Server`
+turns the option off and asks for exclusive use, and
+`test_no_other_program_can_take_its_port` tries to take it.
+
+## A server's waiting queue has no limit to count to in Python 3.15
+
+*2027-01-01 · v0.12.4.* `socketserver.TCPServer.request_queue_size` was 5 up to
+Python 3.14. In 3.15 it is `socket.SOMAXCONN`, which is 2,147,483,647 on Windows.
+A test of the setup wizard's key started one thread for each place in that queue,
+so on Windows with Python 3.15 it ran for six hours, until GitHub stopped it. The
+wizard itself was never affected. The test now uses five threads on every Python.
+
+The number of passed tests in the log named the test, because pytest runs them in
+a fixed order.
+
+## An average needs one unit
+
+*2026-12-30 · v0.12.4.* `design_experiment` and `recommend_next_measurement` average
+what each model expects a test to change. Nothing looked at what the models count,
+so a model of revenue and one of orders gave an average of dollars and orders, and
+a chance of a clear answer worked out from it
+([issue 185](https://github.com/dataloton/rapid-mmm/issues/185)). The budget tools
+keep such models apart and `compare_models` warns about them, each with a check of
+its own.
+
+I found it by giving the planner one model of each. When a rule enters one tool,
+look for every other place that adds up, averages or ranks the same models, and
+try it there on a mix.
+
+Revenue has a second unit, its currency. My first check looked at the outcome only, so
+a model in dollars and one in euros passed it, and the average was in neither
+([issue 186](https://github.com/dataloton/rapid-mmm/issues/186)). The report and the
+dashboard already had a rule for that. The planner now asks the same one, and only
+brings its own words.
+
+The data beside a model has a unit too. With regional data in orders and models of
+revenue, the planner gave the three tests I tried 100% assurance and no false
+positives: the smallest effect that matters came from the models, in money, and the
+noise from the data, in orders. When a result looks that good, look at the units first.
+That data can name its own currency as well, which was only read to save a planned test
+([issue 196](https://github.com/dataloton/rapid-mmm/issues/196)).
+
+My first warning about a doubt said "export them again with the same --outcome". With
+`kpi` for both it came straight back, and a Meridian export has no such option. A test
+now does what the warning says and looks whether it goes away. Do that for every
+message that tells people how to fix something.
+
+## A page that runs from what it would replace
+
+*2026-12-31 · v0.12.4.* The setup wizard shows the command that adds an engine. For
+one that doesn't load, `doctor` gives the command that installs Rapid MMM again. Run
+beside an open wizard, it would replace the program the wizard is running from, and
+Windows refuses that halfway. So the page gives `rapid-mmm setup ENGINE`, which makes
+an environment of its own. Where there is no such command, it says to stop the wizard
+first.
+
+A page has to get three more things right that a command doesn't:
+
+- **A tab opens with the click or not at all.** A browser blocks a tab that a script
+  opens 20 seconds after the click. A link opens it at once, and the tab waits for
+  the page to be built. Then `location.replace(location.href)` shows it.
+  `location.reload()` keeps the reader's place, and the dashboard opened 124 px down.
+- **Being at a terminal doesn't mean that somebody reads it.** Windows' null device
+  counts as a terminal, but it has no size: `os.get_terminal_size` fails on it, as it
+  does on a pipe (`cli.common.at_terminal`).
+- **A name from a file can be any word.** Looked up in a plain JavaScript object,
+  `constructor` is there without anyone having put it in, so a channel of that name
+  would have counted as taken. A `Map` holds only what was put in.
+
+## Compare the built texts with the approved ones
+
+*2026-12-31 · v0.12.4.* The wizard's sentences were approved in a table, in English
+and French, and went into the two catalogues screen by screen. One French sentence in
+the catalogue was an older draft. It was good French, so nobody reading the page
+would have noticed. A script that fills in each sentence's examples and looks it up
+among the built ones found it.
+
+When a text is approved in one place and shown from another, compare the two by
+script and in both directions: what was approved and isn't built, and what is built
+and was never approved.

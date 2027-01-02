@@ -11,8 +11,8 @@ of the four engines. Back to the [README](../README.md).
   [`pymc_export.py`](../src/rapid_mmm/pymc_export.py) or
   [`robyn_export.py`](../src/rapid_mmm/robyn_export.py), wherever the library
   runs (a laptop, a GPU box or Colab). The server only reads the exported
-  files, so it starts instantly, has a single dependency (the MCP SDK) and
-  works with any MMM that can produce the same files.
+  files, so it starts instantly, needs only the MCP SDK and works with any
+  MMM that can produce the same files.
 - **Several models, one set of answers.** All three exporters write the same
   files, so the server can load models side by side and `compare_models` can
   show where they agree, and with three, which one is the odd one out. Where
@@ -207,6 +207,27 @@ setting out of its config.
 `event_geo_weeks` takes the same kind of list, for a week that the model should
 keep and give an effect of its own, such as a one-off promotion. hb and
 PyMC-Marketing read it.
+
+### Hold weeks back to test the models
+
+`rapid-mmm init` writes no holdout, so a new config fits every week. Nothing then
+tests how well a model predicts weeks it hasn't seen, and no channel can grade
+above Unclear, even when two engines agree.
+
+To hold weeks back, add this block to each engine's config, with your own dates,
+and fit again:
+
+```json
+"holdout": { "dates": [["2025-09-29", "2025-12-22"]] }
+```
+
+- **First date:** the first week to hold back. Thirteen weeks are a full quarter.
+  With fewer than 8 the test isn't assessed, and grades stay at Unclear or below.
+- **Last date:** the last week in your data. PyMC-Marketing, Robyn and the
+  no-media forecast accept no other.
+- **The same weeks for every engine,** so that they can be compared.
+- **More time:** PyMC-Marketing then fits twice, once without those weeks and once
+  with all of them.
 
 ### The data profile and its secret
 

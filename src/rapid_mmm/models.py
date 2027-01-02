@@ -58,6 +58,12 @@ DEFAULT_DATA_DIR = SAMPLE_A_DIR / "business_f"
 BUSINESS_C_DIR = SAMPLE_A_DIR / "business_c"
 
 
+def sample_run() -> Path:
+    """The default sample's run file, which its workspace.json names."""
+    workspace = json.loads((DEFAULT_DATA_DIR / "workspace.json").read_text(encoding="utf-8"))
+    return DEFAULT_DATA_DIR / workspace["report_run"]
+
+
 def is_packaged_samples(folder: str | Path) -> bool:
     """True for a folder inside the installed package's samples, which
     nothing may write to."""
@@ -187,6 +193,19 @@ def _is_mmm(folder: Path) -> bool:
         return False
 
 
+def fitted(folders: Mapping[str, Path]) -> list[str]:
+    """The models listed that have a fit, also one that can't be read: loading them says why."""
+    def has_a_fit(folder: Path) -> bool:
+        try:
+            return folder_kind(folder) == "mmm"
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError):
+            return True
+
+    return [name for name, folder in folders.items() if has_a_fit(folder)]
+
+
 def unfitted(folders: Mapping[str, Path]) -> dict[str, str]:
     """The models listed that are still to be fitted, each with its fit
     command: ``configs/`` beside the models.json has a config of that name,
@@ -199,11 +218,8 @@ def unfitted(folders: Mapping[str, Path]) -> dict[str, str]:
                if config[name].is_file() and not (Path(folder) / "model_info.json").is_file()]
     if not waiting:
         return {}
-    from . import outcomes
-    from .cli.init import fit_line
-    # init's fit commands follow the kind of outcome it wrote for Meridian.
-    meridian = outcomes.json_or_none(Path(configs) / "meridian.json") or {}
-    outcome = outcomes.to_give(outcomes.of_config(meridian), meridian.get("kpi_type"))
+    from .cli.init import fit_line, outcome_kept
+    outcome = outcome_kept(Path(configs))
     return {name: fit_line(name, config[name].resolve(), Path(folders[name]).resolve(), outcome)
             for name in waiting}
 

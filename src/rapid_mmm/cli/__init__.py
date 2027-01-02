@@ -1,6 +1,7 @@
 """The `rapid-mmm` command: one name, a subcommand for each thing to do.
 
-    rapid-mmm                 the list below ("New here? Run: rapid-mmm start")
+    rapid-mmm                 the list below ("New here? Run: rapid-mmm start"),
+                              or the setup wizard, the first time
     rapid-mmm doctor          what's installed, what works here, what to fix
 
 `rapid_mmm.commands` puts it behind the error boundary (`errors.cli_guard`),
@@ -20,6 +21,7 @@ from typing import NamedTuple
 
 from .. import __version__
 from ..errors import UserValueError, require_extra
+from .common import opened_wizard
 
 
 class Sub(NamedTuple):
@@ -37,6 +39,8 @@ SUBCOMMANDS: dict[str, Sub] = {
                  "one engine in its own environment: installed, then checked that it imports"),
     "sample": Sub("cli.sample", "main", None,
                   "the sample's models compared and graded, with no fitting"),
+    "wizard": Sub("cli.wizard", "main", None,
+                  "the setup wizard, a page in your browser, on this computer only"),
     "init": Sub("cli.init", "main", None,
                 "from one CSV and its column roles, the four engine configs and models.json"),
     "connect": Sub("cli.connect", "main", None,
@@ -85,6 +89,8 @@ def overview() -> str:
 def main(argv: list[str] | None = None) -> int | None:
     argv = sys.argv[1:] if argv is None else list(argv)
     _safe_output()
+    if not argv and opened_wizard():
+        return None
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(overview())
         return None

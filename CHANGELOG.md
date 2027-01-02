@@ -635,6 +635,64 @@ have the details. All data in the repo is synthetic.
   every week of its baseline, and it refuses such a column beside that. The
   message called it a bug in Rapid MMM. It now names the column and says to set
   fewer knots than there are weeks. `init` doesn't set the knots yet.
+- **The test planner no longer takes spend off a count** ([issue 176](https://github.com/dataloton/rapid-mmm/issues/176)).
+  For orders or sign-ups, `design_experiment` took the spend off the orders, as if
+  each were worth 1, and `recommend_next_measurement` ranked tests by that cost, so
+  switching a channel off always looked cheap. `get_channel_roi` and
+  `get_model_summary` gave a chance of 0 that the ROI is above 1, which reads as a
+  channel that never pays back.
+  - `design_experiment` gives the spend and the outcome a test changes, and says
+    why there is no net figure.
+  - `recommend_next_measurement` says that the tests can't be ranked by cost.
+    `rank`, `cost` and `reduction_per_1000_cost` are null, and each candidate gives
+    its `spend_change` and `expected_outcome_change`. Its other figures have three
+    digits, since with four decimals a test could seem to settle nothing.
+  - `get_channel_roi` and `get_model_summary` leave that chance out for a count.
+    `roi_note` says what its ROI counts.
+  - The first two follow the budget tools' rule: only an outcome recorded as
+    revenue gets a net figure. Costs and ranks for revenue haven't changed.
+  - If you build on the tools: the [guide to their answers](docs/tool_responses.md)
+    and its schemas now fit a count as well, the budget tools' answers included.
+- **The test ranking gives a channel's return its own sign**
+  ([issue 188](https://github.com/dataloton/rapid-mmm/issues/188)). For a test
+  that switches a channel off, `model_roi` in `recommend_next_measurement` had a
+  minus: −2.60 for a TV channel that brings in 2.60 per unit of spend. An AI app
+  could repeat that as a loss. The sentences beside it left the minus out, even for
+  a channel that every model says loses money. Both now give the sign as it is. If
+  two models disagree on whether a channel brings in money at all, the sentence
+  about it now names the right one. The order of the tests, their costs and their
+  assurance were right and haven't changed.
+- **The test planner calls a gain a gain** ([issue 197](https://github.com/dataloton/rapid-mmm/issues/197)).
+  When the models say that a channel takes away more than it brings in, switching it
+  off was "expected to lose -81,041 of outcome" in `design_experiment`. It now says
+  "expected to gain 81,041". The figures were right.
+- **The test planner no longer averages models of different outcomes or currencies**
+  ([issue 185](https://github.com/dataloton/rapid-mmm/issues/185)). With one model
+  of revenue and one of orders, `design_experiment` and
+  `recommend_next_measurement` averaged a change in money with a change in orders.
+  The expected effect and the chance of a clear answer were about neither. Both now
+  stop, say what each model counts, and ask for models of one outcome. If you
+  planned a test with such a mix, plan it again.
+  - Models in different currencies stop them as well
+    ([issue 186](https://github.com/dataloton/rapid-mmm/issues/186)): the average was
+    in neither. Plan such a test again too. A model that names no currency doesn't
+    count as different, as in the client report.
+  - Regional data in another currency than the models stops them too, when
+    `workspace.json` names one under `geo_data`
+    ([issue 196](https://github.com/dataloton/rapid-mmm/issues/196)). The spend was in
+    one currency and the outcome in the other, so the net figure was in neither.
+    A test you planned with the wrong currency keeps it, so plan it again.
+  - Orders that Meridian fitted as revenue stop them too: set `kpi_type` to
+    `non_revenue` in its config and fit it again.
+  - When nothing shows that two outcomes are the same, as with `revenue` and
+    `sales`, the answer stays. A warning says so, and how to end it.
+  - An export made before 0.12.4 says `revenue` whatever its column holds. If yours
+    is of orders, export it again with `--outcome kpi`.
+  - Regional data that counts something other than the models do gave false rates.
+    With models of revenue and regional data in orders, a test looked certain to give
+    a clear answer. `design_experiment` now leaves its reliability check out and says
+    why, and `recommend_next_measurement` stops. To correct it, change
+    `outcome_column` under `geo_data` in `workspace.json`.
 
 ### Added
 
@@ -645,6 +703,21 @@ have the details. All data in the repo is synthetic.
   name, in the web page, the PDF and the PowerPoint, in English and French.
   Without a name there is no such line. The steps are in
   [commands](docs/commands.md#report).
+- **A setup wizard: `rapid-mmm wizard`.** It is a page in your browser that your
+  own computer serves and no other computer can reach, in English or French. It
+  takes you from an installed Rapid MMM to a checked data file and the commands
+  that fit your models ([what it does](docs/commands.md#wizard)).
+  - It opens by itself the first time you run `rapid-mmm` or `rapid-mmm start` at
+    a terminal, in a folder where nothing is set up. `rapid-mmm --help` prints the
+    list of commands at any time, and `rapid-mmm sample` shows the sample.
+  - It reads a CSV as a spreadsheet saves it: with semicolons, with text that isn't
+    UTF-8, and with commas in the numbers, after asking what they mean. The engines
+    read a plain copy, and your file never changes.
+  - Its last screen opens an example dashboard, and your own once a model is
+    fitted.
+  - It installs nothing, fits nothing and sends nothing.
+  - The package needs one more library, `charset-normalizer`, to find the encoding
+    of a file that isn't UTF-8.
 - **The data check looks for figures that seem wrong,** and warns about:
   - a week of spend far above the rest of its column;
   - weeks of zero spend inside a channel that is nearly always on, when the gap
@@ -679,6 +752,8 @@ have the details. All data in the repo is synthetic.
 - **`rapid-mmm schedule add --skip-check` takes a reason too,** and gives it
   to every fit. A schedule set up with the old flag stops before fitting and
   says how to set it up again with a reason.
+- **`rapid-mmm doctor` ends with `rapid-mmm sample`** as the way to see the sample
+  models, since `rapid-mmm start` opens the setup wizard the first time.
 - **Empty and negative values are counted in rows.** "TV (3: 2 in column tv_a,
   2 in column tv_b)" now reads "TV (2 rows in column tv_a, 2 in column tv_b)".
 - **The data check says where a problem is,** as a fit already did: the region

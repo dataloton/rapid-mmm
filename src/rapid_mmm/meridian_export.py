@@ -1429,8 +1429,7 @@ def looks_like_a_count(config: dict, file: str) -> str:
     """A line for before the fit, when Meridian will take an outcome as
     revenue and its column's name is plainly a count; "" otherwise. A refresh
     repeats it in its summary, after the fit. Where the config doesn't settle
-    it (``outcomes.record_meridian``), the line says what that costs. A column
-    with a new name goes through ``init``: Meridian may read a copy it made."""
+    it (``outcomes.record_meridian``), the line says what that costs."""
     column, kpi_type = outcomes.of_config(config), config.get("kpi_type")
     if outcomes.kind(column) != "count" or outcomes.of_kpi_type(kpi_type or "revenue") != "money":
         return ""
@@ -1440,9 +1439,7 @@ def looks_like_a_count(config: dict, file: str) -> str:
             "and fit the model again.")
     if outcomes.record_meridian(config, "revenue")["outcome_from"] == "config":
         return line
-    money = ("rename the column in the data file, then run rapid-mmm init and the fit again" if outcomes.misread(column)
-             else 'set "kpi_type" to "revenue" and export the model again with --config')
-    return f"{line} If it is money, {money}: no client report is built until then."
+    return f"{line} If it is money, {outcomes.if_money(column)}: no client report is built until then."
 
 
 def main_export(argv: list[str] | None = None) -> None:

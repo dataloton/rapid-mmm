@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-31",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "0.12.4 changed how design.py words a test's cost: no net figure for a model of a count (issue 176), and a gain is called a gain (issue 197). The simulation and the rates are as before. The rerun below gives every figure unchanged. placebo.py and carryover.py are as in the earlier notes. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "76a2c7ba2fec6f2760325ecb5f6f85ad3256fafef49b9f6d17f620f04e2001bd"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-31 on top of commit be29085 and the fixes that go in before this one",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

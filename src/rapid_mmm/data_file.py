@@ -170,21 +170,22 @@ class Table:
         return df
 
 
-def _cells(path: str | Path, raw: str) -> list[list[str]]:
+def _cells(path: str | Path, raw: str, separator: str = ",") -> list[list[str]]:
     """The file's rows as lists of cells, an empty line included."""
     rows, broken = [], ""
     try:
-        rows = list(csv.reader(io.StringIO(raw, newline="")))
+        rows = list(csv.reader(io.StringIO(raw, newline=""), delimiter=separator))
     except csv.Error as e:
         broken = str(e)
     try:                                # the default reader ends an unclosed quote at the end of the file
-        for _ in csv.reader(io.StringIO(raw, newline=""), strict=True):
+        for _ in csv.reader(io.StringIO(raw, newline=""), delimiter=separator, strict=True):
             pass
     except csv.Error as e:
         if "unexpected end" in str(e):
             broken = "a quotation mark is never closed"
     if broken:
         raise UserValueError(
+            code="quote", values={"file": Path(path).name},
             what=f"{path} can't be read as a CSV file: {broken}.",
             why="everything after an unclosed quotation mark is read as one cell, so rows would be lost.",
             next_step="close or remove the quotation mark, or save the file as CSV again from a spreadsheet, "
@@ -196,11 +197,12 @@ def _empty(row: Iterable[str]) -> bool:
     return not any(c.strip() for c in row)
 
 
-def _body(path: str | Path, raw: str, blank_lines: bool = False) -> tuple[list[str], list[list[str]], int, bool]:
+def body_of(path: str | Path, raw: str, blank_lines: bool = False,
+            separator: str = ",") -> tuple[list[str], list[list[str]], int, bool]:
     """(header, rows of the header's length, empty rows left out at the end,
     whether a row had another length). ``blank_lines``: read past lines with
     nothing on them, as every reader did before 0.12.4."""
-    cells = _cells(path, raw)
+    cells = _cells(path, raw, separator)
     if blank_lines:
         cells = [row for row in cells if row]
     header, body = (cells[0], cells[1:]) if cells else ([], [])
@@ -212,12 +214,14 @@ def _body(path: str | Path, raw: str, blank_lines: bool = False) -> tuple[list[s
     for n, row in enumerate(body, start=2):
         if _empty(row):
             raise UserValueError(
+                code="gap", values={"row": n},
                 what=f"{path}: row {n} is empty, with more data below it.",
                 why="a week's figures may have been lost there.",
                 next_step="fill the row in, or delete it if nothing is missing, then run this again.")
         if len(row) != len(header):
             if not _empty(row[len(header):]):
                 raise UserValueError(
+                    code="cells", values={"row": n, "separator": {",": "comma"}.get(separator, "other")},
                     what=f"{path}: {_row(n)}, has more cells than the header has columns.",
                     why=("a comma inside a value moves every cell after it one column along: 5,564.17 is read as "
                          "two cells, 5 and 564.17."),
@@ -234,7 +238,7 @@ def _body(path: str | Path, raw: str, blank_lines: bool = False) -> tuple[list[s
     return header, body, skipped, odd
 
 
-def _day(cell: str) -> str | None:
+def as_day(cell: str) -> str | None:
     """A date cell as YYYY-MM-DD, a midnight time taken off; None for any other form."""
     m = _DATE.fullmatch(cell.strip())
     try:
@@ -244,22 +248,24 @@ def _day(cell: str) -> str | None:
 
 
 def _date(path: str | Path, column: str, cell: str, n: int) -> str:
-    day = _day(cell)
+    day = as_day(cell)
     if day:
         return day
     if not cell.strip():
         raise UserValueError(
+            code="nodate", values={"column": column, "row": n},
             what=f"{path}: the {column} column is empty ({_row(n)}).",
             why="every row needs its week's first day.",
             next_step=f"write the date in {column} as YYYY-MM-DD, or delete the row, then run this again.")
     raise UserValueError(
+        code="dates", values={"given": cell.strip()},
         what=f"{path}: the {column} column has a date that isn't written YYYY-MM-DD: \"{cell.strip()}\" ({_row(n)}).",
         why="02/01/2023 is 2 January in one country and 1 February in another, so rapid-mmm doesn't guess.",
         next_step=("write every date as YYYY-MM-DD, for example 2023-01-02. In a spreadsheet, give the column the "
                    "custom format yyyy-mm-dd before saving as CSV."))
 
 
-def _written(header: list[str], body: Iterable[list[str]]) -> str:
+def written(header: list[str], body: Iterable[list[str]]) -> str:
     out = io.StringIO(newline="")
     w = csv.writer(out, lineterminator="\n")
     w.writerow(header)
@@ -273,15 +279,15 @@ def clean(path: str | Path, raw: str, date_column: str | None = None) -> str:
     from the dates, as the fit read it. The same text when there are none.
     Dates in another form are left for the caller, and a blank line is read
     past: a model may already be fitted on the file."""
-    header, body, skipped, odd = _body(path, raw, blank_lines=True)
+    header, body, skipped, odd = body_of(path, raw, blank_lines=True)
     changed = bool(skipped) or odd
     if date_column in header:
         i = header.index(date_column)
         for row in body:
-            day = _day(row[i])
+            day = as_day(row[i])
             if day and day != row[i]:
                 row[i], changed = day, True
-    return _written(header, body) if changed else raw
+    return written(header, body) if changed else raw
 
 
 def text_of(path: str | Path) -> str:
@@ -423,7 +429,7 @@ def look(path: str | Path, named: Roles, *, name: str | Path | None = None) -> T
     """The file, with everything that stops a fit in ``problems``. Raises
     what can't be read at all. ``name``: what messages call the file."""
     raw, name = text_of(path), str(name if name is not None else path)
-    header, body, skipped, odd = _body(name, raw)
+    header, body, skipped, odd = body_of(name, raw)
     region = named.region if named.region in header or not named.region_optional else None
     if not body:
         raise UserValueError(
@@ -458,7 +464,7 @@ def look(path: str | Path, named: Roles, *, name: str | Path | None = None) -> T
         for row, r in zip(body, rows):
             row[at] = r[named.date]
     table = Table(name, header, rows, list(range(2, len(rows) + 2)), named, region,
-                  _written(header, body) if changed else raw, changed, skipped)
+                  written(header, body) if changed else raw, changed, skipped)
     table.problems = problems + _weeks(table) + _values(table)
     return table
 

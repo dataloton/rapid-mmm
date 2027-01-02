@@ -4,11 +4,12 @@ One command, with a subcommand for each thing to do. Back to the
 [README](../README.md).
 
 ```
-rapid-mmm                 the list of subcommands ("New here? Run: rapid-mmm start")
-rapid-mmm start           a first look: this computer, the sample models, what to do next
+rapid-mmm                 the list of subcommands ("New here? Run: rapid-mmm start"); the first time, the setup wizard
+rapid-mmm start           a first look: this computer, the sample models, what to do next; the first time, the setup wizard
 rapid-mmm doctor          what's installed, what works here, and what to fix
 rapid-mmm setup           one engine in its own environment: installed, then checked that it imports
 rapid-mmm sample          the sample's models compared and graded, with no fitting
+rapid-mmm wizard          the setup wizard, a page in your browser, on this computer only
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
 rapid-mmm connect         register the server in Claude Desktop, Claude Code, Cursor or Antigravity
 rapid-mmm check           check a fit config's data before modelling
@@ -41,7 +42,8 @@ commands have no subcommand yet.
 rapid-mmm start
 ```
 
-A first look, in two steps and under a minute, with nothing fitted:
+[The first time](#the-first-time), it opens the setup wizard. After that it is a
+first look, in two steps and under a minute, with nothing fitted:
 
 1. **This computer:** `doctor` in a few lines, and anything to fix with
    its command.
@@ -189,6 +191,69 @@ It ends with the full path of the engine's fit command, so there is no
 environment to activate. The exit status is 0 when the engine is ready,
 with `--print-only`, or when you answer no, and 1 otherwise.
 
+## wizard
+
+```powershell
+rapid-mmm wizard
+rapid-mmm wizard weekly.csv
+```
+
+Opens the setup wizard, a page in your browser that your own computer
+serves, in English or French. It installs nothing and fits nothing. It has
+five screens:
+
+1. **About you:** your name, your email and the AI apps you use, all
+   optional. They stay on this computer, and "Delete my details" removes
+   them.
+2. **System check:** what [doctor](#doctor) finds, with the command that
+   adds each engine you don't have.
+3. **Your data:** choose a weekly CSV and say what each column is. Saving
+   writes what [init](#init) writes.
+4. **Data check:** what [check](#check) finds, and what to correct.
+5. **Dashboard:** an example dashboard, the fit command for each engine
+   that is ready, and the command that connects your AI apps. Once a model
+   is fitted, your own dashboard comes first.
+
+| Flag | What it does |
+| --- | --- |
+| `--out FOLDER` | your models folder (default: `rapid-mmm-models` in this folder) |
+| `--lang` | the page's language: `en` or `fr` (default: the one your models folder names, else your browser's). The page has a menu for it too |
+| `--no-open` | print the address and open no browser |
+
+- **Only this computer can reach it.** It listens on `127.0.0.1`, on a free
+  port.
+- **The address works once.** Reloading the page still works. A second tab,
+  or anyone else with the same address, is refused: run the command again
+  for a new one.
+- **It stops** with Finish in the page, with Ctrl+C in the terminal, or
+  after two hours without use.
+- **Your file never changes.** One you choose in the page is copied to
+  `uploads/` in your models folder, because a browser doesn't say where a
+  file is. One named in the command is read where it is.
+- **It reads a CSV as a spreadsheet saves it:** with semicolons or tabs
+  between the columns, commas in the numbers (it asks what they mean) or
+  text that isn't UTF-8. The engines then read a plain copy. Dates have to
+  be written as `2023-01-02`.
+- **After a fit, run it again.** It opens on its last screen, with your
+  dashboard.
+
+### The first time
+
+`rapid-mmm` on its own and `rapid-mmm start` open the wizard by themselves
+when nothing is set up yet, which means all four of these:
+
+- you are at a terminal. A script or a scheduled task never opens it;
+- a browser window can open. A Linux server without a display has none;
+- `rapid-mmm-models` in this folder has no `models.json` and no
+  `workspace.json`;
+- neither `MMM_MODELS` nor `MMM_DATA_DIR` is set.
+
+`rapid-mmm --help` prints the list of commands at any time, and
+`rapid-mmm sample` shows the sample models.
+
+The rules behind it are in the
+[design note](design/setup_wizard.md#only-this-computer).
+
 ## init
 
 ```powershell
@@ -197,7 +262,8 @@ rapid-mmm init weekly.csv --date date --outcome revenue --geo geo --channels tv_
 
 From one CSV and its column roles, `init` writes a fit config for each of
 the four engines and a `models.json`, all reading the same data. It is a
-generator only: it fits nothing, and nothing is translated at fit time.
+generator only: it fits nothing, and nothing is translated at fit time. The
+[setup wizard](#wizard) does the same on a page.
 
 | Flag | What it names |
 | --- | --- |

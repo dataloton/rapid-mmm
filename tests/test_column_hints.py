@@ -44,6 +44,17 @@ def test_a_name_that_doesnt_say_gets_the_plain_hint(column):
     assert column_hints.hint(column) == column_hints.UNKNOWN
 
 
+@pytest.mark.parametrize("column, kind", [
+    ("AvgPrice", "price"), ("promo_share", "promotion"), ("distribution_acv", "distribution"), ("osa", "availability"),
+    ("sunshine", "weather"), ("cpi", "economy"), ("event_a", "event"), ("tv_spend", "spend"), ("tv_impressions", "activity"),
+    ("brand_awareness", "brand"), ("store_visits", "demand"), ("orders", "result"), ("Region", "region"),
+    ("population", "population"),
+    ("week_number", "date"), ("competitor_a_spend", "competitor"), ("", "unnamed"), (" ", "unnamed"), ("tempo", "unknown")])
+def test_the_wizards_page_gets_the_same_in_one_word(column, kind):
+    """It writes its own sentence, since a hint names options of the terminal."""
+    assert column_hints.kind(column) == kind
+
+
 def test_every_hint_is_one_line_and_every_word_has_one_meaning():
     words = [w for names, _ in column_hints.HINTS for w in names]
     assert len(words) == len(set(words))

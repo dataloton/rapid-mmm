@@ -1320,18 +1320,9 @@ def page_texts(langs, sentences_by_lang: dict[str, dict], opens_in: str,
     """What the page needs to write itself in each of ``langs``: the
     messages app.js uses (``page.*``), the formats, and the payload's
     sentences (none for English, which the payload holds)."""
-    out = {}
-    for lang in langs:
-        cat = i18n.catalogue(lang)
-        name, direction = i18n.LANGUAGES.get(lang, (lang, "ltr"))
-        with i18n.use(lang):
-            # Counted over the page's own texts and those its sentences used.
-            review = i18n.review_state({k for k in cat["messages"] if k.startswith("page.")}
-                                       | (used or {}).get(lang, frozenset()))
-        out[lang] = {"name": name, "dir": direction, "format": cat["format"], "review": review,
-                     "messages": {k: v["text"] for k, v in cat["messages"].items() if k.startswith("page.")},
-                     "sentences": sentences_by_lang.get(lang, {})}
-    return {"opens_in": opens_in, "languages": out}
+    return {"opens_in": opens_in, "languages": {
+        lang: {**i18n.for_page(lang, "page.", (used or {}).get(lang, frozenset())),
+               "sentences": sentences_by_lang.get(lang, {})} for lang in langs}}
 
 
 # --------------------------------------------------------------------- page

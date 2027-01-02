@@ -25,7 +25,7 @@ were fitted. Every field of every answer, with its type and meaning, is in
 | `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary. Answers are saved only for a config inside the models folder or rapid-mmm's user folder; asking works for any config |
 | `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`; the folder must be inside the models folder or rapid-mmm's user folder) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade, or with "None yet." and why |
 | `design_experiment(design?, channel?, channels?, creatives?, weeks?, spend_change_pct?, geos?, rope?, seed?, register_as?, planned_on_air?, planned_weekly_spend?, cooldown_weeks?, diagnosis_config?, fold_strategy?)` | A geo test (go-dark, scale-up, creative swap or 2×2 factorial): matched groups, pre-period balance, each model's expected effect and a placebo check of how likely a clear answer is; optionally registered as planned. Worked designs in [experiments.md](experiments.md) |
-| `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost ([experiments.md](experiments.md)) |
+| `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost, or listed without a rank when the outcome isn't revenue ([experiments.md](experiments.md)) |
 | [`list_experiments(channel?)`](#list_experiments-and-get_experiment) | Every registered test, latest revision: design, dates, geos per group, the lift with its interval, and the methods' verdict and reliability when recorded |
 | [`get_experiment(experiment_id)`](#list_experiments-and-get_experiment) | One test in full: spend change, lift, notes, pre-period and every earlier revision |
 | [`analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?, aa?)`](#analyze_experiment) | Reads a test from the geo data with PyFixest and CausalPy, says whether they agree, and registers the result as a new revision |
@@ -53,7 +53,8 @@ range (min to max) across its models, and probabilities become counts:
 `models_with_roi_above_1` and `models_with_gain`, such as
 `{"count": 12, "of": 15, "text": "12 of 15 models"}`. Every answer says which
 it is in its `uncertainty` field. Without draws, the same tools return point
-estimates and say so.
+estimates and say so. A count, such as orders, has no `probability_roi_above_1`:
+1 isn't its break-even. Its `roi_note` says what the ROI counts.
 
 The examples below are real outputs from the synthetic data, rounded, with the
 `"model"` field left out until [`compare_models`](#compare_models).
@@ -931,6 +932,21 @@ An unknown id is an error that lists the registered ids.
   With no draws in any model, `design_experiment` gives single numbers
   with no range (`point_estimate_only`), and the ranking refuses. With one
   model left, it can't rank by disagreement; use `"uncertainty"`.
+- **Outcome.** The expected effect is an average over the models, so they have
+  to count the same thing. Models of different outcomes, such as revenue and
+  orders, are refused, with what each one counts. A warning says when nothing
+  shows that two outcomes are the same, as with `revenue` and `sales`, and which
+  model to export again if they are. When the regional data counts something other
+  than the models do, there is no reliability check, and
+  `recommend_next_measurement` stops: change `outcome_column` under `geo_data` in
+  `workspace.json`.
+- **Currency.** Models in different currencies are refused too. So is regional data
+  in another currency than theirs: `workspace.json` can name it, as `"currency"`
+  under `geo_data`. Models or data that name none don't count as different.
+- **Cost.** `cost.net` is the change in revenue less the change in spend, and
+  the ranking divides by it. For orders or another KPI there is no net figure and
+  no ranking. The answer gives the spend and the outcome each test changes, each
+  on its own.
 - **Other tests.** Past weeks in which a registered test ran in the
   design's geos are left out of the placebo windows, and a test inside the
   matching weeks is named in a warning (`other_tests`). Windows just after

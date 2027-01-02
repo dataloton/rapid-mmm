@@ -51,13 +51,15 @@ def user_message(*, what: str, why: str, next_step: str) -> str:
 
 
 class UserFacingError(Exception):
-    """An expected failure, told in three parts."""
+    """An expected failure, told in three parts. ``code`` and ``values``: for
+    the ones the setup wizard's page says in its own words and languages."""
 
-    def __init__(self, *, what: str, why: str, next_step: str):
+    def __init__(self, *, what: str, why: str, next_step: str, code: str | None = None, values: dict | None = None):
         for name, value in (("what", what), ("why", why), ("next_step", next_step)):
             if not isinstance(value, str) or not value.strip():
                 raise InternalError(f"UserFacingError needs a non-empty {name}")
         self.what, self.why, self.next_step = what.strip(), why.strip(), next_step.strip()
+        self.code, self.values = code, values or {}
         super().__init__(self.message)
 
     @property
@@ -154,6 +156,13 @@ def _extra_requirements(extra: str) -> list[tuple[str, str]]:
 def platform_name() -> str:
     """sys.platform (a function, so a test can ask for another system)."""
     return sys.platform
+
+
+def system_name() -> str:
+    """This computer's system as its owner knows it: "Windows 11", "macOS 15.1", "Linux"."""
+    if platform_name() == "darwin":
+        return f"macOS {platform.mac_ver()[0]}".strip()
+    return f"Windows {platform.release()}" if platform_name() == "win32" else platform.system() or platform_name()
 
 
 def running_python() -> tuple[int, int]:
@@ -273,22 +282,27 @@ def own_environment(extra: str) -> str:
     """The command that gives `extra` an environment of its own: setup for an
     engine; the installer's own commands for CausalPy, which setup doesn't
     make, and from a source checkout, where setup refuses to run."""
+    after = ", then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python" if extra == "causalpy" else ""
+    return ", then ".join(own_environment_commands(extra)) + after
+
+
+def own_environment_commands(extra: str) -> list[str]:
+    """The commands in own_environment, one by one."""
     from .cli.engine_setup import source_checkout
     root = source_checkout()
     if extra != "causalpy" and root is None:
-        return f"rapid-mmm setup {extra}"
+        return [f"rapid-mmm setup {extra}"]
     versions = supported_versions(extra)
     running = "{}.{}".format(*running_python())
     version = running if running in versions or not versions else versions[-1]
     env = f".venv-{extra}"
     spec = f'-e "{root}[{extra}]"' if root else f'"rapid-mmm[{extra}]"'
-    after = ", then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python" if extra == "causalpy" else ""
     if install_mode() in ("uv", "uv-tool"):
-        return f"uv venv --python {version} {env}, then uv pip install --python {env} {spec}{after}"
+        return [f"uv venv --python {version} {env}", f"uv pip install --python {env} {spec}"]
     windows = platform_name() == "win32"
     make = f"py -{version} -m venv {env}" if windows else f"python{version} -m venv {env}"
     python = f"{env}\\Scripts\\python.exe" if windows else f"{env}/bin/python"
-    return f"{make}, then {python} -m pip install {spec}{after}"
+    return [make, f"{python} -m pip install {spec}"]
 
 
 def install_command(extras: list[str] | str) -> str:
@@ -322,6 +336,11 @@ def install_command(extras: list[str] | str) -> str:
     return f'{program(exe)} -m pip install {spec}'
 
 
+def install_commands(extra: str) -> list[str]:
+    """install_command's for one extra, one by one."""
+    return own_environment_commands(extra) if clashes_here(extra) else [install_command(extra)]
+
+
 def program(path: str | Path) -> str:
     """A program's full path as a printed command starts with it. To
     PowerShell a quoted path is a string, and running it needs `&` first;
@@ -347,25 +366,31 @@ def other_python_steps(extra: str, version: str) -> str:
     The new environment gets its own name, so an existing .venv is never
     reused."""
     mode = install_mode()
-    env = f".venv-{extra}"
+    commands = ", then ".join(other_python_commands(extra, version))
     get = (f" If Python {version} isn't installed, get it from https://www.python.org/downloads/"
            " (on Windows the Python install manager there also adds the py command).")
     if mode == "uv-tool":
-        keep = ",".join(sorted(set(_uv_tool_extras(Path(sys.prefix)) or []) | {extra}))
-        return (f'reinstall it on Python {version} with: uv tool install --python {version} '
-                f'"rapid-mmm[{keep}]" (uv fetches Python {version} if it isn\'t installed).')
+        return (f"reinstall it on Python {version} with: {commands} "
+                f"(uv fetches Python {version} if it isn't installed).")
+    beside = f"make a Python {version} environment beside this one and install it there"
     if mode == "uv":
-        return (f"make a Python {version} environment beside this one and install it there: "
-                f"uv venv --python {version} {env}, then "
-                f'uv pip install --python {env} "rapid-mmm[{extra}]".')
+        return f"{beside}: {commands}."
     if platform_name() == "win32":
-        return (f"make a Python {version} environment beside this one and install it there, in "
-                f"PowerShell: py -{version} -m venv {env}, then "
-                f'{env}\\Scripts\\python.exe -m pip install "rapid-mmm[{extra}]" '
-                "(no need to activate it)." + get)
-    return (f"make a Python {version} environment beside this one and install it there: "
-            f"python{version} -m venv {env}, then "
-            f'{env}/bin/python -m pip install "rapid-mmm[{extra}]".' + get)
+        return f"{beside}, in PowerShell: {commands} (no need to activate it)." + get
+    return f"{beside}: {commands}." + get
+
+
+def other_python_commands(extra: str, version: str) -> list[str]:
+    """The commands in other_python_steps, one by one."""
+    mode, env, spec = install_mode(), f".venv-{extra}", f'"rapid-mmm[{extra}]"'
+    if mode == "uv-tool":
+        keep = ",".join(sorted(set(_uv_tool_extras(Path(sys.prefix)) or []) | {extra}))
+        return [f'uv tool install --python {version} "rapid-mmm[{keep}]"']
+    if mode == "uv":
+        return [f"uv venv --python {version} {env}", f"uv pip install --python {env} {spec}"]
+    if platform_name() == "win32":
+        return [f"py -{version} -m venv {env}", f"{env}\\Scripts\\python.exe -m pip install {spec}"]
+    return [f"python{version} -m venv {env}", f"{env}/bin/python -m pip install {spec}"]
 
 
 def missing_extra(extra: str, for_what: str, missing: str | None = None) -> MissingExtra:
@@ -501,10 +526,15 @@ def no_avx2(for_what: str, rosetta: bool = False) -> UserRuntimeError:
                    f"server reads Meridian exports on any CPU. How: {AVX2_DOCS}.{native}"))
 
 
+def avx2_matters() -> bool:
+    """Whether this kind of processor needs AVX2 for Meridian: Intel and AMD do, ARM doesn't."""
+    return machine_name() in _X86
+
+
 def avx2_problem(for_what: str) -> UserRuntimeError | None:
     """The three-part error when this CPU can't run Meridian, else None.
     Never imports Meridian or its libraries in this process."""
-    if machine_name() not in _X86:
+    if not avx2_matters():
         return None
     has = cpu_avx2()
     if has is None:

@@ -570,8 +570,11 @@
       "description": "The posterior probability needed to call an effect."
     },
     "reliability": {
-      "type": "object",
-      "description": "The placebo check: how the test would behave on this data's history.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The placebo check: how the test would behave on this data's history. Null when it couldn't run: a warning says why.",
       "properties": {
         "folds": {
           "type": "array",
@@ -853,17 +856,16 @@
         },
         "net": {
           "type": "number",
-          "description": "The outcome change minus the spend change."
+          "description": "The outcome change minus the spend change. Left out when the outcome isn't recorded as revenue."
         },
         "text": {
           "type": "string",
-          "description": "The cost in words."
+          "description": "The cost in words, or why there is none."
         }
       },
       "required": [
         "spend_change",
         "expected_outcome_change",
-        "net",
         "text"
       ]
     },

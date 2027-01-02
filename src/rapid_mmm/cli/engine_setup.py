@@ -55,9 +55,9 @@ def env_python(env: Path) -> Path:
     return env / ("Scripts/python.exe" if errors.platform_name() == "win32" else "bin/python")
 
 
-def fit_command(env: Path, engine: str) -> str:
+def fit_command(env: Path, engine: str, options: str = "--config CONFIG.json --out FOLDER") -> str:
     suffix = ".exe" if errors.platform_name() == "win32" else ""
-    text = f"{errors.program(env_python(env).with_name(FIT[engine] + suffix))} --config CONFIG.json --out FOLDER"
+    text = f"{errors.program(env_python(env).with_name(FIT[engine] + suffix))} {options}"
     if engine == "robyn":                           # R's reticulate needs the Python with nevergrad
         text += f" --python {connect.shell_word(str(env_python(env)))}"
     return text
@@ -167,7 +167,8 @@ def check(python: Path, engine: str) -> dict:
                              encoding="utf-8", errors="replace", env=_clean_env(), timeout=IMPORT_WAIT + 60)
     except subprocess.TimeoutExpired:
         modules = doctor.ENGINE_IMPORTS[engine]
-        return {"state": "unchecked", "by_hand": f'{errors.program(python)} -c "import {modules}"'}
+        return {"state": "unchecked", "seconds": IMPORT_WAIT,
+                "by_hand": f'{errors.program(python)} -c "import {modules}"'}
     except OSError as exc:
         last = f"couldn't start {python}: {exc}"
     else:

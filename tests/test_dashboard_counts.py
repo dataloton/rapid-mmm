@@ -231,7 +231,7 @@ def test_a_return_per_unit_of_spend_keeps_three_digits(orders, lang):
     # Nor does a sentence round them away: a lift test's return on hover, the models' own where they disagree.
     seen = texts(orders.read[lang]["tabs"])
     assert not [s for s in seen if re.search(r"(?<![\d.,])0[.,]0\d(?!\d)", s)]
-    assert [s for s in seen if re.search(r"Meridian 0[.,]00337 .*0[.,]00230 .*0[.,]00494.*PyMC 0[.,]00700", s)]
+    assert [s for s in seen if re.search(r"Meridian 0[.,]00330 .*0[.,]00230 .*0[.,]00494.*PyMC 0[.,]00690", s)]
 
 
 def test_a_creatives_return_keeps_them_too(customers):
@@ -281,7 +281,7 @@ def test_money_keeps_its_break_even_beside_a_count(both):
     assert rows(page, "overview", "Incremental orders", 2, "visible") == ["Incremental orders", drove["meridian"]]
     # Each model's returns are rounded as its own outcome is (Robyn's export is in orders too, called revenue).
     words = " ".join(texts(page["tabs"]["compare"]["visible"]))
-    assert "Meridian 0.00337 (0.00230 to 0.00494)" in words and "Robyn 0.00, range 0.00–0.00 across" in words
+    assert "Meridian 0.00330 (0.00230 to 0.00494)" in words and "Robyn 0.00, range 0.00–0.00 across" in words
 
 
 def test_a_money_model_with_no_marginal_roi_isnt_said_to_pay_back(tmp_path):

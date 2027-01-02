@@ -133,9 +133,9 @@ def test_a_small_return_that_prints_above_zero_still_widens_the_scale(built):
      "1 $ de plus rapporte 0,00, comme la moyenne : rien n'indique ici une marge de progression."),
     (LARGEST, "en", "TV", "The next dollar returns 0.00, and so does the average: nothing here shows room to grow."),
     (BELOW, "en", "Paid social",
-     "The next dollar returns −0.15 and the average is −0.20: nothing here shows room to grow."),
+     "The next dollar returns −0.14 and the average is −0.20: nothing here shows room to grow."),
     (BELOW, "fr", "Social payant",
-     "1 $ de plus rapporte −0,15, contre −0,20 en moyenne : rien n'indique ici une marge de progression."),
+     "1 $ de plus rapporte −0,14, contre −0,20 en moyenne : rien n'indique ici une marge de progression."),
 ])
 def test_a_channel_that_returns_nothing_has_no_room_to_grow(built, returns, lang, name, text):
     assert saturation(built(returns, lang)[0], name) == text

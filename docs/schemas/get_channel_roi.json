@@ -66,6 +66,14 @@
         "type": "number"
       }
     },
+    "roi_median": {
+      "type": "number",
+      "description": "The median of the model's ROI draws (roi is their mean, or Robyn's selected model); the figure the client report and the dashboard show."
+    },
+    "mroi_median": {
+      "type": "number",
+      "description": "The median of the model's marginal ROI draws (mroi is their mean, or Robyn's selected model); the figure the client report and the dashboard show."
+    },
     "probability_roi_above_1": {
       "type": "number",
       "description": "The share of the model's draws in which ROI is above 1 (the channel pays back)."
@@ -110,6 +118,8 @@
     "incremental_outcome_ci",
     "roi_ci",
     "mroi_ci",
+    "roi_median",
+    "mroi_median",
     "probability_roi_above_1",
     "ci_level",
     "uncertainty",

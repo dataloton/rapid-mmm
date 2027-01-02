@@ -295,6 +295,40 @@ def _opt_float(v) -> float | None:
     return float(v) if v not in (None, "") else None
 
 
+def at_median(row: dict) -> dict:
+    """A channel's figures (``channel_roi``, a comparison's row) with ROI and
+    marginal ROI at the median of the model's draws, as the grades, the
+    report and the dashboard show them (docs/DECISIONS.md, 2026-12-31). The
+    exported point is their mean, which a few extreme draws can pull far from
+    the middle; Robyn's is its selected model, and its draws are the
+    candidate models. A model without draws keeps its point, and a figure
+    the export doesn't have stays missing."""
+    return {**row, **{k: row[f"{k}_median"] for k in ("roi", "mroi")
+                      if f"{k}_median" in row and row.get(k) is not None}}
+
+
+# An export's curve-shape texts called the return "reliable" up to 0.12.3,
+# from a check of the curve's shape alone. An export can't be written again,
+# so they are put right as it is read.
+_SHAPE_TEXTS = (
+    ("returns near current spend are reliable, large moves rely partly on assumptions",
+     "large changes in spend rely partly on assumptions. This check doesn't cover the return itself; see its grade"),
+    ("Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve.",
+     "Large changes in spend rely partly on the model's assumptions about the curve. "
+     "This check doesn't cover the return itself; see its grade."))
+
+
+def shape_texts(value):
+    """``value`` (an export's health or notes) with today's curve-shape texts."""
+    if isinstance(value, str):
+        for old, new in _SHAPE_TEXTS:
+            value = value.replace(old, new)
+        return value
+    if isinstance(value, dict):
+        return {k: shape_texts(v) for k, v in value.items()}
+    return [shape_texts(v) for v in value] if isinstance(value, list) else value
+
+
 ROI_DEFINITION_KEY = "switch_off"
 ROI_DEFINITION = (
     "Switch-off ROI: the outcome lost if the channel were switched off for the whole "
@@ -503,6 +537,7 @@ class MMMResults:
                                "creative_attributes_effects")}
         one_row_each(tables["channel_summary"], data_dir)
         geo_names = sorted({r.get("geo") or "" for r in tables["channel_summary"]} - {""})
+        info.update({k: shape_texts(info[k]) for k in ("health", "notes") if k in info})
         # Exports written before calibrate.stamp added them (business E's
         # calibrated Meridian fit) carry a converted ROI prior that the
         # calibration block doesn't list: add each such channel.
@@ -827,6 +862,14 @@ class MMMResults:
             return []
         return [self._switch_off(c, d)[0] / c.spend for d in range(self.n_draws)]
 
+    def middle_curve(self, name: str, spend: list[float]) -> list[float]:
+        """The channel's response curve at each spend level: the median of
+        the draws' curves, or the exported curve for a model without draws."""
+        c = self._channel(name)
+        if not self.n_draws:
+            return [c.predict(s) for s in spend]
+        return [quantile([c.predict(s, d) for d in range(self.n_draws)], 0.5) for s in spend]
+
     def channel_roi(self, name: str) -> dict:
         """ROI by one definition for every engine: switch-off (see ROI_DEFINITION).
         A model with synergies also gets ``own_effect``: the channel's own
@@ -853,6 +896,10 @@ class MMMResults:
             out["incremental_outcome_ci"] = self._ci(inc)
             out["roi_ci"] = self._ci([v / c.spend for v in inc])
             out["mroi_ci"] = self._ci([m for _, m in pairs])
+            # The middle of the draws beside the point (roi, mroi): what the
+            # report and the dashboard show (0.12.4).
+            out["roi_median"] = quantile([v / c.spend for v in inc], 0.5)
+            out["mroi_median"] = quantile([m for _, m in pairs], 0.5)
             out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
             if syn:
                 own_inc = [c.predict(c.spend, d) for d in draws]
@@ -1346,9 +1393,9 @@ class MMMResults:
                                 "other spend levels; a scale-up test would help.")}
         if info.get("contraction_ok") is False and abs(move) > self.LARGE_MOVE:
             return {"signal": "contraction", "status": info.get("status"),
-                    "message": ("the curve shape is only weakly identified: returns near "
-                                "current spend are reliable, but a move this large relies "
-                                "partly on the model's assumptions.")}
+                    "message": ("the curve shape is only weakly identified: a move this large "
+                                "relies partly on the model's assumptions. This check doesn't "
+                                "cover the return itself; see its grade.")}
         return None
 
     def _extrapolation(self, name: str, current: float, scenario: float) -> dict | None:

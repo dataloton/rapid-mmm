@@ -15,7 +15,7 @@ from .errors import InternalError, UserValueError
 from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
 from .health_rules import holdout_label
 from .i18n import t
-from .results import ROI_DEFINITION, MMMResults
+from .results import ROI_DEFINITION, MMMResults, at_median
 
 # Intervals "overlap substantially" when the overlap covers at least this
 # share of the narrower interval.
@@ -226,8 +226,11 @@ def _join(names: list[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def ranking(models: dict[str, MMMResults], channels: list[str]) -> dict:
-    roi = {m: {c: r.channel_roi(c)["roi"] for c in channels} for m, r in models.items()}
+def ranking(models: dict[str, MMMResults], channels: list[str], median: bool = False) -> dict:
+    """The channels by each model's ROI: the exported point, or with
+    ``median`` the middle of the draws, which the dashboard shows (0.12.4)."""
+    shown = at_median if median else dict
+    roi = {m: {c: shown(r.channel_roi(c))["roi"] for c in channels} for m, r in models.items()}
     by_model = {m: sorted(channels, key=lambda c: -roi[m][c]) for m in models}
     swapped = []
     names = list(models)
@@ -685,7 +688,21 @@ def _fmt_roi(row: dict, r: MMMResults) -> str:
     return f"{roi} ({low} to {high})"
 
 
-def _summary(models, channels, rank, opt) -> str:
+def at_medians(result: dict, models: dict[str, MMMResults]) -> dict:
+    """``compare_models``' ranking and summary with every ROI at the median,
+    for the dashboard, whose tables show medians (0.12.4). Verdicts, budget
+    advice and the tool's own answer don't change."""
+    channels, opt = result["channels"], result["optimizer"]
+    rank = ranking(models, [c["channel"] for c in channels], median=True)
+    said = _summary(models, channels, result["ranking"], opt)
+    if said not in result["summary"]:
+        raise InternalError("the comparison's summary doesn't hold its own sentences")
+    return {"ranking": rank,
+            "summary": result["summary"].replace(said, _summary(models, channels, rank, opt, median=True))}
+
+
+def _summary(models, channels, rank, opt, median: bool = False) -> str:
+    shown = at_median if median else dict
     names = list(models)
     by = {v: [c["channel"] for c in channels if c["verdict"] == v]
           for v in ("agree", "disagree", "inconclusive")}
@@ -695,7 +712,7 @@ def _summary(models, channels, rank, opt) -> str:
         parts.append(f"The models agree on {_join(by['agree'])}.")
     for c in channels:
         if c["verdict"] == "disagree":
-            rois = "; ".join(f"{m} {_fmt_roi(c['models'][m], models[m])}" for m in names)
+            rois = "; ".join(f"{m} {_fmt_roi(shown(c['models'][m]), models[m])}" for m in names)
             odd = c.get("outlier")
             if odd:
                 rest = [m for m in names if m != odd]

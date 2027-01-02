@@ -10,6 +10,7 @@ import pytest
 from rapid_mmm import dashboard
 from rapid_mmm.dashboard import build, label, main, money
 from rapid_mmm.health_rules import docs_url
+from rapid_mmm.results import at_median
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -95,7 +96,8 @@ def test_embedded_numbers_match_the_tools(site, server):
         assert same(pm["contribution"], untag(server.get_channel_contribution(model=m)))
         assert same(pm["health"], untag(server.get_model_health(model=m)))
         for ch in server.list_channels(model=m):
-            assert same(pm["roi"][ch], untag(server.get_channel_roi(ch, model=m)))
+            # The page shows the median, which the tool gives beside the point (0.12.4).
+            assert same(pm["roi"][ch], at_median(untag(server.get_channel_roi(ch, model=m))))
         for key in data["optimizer_limits"]:
             # The mean plan and the cautious one, side by side.
             assert set(pm["optimizer"][key]) == {"mean", "p10"}
@@ -132,11 +134,11 @@ def test_curve_bands_come_from_the_draws(site):
     i = 10
     s = band["spend"][i]
     per_draw = [c.predict(s, d) for d in range(r.n_draws)]
-    assert band["mean"][i] == pytest.approx(c.predict(s))
+    assert band["middle"][i] == pytest.approx(quantile(per_draw, 0.5))
     assert band["lower"][i] == pytest.approx(quantile(per_draw, 0.05))
     assert band["upper"][i] == pytest.approx(quantile(per_draw, 0.95))
     assert band["spend"][-1] == c.max_curve_spend
-    assert band["lower"][i] <= band["mean"][i] <= band["upper"][i]
+    assert band["lower"][i] <= band["middle"][i] <= band["upper"][i]
     assert embedded(site)["per_model"]["meridian"]["band"] == "90% credible interval"
 
 
@@ -223,11 +225,15 @@ def test_names_are_labelled_but_data_keeps_export_names(site):
     assert list(data["per_model"]) == ["meridian", "pymc", "robyn"]
     assert set(data["per_model"]["pymc"]["roi"]) == {"search", "social", "tv"}
     shown = data["compare_summary"]
-    assert "Meridian and Robyn agree on TV; PyMC is the outlier (Meridian 1.35" in shown
-    assert "PyMC 2.80" in shown
-    assert not re.search(r"(meridian|pymc|robyn|tv)", shown)
-    # Only the names changed.
-    assert re.sub(r"\s+", " ", shown.lower()) == data["compare"]["summary"].lower()
+    assert "Meridian and Robyn agree on TV; PyMC is the outlier (Meridian 1.32" in shown
+    assert "PyMC 2.76" in shown
+    assert not re.search(r"\b(meridian|pymc|robyn|tv)\b", shown)
+    # Only the names changed, and the returns, which the page shows at the median.
+    tool = data["compare"]["summary"].lower()
+    for mean, median in (("meridian 1.35", "meridian 1.32"), ("robyn 1.30", "robyn 1.30"), ("pymc 2.80", "pymc 2.76")):
+        assert mean in tool
+        tool = tool.replace(mean, median)
+    assert re.sub(r"\s+", " ", shown.lower()) == tool
 
 
 @pytest.mark.parametrize("name, shown", [
@@ -326,7 +332,7 @@ def test_geo_payload_is_the_geo_model(two_datasets):
     north = MMMResults.load(DATA / "hb" / "hb_sample").for_geo("north")
     g = b["geo_payloads"]["north"]
     assert g["models"] == ["hb"] and g["compare"] is None
-    assert same(g["per_model"]["hb"]["roi"]["tv"], north.channel_roi("tv"))
+    assert same(g["per_model"]["hb"]["roi"]["tv"], at_median(north.channel_roi("tv")))
     assert g["per_model"]["hb"]["scenario"]["interactions"][0]["lift_draws"] == list(
         north.interactions[0].lift_draws)
 

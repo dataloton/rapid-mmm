@@ -60,7 +60,7 @@ def test_no_channel_is_named_when_none_is_above_zero(said, returns):
 
 
 TV_ALONE = {"robyn_fit": (
-    "In Robyn, TV is closest to saturation: its next unit of spend returns 1.64, against 1.00 on average. TV's "
+    "In Robyn, TV is closest to saturation: its next unit of spend returns 1.59, against 1.23 on average. TV's "
     "curve is S-shaped: returns on extra spend rise before they fall, so marginal ROI isn't lowest at the top.")}
 
 

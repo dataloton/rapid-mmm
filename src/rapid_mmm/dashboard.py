@@ -25,15 +25,15 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 
 from . import __version__, currencies, data_check, i18n, outcomes, regions
-from .compare import agreement_clause, basis_text, compare_models, data_files, lacking, named_verdict
+from .compare import agreement_clause, at_medians, basis_text, compare_models, data_files, lacking, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
 from .grades import REASON_WORDS, action_text, also_limited_by, one_engine_note
 from .health_rules import RHAT_PASS, RHAT_REVIEW, docs_url, rhat_text
-from .i18n import capped, formats, marks, seq, sentence, t
+from .i18n import formats, marks, seq, sentence, t
 from .known_text import known
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
-from .results import DEFAULT_MAX_CHANGE_PCT, NO_CHANGE_LIMIT, OBJECTIVES, MMMResults, change_limit, quantile, three_digits
+from .results import DEFAULT_MAX_CHANGE_PCT, NO_CHANGE_LIMIT, OBJECTIVES, MMMResults, at_median, change_limit, quantile, three_digits
 from .textfiles import write_text
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
@@ -113,8 +113,7 @@ def left_off(sources: list[str | None]) -> list[str]:
 # How names that are usually written in lower case in exports are shown.
 KNOWN_LABELS = {
     "meridian": "Meridian", "pymc": "PyMC", "pymc-marketing": "PyMC-Marketing",
-    "robyn": "Robyn", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
-    "seo": "SEO", "sem": "SEM", "ppc": "PPC", "crm": "CRM", "sms": "SMS",
+    "robyn": "Robyn",
 }
 CURVE_POINTS = 41
 
@@ -131,9 +130,10 @@ def label(name: str) -> str:
     usual = KNOWN_LABELS.get(name.lower())
     if usual:
         return usual
+    if name.lower() in i18n.ACRONYMS:
+        return i18n.usual_name(name)
     if name == name.lower() and name.replace("_", "").isalpha():
-        words = name.split("_")
-        return i18n.written(" ".join([words[0].capitalize()] + words[1:]))
+        return i18n.written(i18n.usual_name(name))
     return name
 
 
@@ -304,9 +304,9 @@ def curve_bands(r: MMMResults, points: int = CURVE_POINTS) -> dict:
         c = r.channels[name]
         top = c.max_curve_spend
         grid = [top * i / (points - 1) for i in range(points)]
-        row = {"current_spend": c.spend, "current_outcome": c.incremental_outcome,
-               "max_curve_spend": top, "spend": grid,
-               "mean": [c.predict(s) for s in grid]}
+        # The median of the draws, as the ROI beside it (0.12.4).
+        row = {"current_spend": c.spend, "max_curve_spend": top, "spend": grid,
+               "current_outcome": r.middle_curve(name, [c.spend])[0] if r.n_draws else c.incremental_outcome}
         if r.n_draws:
             per = [[c.predict(s, d) for d in range(r.n_draws)] for s in grid]
             if r.model_selection:   # the range across models, not a quantile
@@ -315,6 +315,9 @@ def curve_bands(r: MMMResults, points: int = CURVE_POINTS) -> dict:
             else:
                 row["lower"] = [quantile(v, tail) for v in per]
                 row["upper"] = [quantile(v, 1 - tail) for v in per]
+            row["middle"] = [quantile(v, 0.5) for v in per]
+        else:
+            row["middle"] = [c.predict(s) for s in grid]
         out[name] = row
     return out
 
@@ -403,7 +406,9 @@ def _model_numbers(r: MMMResults, health: dict | None, channel_limits: dict | No
               if has_grades(channel_limits) else {})
     return {
         "summary": r.summary(),
-        "roi": {n: r.channel_roi(n) for n in r.list_channels()},
+        # A channel's returns at the median, as the report shows them; what has
+        # to add up (contributions, totals, plans) stays the mean (0.12.4).
+        "roi": {n: at_median(r.channel_roi(n)) for n in r.list_channels()},
         "contribution": r.channel_contribution(),
         # The tools' own health, unchanged; the shared standard's wording beside it.
         "health": health or r.model_health(),
@@ -935,7 +940,10 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", sourc
         bm = comparison["basis_models"]
         payload["compare_basis"] = say(basis_text([ml.get(m, m) for m in bm["direct"]],
                                                   [ml.get(m, m) for m in bm["with_synergy"]]), payload["labels"])
-        payload["compare_summary"] = say(comparison["summary"], payload["labels"])
+        # The tool ranks and quotes the exported points; the page shows medians.
+        medians = at_medians(comparison, ms.models)
+        payload["compare_ranking"] = medians["ranking"]
+        payload["compare_summary"] = say(medians["summary"], payload["labels"])
         payload["compare_warnings"] = [say(w, payload["labels"]) for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
     # The Channels tab calls these not graded, so the limits say whose grade they use.
@@ -1050,6 +1058,25 @@ def _clause(verdict: str, names: str, n: int, who: str | None = None, first: boo
     if first or verdict in ("outlier", "inconclusive"):
         return agreement_clause(verdict, names, n, who)
     return t(f"dash.they.{verdict}", names=names, n=n)
+
+
+def _nothing_moves(o: dict, key: str) -> tuple[str, str | None] | None:
+    """Why a plan keeps today's split, as the end of a ``dash.optimizer_*``
+    key, with the channel to name; None when it moves money. It read "would
+    move about C$0 out of Online video and most into TV" (0.12.4)."""
+    total = sum(x["current_spend"] for x in o["channels"])
+    if o["optimizer"]["unallocated"] or any(
+            abs(x["scenario_spend"] - x["current_spend"]) > 1e-6 * total for x in o["channels"]):
+        return None
+    if key == GRADE_LIMIT:
+        by = o["optimizer"]["max_change"].get("by_channel") or {}
+        free = [x["channel"] for x in o["channels"]
+                if x["channel"] not in by or by[x["channel"]]["limit_pct"]]
+        if not free:
+            return "no_grade", None
+        if len(free) == 1:
+            return "one_grade", free[0]
+    return "same", None
 
 
 def takeaways(ms: ModelSet, payload: dict) -> dict:
@@ -1178,7 +1205,11 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             delta = cut["current_spend"] - cut["scenario_spend"]
             # No channel gets more, so there is no "most into": the money cut stays unspent.
             raises = add["scenario_spend"] > add["current_spend"] * (1 + 1e-6) or not o["optimizer"]["unallocated"]
-            line = t("dash.optimizer" if raises else "dash.optimizer_unspent",
+            still = _nothing_moves(o, key)
+            line = t(f"dash.optimizer_{still[0]}", limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
+                     pct=key not in (GRADE_LIMIT, NO_LIMIT) and _pct(float(key)), model=L(m),
+                     name=still[1] and L(still[1])) if still else \
+                t("dash.optimizer" if raises else "dash.optimizer_unspent",
                      limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
                      pct=key not in (GRADE_LIMIT, NO_LIMIT) and _pct(float(key)), model=L(m),
                      moved=money(delta, cur), out_of=L(cut["channel"]), into=L(add["channel"]),
@@ -1186,7 +1217,9 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                      change=outcome(m, o["total_change"]),
                      how_sure=bool(gain_text(o)), gain=gain_text(o))
             c = plans.get("p10")
-            if c and not plans_differ(plans):
+            if still and c and not plans_differ(plans):
+                c = None                # both keep today's split, which the line says
+            elif c and not plans_differ(plans):
                 line = seq(line, t("dash.cautious_same"))
             elif c:
                 raised = c["optimizer"]["scores"]["p10_total_outcome"] - o["optimizer"]["scores"]["p10_total_outcome"]

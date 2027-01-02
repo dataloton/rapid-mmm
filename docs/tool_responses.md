@@ -45,8 +45,11 @@ keep working; read each tool's own table.
   (such as `hb-f`).
 - **The engine:** `engine` everywhere except `get_model_health`, which
   calls it `source`.
-- **ROI's centre:** `roi` is the mean of the draws; `compare_models` also
-  gives `roi_median`, and no other tool does.
+- **ROI's centre:** `roi` and `mroi` are the mean of the draws, or for Robyn
+  the selected model's figures.
+  `get_channel_roi` and `get_model_summary` also give the medians,
+  `roi_median` and `mroi_median`, which the client report and the dashboard
+  show; `compare_models` gives `roi_median`.
 - **Intervals:** `*_ci` in most tools; `ci90` in `design_experiment` and
   `get_experiment`; `decay_ci90` for carryover; `ci` in
   `analyze_experiment`; separate `*_low` and `*_high` fields in
@@ -182,6 +185,8 @@ Answer: an object ([schema](schemas/get_model_summary.json)). Seen in: `get_mode
 | `channels[].incremental_outcome_ci` | array | yes | The interval for incremental_outcome. |
 | `channels[].roi_ci` | array | yes | The interval for roi. |
 | `channels[].mroi_ci` | array | yes | The interval for mroi. |
+| `channels[].roi_median` | number | yes | The median of the model's ROI draws (roi is their mean, or Robyn's selected model); the figure the client report and the dashboard show. |
+| `channels[].mroi_median` | number | yes | The median of the model's marginal ROI draws (mroi is their mean, or Robyn's selected model); the figure the client report and the dashboard show. |
 | `channels[].probability_roi_above_1` | number | yes | The share of the model's draws in which ROI is above 1 (the channel pays back). |
 | `channels[].ci_level` | number | yes | The level of every interval in the answer, such as 0.9 for 90%. |
 | `channels[].uncertainty` | string | yes | What the intervals are, in words (credible intervals from posterior draws, or a range across models). |
@@ -219,6 +224,8 @@ Answer: an object ([schema](schemas/get_channel_roi.json)). Seen in: `get_channe
 | `incremental_outcome_ci` | array | yes | The interval for incremental_outcome. |
 | `roi_ci` | array | yes | The interval for roi. |
 | `mroi_ci` | array | yes | The interval for mroi. |
+| `roi_median` | number | yes | The median of the model's ROI draws (roi is their mean, or Robyn's selected model); the figure the client report and the dashboard show. |
+| `mroi_median` | number | yes | The median of the model's marginal ROI draws (mroi is their mean, or Robyn's selected model); the figure the client report and the dashboard show. |
 | `probability_roi_above_1` | number | yes | The share of the model's draws in which ROI is above 1 (the channel pays back). |
 | `ci_level` | number | yes | The level of every interval in the answer, such as 0.9 for 90%. |
 | `uncertainty` | string | yes | What the intervals are, in words (credible intervals from posterior draws, or a range across models). |
@@ -521,7 +528,7 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `channels[].models{model}.share_of_total` | number | yes | The channel's share of the total outcome. |
 | `channels[].models{model}.roi_ci` | array | yes | The interval for roi. |
 | `channels[].models{model}.mroi_ci` | array | yes | The interval for mroi. |
-| `channels[].models{model}.roi_median` | number | yes | The median of the model's ROI draws (roi is their mean). |
+| `channels[].models{model}.roi_median` | number | yes | The median of the model's ROI draws (roi is their mean, or Robyn's selected model). |
 | `channels[].models{model}.share_of_total_ci` | array | yes | The interval for share_of_total. |
 | `channels[].roi_overlap` | number | yes | How much the models' ROI intervals overlap, as a share of the narrower one. |
 | `channels[].mroi_overlap` | number | yes | How much the models' marginal ROI intervals overlap, as a share of the narrower one. |
@@ -584,7 +591,7 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `curves_only.channels[].models{model}.share_of_total` | number | yes | The channel's share of the total outcome. |
 | `curves_only.channels[].models{model}.roi_ci` | array | yes | The interval for roi. |
 | `curves_only.channels[].models{model}.mroi_ci` | array | yes | The interval for mroi. |
-| `curves_only.channels[].models{model}.roi_median` | number | yes | The median of the model's ROI draws (roi is their mean). |
+| `curves_only.channels[].models{model}.roi_median` | number | yes | The median of the model's ROI draws (roi is their mean, or Robyn's selected model). |
 | `curves_only.channels[].models{model}.share_of_total_ci` | array | yes | The interval for share_of_total. |
 | `curves_only.channels[].roi_overlap` | number | yes | How much the models' ROI intervals overlap, as a share of the narrower one. |
 | `curves_only.channels[].mroi_overlap` | number | yes | How much the models' marginal ROI intervals overlap, as a share of the narrower one. |

@@ -238,8 +238,8 @@ The code holds only the second rule.
   a scale-up test would help.
 - **Contraction.** The posterior 90% interval of the half-saturation point,
   as a share of the prior's. Above 50%, the shape is **weakly identified**:
-  returns near current spend are reliable, large moves rely partly on the
-  model's assumptions.
+  large changes in spend rely partly on the model's assumptions. This check
+  doesn't cover the return itself, which the channel's grade does.
 
 Both signals reach scenario and optimiser answers (`curve_shape` on a
 channel's row), `get_channel_roi`, the health check ("Curve shape",

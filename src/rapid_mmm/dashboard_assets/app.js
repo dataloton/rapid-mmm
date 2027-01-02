@@ -650,7 +650,8 @@
     });
     append(panel, [
       h("h2", { text: tabTitle("channels") }),
-      h("p", { class: "lede", text: T("page.channels.lede", { bands: bandNote() }) }),
+      h("p", { class: "lede", text: [T("page.channels.lede", { bands: bandNote() })]
+        .concat(MODELS.some(isRange) ? [T("page.channels.robyn")] : []).join(L.format.between_sentences) }),
       card(T("page.channels.roi"), takeaway(TK.roi), modelLegend(),
         chartBox("chart-roi", T("page.channels.roi_chart", { line: S(TK.roi) }), rows.length > 6 ? "tall" : null),
         gradeNote(),
@@ -899,7 +900,7 @@
         var id = "chart-curve-" + c.replace(/[^a-z0-9_-]/gi, "_");
         var rows = k.spend.filter(function (_, i) { return i % 5 === 0 || i === k.spend.length - 1; }).map(function (s) {
           var i = k.spend.indexOf(s);
-          return [money(s, spent), money(k.mean[i], brought),
+          return [money(s, spent), money(k.middle[i], brought),
             k.lower ? between(money(k.lower[i], brought), money(k.upper[i], brought)) : NA];
         });
         var shape = r.curve_shape;
@@ -928,7 +929,7 @@
       datasets.push({ label: intervalName(m), data: xy(k.upper), borderWidth: 0, pointRadius: 0,
         fill: "-1", backgroundColor: colour + "40", pointStyle: "rect" });
     }
-    datasets.push({ label: brackets(T("page.estimate"), curveGrade(c)), data: xy(k.mean), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
+    datasets.push({ label: brackets(T("page.estimate"), curveGrade(c)), data: xy(k.middle), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
       pointRadius: 0, fill: false, pointStyle: "line" });
     datasets.push({ label: T("page.curves.current"), data: [{ x: k.current_spend, y: k.current_outcome }], showLine: false,
       pointStyle: "triangle", pointRadius: 9, pointBackgroundColor: css("--text"), pointBorderColor: css("--panel") });
@@ -1206,7 +1207,9 @@
       var row = [CL(r.channel), agreeBadge(r.verdict)];
       MODELS.forEach(function (m) {
         var x = r.models[m], f = perUnit(m);
-        row.push(x ? (x.roi_ci ? brackets(f(x.roi), range(x.roi_ci, f)) : f(x.roi)) : "—");
+        // The median, as every return on the page; roi is the exported point.
+        var v = x && f(x.roi_median === undefined ? x.roi : x.roi_median);
+        row.push(x ? (x.roi_ci ? brackets(v, range(x.roi_ci, f)) : v) : "—");
       });
       row.push(r.roi_overlap === undefined ? NA : pct(r.roi_overlap));
       var why = [S(r.reason)];
@@ -1230,7 +1233,7 @@
       });
       return row;
     });
-    var rank = c.ranking;
+    var rank = DATA.compare_ranking || c.ranking;
     var fitRows = [];
     ["train", "test"].forEach(function (split) {
       if (!c.fit[split]) return;

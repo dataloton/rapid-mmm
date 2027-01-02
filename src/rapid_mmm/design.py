@@ -46,6 +46,7 @@ from collections.abc import Mapping, Sequence
 
 from . import placebo
 from .errors import UserFacingError, UserValueError
+from .evidence import kept_by_robyn, kept_note
 from .geo_data import GeoPanel
 
 log = logging.getLogger(__name__)
@@ -1255,6 +1256,9 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         alt = []
         prior_note = "none"
     expected = {n: _round(_effect(models[n], v)) for n, v in per_model.items()}
+    if weeks_kept := kept_by_robyn({n: models[n] for n in per_model}):   # they can be part of why these effects differ
+        model_warnings.append(kept_note("robyn", weeks_kept))
+        warnings.append(model_warnings[-1])
     pooled = _quantiles(alt) if alt else None
     single = [n for n, v in per_model.items() if _one_number(models[n], v)]
     if pooled and not effect_prior and len(single) == len(per_model):

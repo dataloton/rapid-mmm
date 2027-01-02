@@ -462,6 +462,39 @@ def test_a_fix_two_answers_share_is_one_step_and_blocked_data_comes_first():
     assert ev.next_step(qs) == ev.raise_grade(qs)["action"] == ev.FIX_DATA
 
 
+def test_a_step_that_doesnt_exist_yet_comes_before_the_other_steps():
+    """The starting assumptions hold the channel at D whatever else is done
+    (issue 175), so no other step may read as the one that raises it, and no
+    test is planned for it."""
+    longer = "Refit with longer sampling."
+    qs = _answers(checks=("D", f"{ev.FIX_START_KEPT} {longer}"), data=("D", ev.FIX_VARIATION),
+                  test=("D", ev.FIX_TEST.format(channel="tv")))
+    r = ev.raise_grade(qs)
+    assert (r["action"], r["also_needed"]) == (
+        ev.FIX_START_KEPT, [longer, ev.FIX_VARIATION, ev.FIX_TEST.format(channel="tv")])
+    assert ev.next_step(qs) == ev.FIX_START_KEPT
+    alone = _answers(checks=("D", ev.FIX_START_KEPT), agreement=("D", ev.FIX_SECOND_MODEL))
+    assert ev.raise_grade(alone) == {"action": ev.FIX_START_KEPT, "also_needed": [ev.FIX_SECOND_MODEL]}
+    assert ev.fix_routes([r["action"], *r["also_needed"]], "tv") == set()
+    assert ev.no_step(r) and not ev.test_raises(r, "tv") and not ev.only_a_test_raises(r, "tv")
+    b = ev.buying("D", ev.buying_limits(None), r)
+    assert b["action"] == "Don't use this model's figure for budget." and b["text"].startswith(b["action"] + " Up to 0%")
+
+
+def test_blocked_data_is_fixed_before_anything_is_said_about_the_start():
+    """The check on starting assumptions runs again on the mended data."""
+    qs = _answers(checks=("D", f"{ev.FIX_START_COUNT} Refit with longer sampling."), data=("D", ev.FIX_DATA))
+    r = ev.raise_grade(qs)
+    assert r == {"action": ev.FIX_DATA, "also_needed": ["Refit with longer sampling."]}
+    assert ev.buying("D", ev.buying_limits(None), r)["action"] == ev.BUYING_ACTIONS["D"]
+
+
+def test_a_start_that_isnt_a_weakest_answer_leaves_the_steps_alone():
+    qs = _answers(checks=("C", ev.FIX_START_KEPT), data=("D", ev.FIX_VARIATION))
+    assert ev.raise_grade(qs) == {"action": ev.FIX_VARIATION, "also_needed": []}
+    assert ev.fix_routes([ev.FIX_VARIATION], "tv") == {ev.ROUTE_VARIATION}
+
+
 def test_nothing_is_needed_when_every_answer_is_a():
     qs = _answers()
     assert ev.weakest_fixes(qs) == [] and ev.next_step(qs) == ev.FIX_NONE

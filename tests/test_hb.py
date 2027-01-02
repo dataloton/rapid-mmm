@@ -332,15 +332,36 @@ def test_models_json_for_sample_b():
     assert ms.model_health("hb")["what_media_adds"]["comparable"] is True
 
 
+def _assert_sample_truth(actual, expected):
+    """Allow platform rounding only in floating-point values, never in the seed."""
+    assert type(actual) is type(expected)
+    if isinstance(expected, dict):
+        assert actual.keys() == expected.keys()
+        for key in expected:
+            _assert_sample_truth(actual[key], expected[key])
+    elif isinstance(expected, list):
+        assert len(actual) == len(expected)
+        for a, b in zip(actual, expected):
+            _assert_sample_truth(a, b)
+    elif isinstance(expected, float):
+        assert actual == pytest.approx(expected, rel=1e-12, abs=0)
+    else:
+        assert actual == expected
+
+
 def test_sample_b_regenerates_from_its_seed(tmp_path):
-    """data/hb is exactly what generate_hb_data.py writes from SAMPLE_SEED."""
+    """data/hb matches the generator apart from floating-point rounding in truth.json."""
     pytest.importorskip("numpy")
     sys.path.insert(0, str(ROOT / "scripts"))
     import generate_hb_data as gen
 
     gen.write_dataset(gen.simulate(gen.SAMPLE_SEED, noise_sd=gen.SAMPLE_NOISE_SD), tmp_path,
                       sampling=gen.SAMPLE_SAMPLING)
-    for name in ("weekly.csv", "creatives.csv", "truth.json", "hb_config.json"):
+    _assert_sample_truth(
+        json.loads((tmp_path / "truth.json").read_text(encoding="utf-8")),
+        json.loads((HB / "truth.json").read_text(encoding="utf-8")),
+    )
+    for name in ("weekly.csv", "creatives.csv", "hb_config.json"):
         a = (tmp_path / name).read_bytes().replace(bytes((13, 10)), bytes((10,)))
         b = (HB / name).read_bytes().replace(bytes((13, 10)), bytes((10,)))
         assert a == b, name
@@ -377,6 +398,99 @@ def test_truth_uses_the_exporters_definitions(tmp_path, seed, n_geos):
         assert roi == pytest.approx(t["roi"][name], rel=1e-6), name
     lift = (ym[:, None] * syn[0])[:, per].sum()
     assert lift == pytest.approx(t["synergy_lift"]["tv x search"], rel=1e-6)
+
+
+def _by_creative(folder: Path, config: dict, split: list[str], whole: list[str]) -> dict:
+    """Business B's data, prepared for the fit: one spend column per creative
+    for the channels in ``split``, and one column for each in ``whole``."""
+    columns = config["creatives"]["spend_columns"]
+    with (HB / "weekly.csv").open(encoding="utf-8", newline="") as f:
+        weeks = list(csv.DictReader(f))
+    for row in weeks:
+        row.update({f"{ch}_spend": sum(float(row[c]) for c, (of, _) in columns.items() if of == ch)
+                    for ch in ("social", "tv")})
+    with (HB / "creatives.csv").open(encoding="utf-8", newline="") as f:
+        attributes = [row for row in csv.DictReader(f) if row["channel"] in split]
+    folder.mkdir()
+    for name, rows in (("weekly.csv", weeks), ("creatives.csv", attributes)):
+        if rows:
+            with (folder / name).open("w", encoding="utf-8", newline="") as f:
+                table = csv.DictWriter(f, list(rows[0]))
+                table.writeheader()
+                table.writerows(rows)
+    cfg = {k: v for k, v in config.items() if k not in ("creatives", "interactions")}
+    cfg["channel_columns"] = {f"{ch}_spend": ch for ch in whole}
+    if split:
+        cfg["creatives"] = {**config["creatives"], "spend_columns": {c: v for c, v in columns.items() if v[0] in split}}
+    spec = hb_export.parse_hb_config(cfg, folder)
+    return hb_export.prepare(spec, hb_export.read_panel(spec))
+
+
+@pytest.mark.parametrize("effect_prior", ["default", "roi"])
+@pytest.mark.parametrize("split, whole, creatives", [(["tv"], ["search", "social"], 3), (["social"], ["search", "tv"], 4),
+                                                     (["social", "tv"], ["search"], 7), (["social", "tv"], [], 7)])
+def test_splitting_a_channels_spend_doesnt_drop_it_from_the_prior_check(tmp_path, config, split, whole, creatives,
+                                                                        effect_prior):
+    """The check counted a creative's spend as zero, so a model could fail that
+    should pass, and pass that should fail. The same spend gives the same
+    range now, but for what the creatives' own weights add."""
+    pytest.importorskip("numpy")
+    from rapid_mmm import priors
+    config = {**config, "model_spec": {**config["model_spec"], "effect_prior": effect_prior}}
+    one = _by_creative(tmp_path / "one_column_each", config, [], split + whole)
+    many = _by_creative(tmp_path / "by_creative", config, split, whole)
+    assert (len(one["creatives"]), len(many["creatives"])) == (0, creatives)
+    a, b = (priors.hb_prior_check(d, seed=1)["gate"]["media_share"] for d in (one, many))
+    assert [*b["ci"], b["median"]] == pytest.approx([*a["ci"], a["median"]], rel=0.03)
+
+
+def test_the_prior_check_draws_the_creatives_weights_as_the_model_does(tmp_path, config):
+    """A creative's log weight is what its attributes add, sd 0.3 for each, plus
+    a part of its own, whose scale is a half-normal of 0.15, unless too little
+    is known of it. A channel's weights average 1 over its spend. Only these
+    draws are new: a model without creatives is checked as before."""
+    np = pytest.importorskip("numpy")
+    from rapid_mmm import priors
+    one = _by_creative(tmp_path / "one_column_each", config, [], ["search", "social", "tv"])
+    many = _by_creative(tmp_path / "by_creative", config, ["social", "tv"], ["search"])
+    before, drawn = priors.hb_prior_draws(one, 4000, 1), priors.hb_prior_draws(many, 4000, 1)
+    assert "creative_weight" not in before
+    for name in before:
+        assert np.allclose(drawn[name], before[name]), name
+    by_channel = drawn["creative_weight"] @ many["share_mat"].T                  # draws, channels
+    assert np.allclose(by_channel, [0, 1, 1])                                    # search has no creatives
+    log = dict(zip(many["creatives"], np.log(drawn["creative_weight"]).T))
+    assert np.std(log["tv_promo_30s"] - log["tv_brand_30s"]) == pytest.approx((0.3 ** 2 + 2 * 0.15 ** 2) ** 0.5, rel=0.05)
+    # Two static ones: the attributes add the same to both, and social_static_b is too small for a part of its own.
+    assert "social_static_b" not in many["free_creatives"]
+    static, video = (np.abs(log[f"social_{a}"] - log[f"social_{b}"]) for a, b in (("static_a", "static_b"),
+                                                                                 ("video_15s", "video_6s")))
+    assert np.mean(static ** 2) ** 0.5 == pytest.approx(0.15, rel=0.05)
+    # The scale is drawn once for all creatives, and is often small: a fixed one gives a median of 0.10 here, and
+    # one for each creative no correlation.
+    assert np.median(static) < 0.08 and np.corrcoef(static, video)[0, 1] > 0.2
+
+
+def test_the_prior_check_uses_each_draws_own_weights(tmp_path, config):
+    """Weights of 1, or another draw's, move the range by less than 2%, so
+    the range alone can't tell them apart."""
+    np = pytest.importorskip("numpy")
+    from rapid_mmm import priors
+    data = _by_creative(tmp_path / "by_creative", config, ["social", "tv"], ["search"])
+    drawn, train, share = priors.hb_prior_draws(data, 20, 1), data["train"], []
+    for i in range(20):
+        params = {name: drawn[name][i] for name in ("alpha", "lam", "beta")}
+        effects = hb_export.media_terms(np, data, params, drawn["creative_weight"][i])[1]
+        share.append((effects[:, :, train] * data["ymean"][None, :, None]).sum() / data["y"][:, train].sum())
+    assert priors.hb_prior_check(data, 20, 1)["share_draws_mean"] == pytest.approx(np.mean(share), rel=1e-9)
+
+
+def test_creatives_without_their_weights_are_an_error(tmp_path, config):
+    """Their spend counted as zero, and nothing said so."""
+    np = pytest.importorskip("numpy")
+    data = _by_creative(tmp_path / "by_creative", config, ["tv"], ["search", "social"])
+    with pytest.raises(hb_export.InternalError, match="pass their weights"):
+        hb_export.column_weights(np, data, None)
 
 
 def test_export_weeks_are_the_whole_period_holdout_included(tmp_path):

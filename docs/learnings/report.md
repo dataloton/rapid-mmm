@@ -1150,6 +1150,25 @@ line get their gap from where they are placed.
 Test: `test_the_space_before_the_clients_name_is_in_the_place_not_the_text` in
 `tests/test_prepared_by.py`.
 
+## A headline speaks for every answer under it
+
+*2026-12-31, v0.12.4.* "Your questions" said of every question without a yes that
+it had "a path to yes", in the headline and over each next step
+([issue 202](https://github.com/dataloton/rapid-mmm/issues/202)). On business E
+the box under one of them lists what would help its test: twice as many regions,
+or twice the spend. Each ends at a chance of about 28% against a target of 80%.
+The recorded reports held that headline, so their tests passed.
+
+- **Check it against each answer.** My first fix marked the answers whose next
+  step falls short. It still missed several, such as a step that says to hold the
+  spend.
+- **When a promise needs a flag for each answer, drop the promise.** "Two of five
+  questions are answered now." needs no figure to be right.
+- **A recorded page only shows that nothing changed.** Read it once as its reader
+  would, and again when a sentence beside it changes.
+
+Tests: `tests/test_next_test.py`.
+
 ## Two figures side by side are one measure
 
 *2026-12-31, v0.12.4.* A channel's page said "next €1 returns 1.97, average

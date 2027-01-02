@@ -13,7 +13,9 @@
     "adstock": "geometric",
     "l_max": 8,
     "saturation": "logistic",
-    "yearly_seasonality": 2
+    "yearly_seasonality": 2,
+    "geo_pooling": {"sd": 0.2},
+    "effect_prior": "roi"
   },
   "sampling": {
     "chains": 4,

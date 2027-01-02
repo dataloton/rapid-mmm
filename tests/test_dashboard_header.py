@@ -17,6 +17,8 @@ import json
 import re
 import subprocess
 
+import pytest
+
 from dashboard_helpers import ROOT, node, read_page  # noqa: F401  (node is a fixture)
 from rapid_mmm.dashboard import build
 from rapid_mmm.report.data import region_label
@@ -115,6 +117,18 @@ def test_not_compared_names_the_extra_weeks_a_fit_left_out():
         "so its results aren't compared line by line with the other models.")
     assert "(AB Calgary)" in not_compared_text(SPLIT, LABELS, fits, None, False)
     assert "(Calgary; " in not_compared_text(SPLIT, LABELS, fits, {"ab_calgary": "Calgary"}, True)
+
+
+@pytest.mark.parametrize("regions, places", [
+    (["ab_calgary", "on_southwest"], "AB Calgary and ON Southwest"),
+    ([f"r{i}" for i in range(5)], "R0, R1, R2, R3 and R4"), ([f"r{i}" for i in range(6)], "6 regions")])
+def test_one_week_in_several_regions_is_one_week(regions, places):
+    """Counted as in the sentences on Robyn and the forecast. More than five regions have no names."""
+    from rapid_mmm.dashboard import not_compared_text
+    both = [["on_southwest", "2024-09-02"]]                              # hb's, as in _fits
+    fits = _fits([*both, *([g, "2025-07-07"] for g in regions)], both)
+    said = not_compared_text(SPLIT, LABELS, fits, None, False)
+    assert said.startswith(f"Meridian was fitted with one more week left out ({places}), so ")
 
 
 def test_not_compared_falls_back_when_the_difference_cant_be_described():

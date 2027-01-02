@@ -23,7 +23,7 @@ when `buying_limits.json` sets it.
 | A, Confident | Move up to 30% per quarter, in the direction the models agree on. |
 | B, Likely | Move up to 15% per quarter, in steps, or run a test to unlock more. (When a test already confirms it: "…, or {next step, lower-cased} to unlock more.") |
 | C, Unclear | Move spend at most 5% per quarter until the next step is done. |
-| D, Unreliable | Don't move spend on this figure: fix the model or the data first. |
+| D, Unreliable | Don't move spend on this figure: fix the model or the data first. (When no step raises it yet, 0.12.4: "Don't move spend on this figure.") |
 
 ## Report: a channel deep dive
 
@@ -57,7 +57,8 @@ says "Start with:" (the fix of the first, the question `next_step` names)
 then "Also needed:" (each other answer at the grade's letter, with its
 fix); answers that ask for the same action are said once, so F's social
 has one geo test that settles both. Answers above the grade's letter show
-"Nothing needed".
+"Nothing needed". When no step raises the grade yet, "Next step:" says "none
+yet." and why, and any other step comes under "Also needed:" (0.12.4).
 
 **Business E, Online video: C, Unclear** (all four answers at C)
 

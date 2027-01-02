@@ -442,12 +442,13 @@ def test_fewer_than_two_ready_engines_is_a_warning(capsys, monkeypatch, tmp_path
     word = grades.GRADE_WORDS[grades.NOT_ASSESSED_CAP["agreement"]]
     got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], unavailable=NO_AVX2)
     assert got[0] == "Ready: hb"
-    assert got[-1] == (f"Warning: 1 engine is ready. With fewer than two, agreement isn't checked and no grade goes "
-                       f"above {word}. Add PyMC-Marketing: rapid-mmm setup pymc")
+    assert got[-1] == ("Warning: 1 engine is ready. With fewer than two, agreement can't be checked. "
+                       f"A grade above {word} needs that check, and others. Add PyMC-Marketing: rapid-mmm setup pymc")
     got = summary(capsys, monkeypatch, tmp_path, installed=[], unavailable=NO_AVX2)
     assert got[0] == "Ready: none"
-    assert got[-1].startswith("Warning: no engine is ready.")
-    assert got[-1].endswith("Add hb and PyMC-Marketing: rapid-mmm setup hb, then rapid-mmm setup pymc")
+    assert got[-1] == ("Warning: no engine is ready. With fewer than two, agreement can't be checked. "
+                       f"A grade above {word} needs that check, and others. "
+                       "Add hb and PyMC-Marketing: rapid-mmm setup hb, then rapid-mmm setup pymc")
 
 
 @pytest.mark.parametrize("r, ready, why", [

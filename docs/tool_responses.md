@@ -1251,7 +1251,7 @@ Answer: an object ([schema](schemas/grade_models.json)). Seen in: `grade_models(
 | `headline{channel}.questions{question}.fix` | string | yes | What would improve the answer ("None needed." when it is A). |
 | `headline{channel}.questions{question}.models` | array | yes | The models whose answers set this one. |
 | `headline{channel}.grade_words` | string | yes | The ROI grade in words: Confident, Likely, Unclear or Unreliable. |
-| `headline{channel}.next_step` | string | yes | The fix of the weakest answer. |
+| `headline{channel}.next_step` | string | yes | The fix of the weakest answer. It starts with "None yet." and says why when nothing raises the grade. |
 | `headline{channel}.buying` | object | yes | What the grade allows a buyer to do. |
 | `headline{channel}.buying.action` | string | yes | The action for the grade (act on the curves, act in steps, hold, or don't use). |
 | `headline{channel}.buying.limit_pct` | number | yes | The most to move the channel's spend, as a percent of its current spend per quarter. |

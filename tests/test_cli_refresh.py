@@ -1012,3 +1012,194 @@ def test_the_real_report_dashboard_and_grades_on_business_f(capsys, business_f):
         assert (business_f / f"results/report/report.{kind}").stat().st_size > 10_000, kind
     page = (business_f / "results/dashboard/index.html").read_text(encoding="utf-8")
     assert "refresh-work" not in page and str(business_f.parent) not in page
+
+
+# ---------------------------------------------------------------- the no-media forecast (issue 177)
+
+HELD_OUT = {"dates": [["2025-09-01", "2025-10-06"]]}                   # the last six of 40 weeks
+OLD = "Forecast: out of date. The no-media forecast in arima was made on "
+SO = ", so the models' health verdicts leave it out. To make it again, "
+
+
+def write_weeks(csv: Path, n: int = 40, corrected: int = 0, start: bytes = b"") -> None:
+    """A weekly file, with one figure `corrected` by so much."""
+    rows = [f"{date(2025, 1, 6) + timedelta(7 * i)},{1000 + 7 * i + (corrected if i == 5 else 0)},{i % 3},{50 + i}"
+            for i in range(n)]
+    csv.write_bytes(start + "\n".join(["date,revenue,promo,tv", *rows, ""]).encode())
+
+
+def change(path: Path, **keys) -> None:
+    """The JSON file with these keys changed. None takes one out."""
+    said = {**(json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}), **keys}
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({k: v for k, v in said.items() if v is not None}), encoding="utf-8")
+
+
+@pytest.fixture
+def forecast(capsys, project, fits, monkeypatch):
+    """Two models with held-out weeks and a no-media forecast made on their
+    file, which the run file names and `models.json` lists. Gives the lines a
+    refresh says about it, with its command as a list."""
+    from rapid_mmm.cli import engine_setup
+    monkeypatch.setattr(engine_setup, "shown", json.dumps)
+    models = project / "rapid-mmm-models"
+    write_weeks(project / "weekly.csv")
+    for engine in ("pymc", "hb"):
+        change(models / f"configs/{engine}.json", geo_column=None, date_column="date", target_column="revenue",
+               control_columns=["promo"], media_columns={"tv": "tv"}, holdout=HELD_OUT, currency="CAD")
+    change(models / "arima/model_info.json", kind="benchmark", model_name="arima-benchmark", outcome="revenue",
+           outcome_from="name", currency="CAD", data_fingerprint=data_fingerprint(project / "weekly.csv"))
+    change(models / "models.json", arima="arima")
+    change(project / "report.json", benchmark="rapid-mmm-models/arima")
+    fits.says = {"health": {"holdout_window": HELD_OUT}}
+
+    def said() -> list[str]:
+        code, out = run(capsys)
+        assert code == 0, out
+        lines = [line for line in last("summary.txt").splitlines() if line.startswith("Forecast")]
+        assert all(line in out for line in lines)
+        return lines
+    assert said() == []                                 # new fits, and a forecast on the same data
+    return said
+
+
+def command(project: Path, *options: str) -> str:
+    models = (project / "rapid-mmm-models").resolve()
+    return json.dumps(["rapid-mmm-benchmark-arima", "--config", str(project / "rapid-mmm-models/configs/pymc.json"),
+                       "--out", str(models / "arima"), *options])
+
+
+def test_a_forecast_on_older_data_is_said_until_it_is_made_again(project, forecast, monkeypatch):
+    """No model is compared with it, so one that it beats goes up to "Healthy"."""
+    from rapid_mmm import arima_benchmark
+    write_weeks(project / "weekly.csv", corrected=5)
+    line = (f"{OLD}another version of weekly.csv{SO}run: {command(project)} and then: rapid-mmm schedule run acme")
+    assert forecast() == [line]
+    assert forecast() == [line]                         # nothing was fitted this time, and it is as old as before
+
+    def write(export, out):                             # what the command writes, without the forecast's own library
+        change(Path(out) / "model_info.json", data_fingerprint=export["model_info"]["data_fingerprint"])
+        return out
+    monkeypatch.setattr(arima_benchmark, "run", lambda config, *_: {"model_info": {
+        "notes": {}, "primary": None, "secondary": None, "data_fingerprint": data_fingerprint(config["csv_path"])}})
+    monkeypatch.setattr(arima_benchmark, "write_benchmark", write)
+    monkeypatch.setattr(arima_benchmark.data_check, "for_command", lambda *_: None)
+    arima_benchmark.main(json.loads(command(project))[1:])
+    assert forecast() == []
+
+
+@pytest.mark.parametrize("holdout, first", [
+    (HELD_OUT, "change the holdout's end date to 2025-10-13"),
+    ({"dates": [["2025-05-05", "2025-05-12"], *HELD_OUT["dates"]]}, "set the holdout to one range of dates: "),
+])
+def test_when_the_held_out_weeks_have_to_move_it_says_that_first(project, forecast, holdout, first):
+    """The forecast's command stops when they don't end on the file's last week."""
+    for engine in ("pymc", "hb"):
+        change(project / f"rapid-mmm-models/configs/{engine}.json", holdout=holdout)
+    write_weeks(project / "weekly.csv", n=41)
+    (line,) = forecast()
+    assert line.startswith(f"{OLD}another version of weekly.csv{SO}first {first}")
+    assert line.endswith(f" in every config. Then run: {command(project)} and: rapid-mmm schedule run acme --force")
+
+
+def test_the_command_repeats_the_options_the_forecast_was_made_with(project, forecast):
+    models = project / "rapid-mmm-models"
+    change(models / "arima/model_info.json", model_name="no media", outcome_from="option",
+           data_check={"ran": False, "reason": "the strike in May is real"})
+    change(models / "configs/pymc.json", currency=None)
+    write_weeks(project / "weekly.csv", corrected=5)
+    (line,) = forecast()
+    assert command(project, "--outcome", "revenue", "--currency", "CAD", "--model-name", "no media", "--skip-check",
+                   "the strike in May is real") in line
+
+
+def test_a_schedule_of_meridian_alone_gets_no_command(project, forecast):
+    """The forecast can't read Meridian's config."""
+    place = home() / "schedule.json"
+    spec = json.loads(place.read_text(encoding="utf-8"))
+    change(place, fits=[{**spec["fits"][0], "engine": "meridian", "program": "rapid-mmm-fit-meridian"}])
+    write_weeks(project / "weekly.csv", corrected=5)
+    assert forecast() == [f"{OLD}another version of weekly.csv{SO}run rapid-mmm-benchmark-arima with the config and "
+                          "the options it was made with, and then: rapid-mmm schedule run acme"]
+
+
+def new_file(project: Path) -> None:
+    write_weeks(project / "weekly_december.csv", corrected=9)           # other data, so the models are fitted again
+    for engine in ("pymc", "hb"):
+        change(project / f"rapid-mmm-models/configs/{engine}.json",
+               csv_path=(project / "weekly_december.csv").as_posix())
+
+
+def test_a_forecast_the_run_file_names_is_these_models_own(project, forecast):
+    new_file(project)
+    (line,) = forecast()
+    assert line.startswith(f"{OLD}weekly.csv{SO}run: ")
+
+
+@pytest.mark.parametrize("beside", ["rapid-mmm-models", "."])
+def test_one_that_only_models_json_lists_may_be_another_brands(project, forecast, beside):
+    """It's these models' own only when the file has the same name."""
+    models = project / "rapid-mmm-models"
+    change(project / "report.json", benchmark=None)
+    (models / "models.json").unlink()
+    change(project / beside / "models.json", arima="arima" if beside != "." else "rapid-mmm-models/arima")
+    write_weeks(project / "weekly.csv", corrected=5)
+    (line,) = forecast()
+    assert line.startswith(f"{OLD}another version of weekly.csv{SO}")
+    new_file(project)
+    assert forecast() == []
+
+
+def test_only_forecasts_are_called_forecasts(project, forecast):
+    """Not an older fit on last month's data, nor a truth folder. One that can't be read stops nothing, and one that
+    doesn't say what it was made on isn't called old."""
+    models = project / "rapid-mmm-models"
+    then = json.loads((models / "arima/model_info.json").read_text(encoding="utf-8"))
+    change(models / "hb_in_may/model_info.json", data_fingerprint=then["data_fingerprint"])
+    change(models / "truth/model_info.json", **then)
+    change(models / "unread/model_info.json")
+    (models / "unread/model_info.json").write_text("{", encoding="utf-8")
+    change(models / "models.json", hb_in_may="hb_in_may", truth="truth", unread="unread")
+    write_weeks(project / "weekly.csv", corrected=5)
+    (line,) = forecast()
+    assert line.startswith(OLD)
+    change(models / "arima/model_info.json", data_fingerprint=None)
+    assert forecast() == []
+
+
+def test_a_forecast_on_the_file_isnt_old_beside_models_that_read_a_copy(project, forecast):
+    """A copy with a population column, as Meridian's, is the same data."""
+    models = project / "rapid-mmm-models"
+    for engine in ("pymc", "hb"):
+        derive_for(project, engine)
+    write_weeks(project / "weekly.csv", corrected=5)
+    change(models / "arima/model_info.json", data_fingerprint=data_fingerprint(project / "weekly.csv"))
+    assert forecast() == []
+    fitted_on = json.loads((models / "hb/model_info.json").read_text(encoding="utf-8"))["data_fingerprint"]
+    assert fitted_on["file"] == "meridian_weekly.csv"
+
+
+def test_models_without_held_out_weeks_were_never_compared_with_it(project, forecast, fits):
+    fits.says = {"health": {}}
+    write_weeks(project / "weekly.csv", corrected=5)
+    assert forecast() == []
+
+
+def test_the_copy_that_the_configs_read_counts_as_the_file(capsys, project, forecast):
+    """init gives a file with a byte-order mark a copy without it, and the
+    models and the forecast are made on that copy."""
+    from rapid_mmm import cli
+    models, mark = project / "rapid-mmm-models", b"\xef\xbb\xbf"
+    write_weeks(project / "weekly.csv", start=mark)
+    cli.main(["init", str(project / "weekly.csv"), "--date", "date", "--outcome", "revenue", "--channels", "tv",
+              "--controls", "promo", "--out", str(project / "made"), "--currency", "CAD"])
+    capsys.readouterr()
+    copy = Path(json.loads(next((project / "made").rglob("hb.json")).read_text(encoding="utf-8"))["csv_path"])
+    assert data_fingerprint(copy)["sha256"] != data_fingerprint(project / "weekly.csv")["sha256"]
+    for engine in ("pymc", "hb"):
+        change(models / f"configs/{engine}.json", csv_path=str(copy))
+    change(models / "arima/model_info.json", data_fingerprint=data_fingerprint(copy))
+    assert forecast() == []
+    write_weeks(project / "weekly.csv", corrected=5, start=mark)
+    (line,) = forecast()
+    assert line.startswith(f"{OLD}another version of weekly.csv{SO}run: ")

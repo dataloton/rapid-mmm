@@ -92,7 +92,8 @@ def test_embedded_numbers_match_the_tools(site, server):
     assert [r["model"] for r in listed if r["kind"] != "mmm"] == ["arima", "mta"]
     for m in server.get_models().names:
         pm = data["per_model"][m]
-        assert same(pm["summary"], untag(server.get_model_summary(model=m)))
+        summary = untag(server.get_model_summary(model=m))
+        assert summary.pop("notes") and same(pm["summary"], summary)      # the page's data has no notes (issue 175)
         assert same(pm["contribution"], untag(server.get_channel_contribution(model=m)))
         assert same(pm["health"], untag(server.get_model_health(model=m)))
         for ch in server.list_channels(model=m):

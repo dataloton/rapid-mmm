@@ -550,7 +550,8 @@ def summary_lines(facts: dict) -> list[str]:
         steps = ", then ".join(gaps[e].split("Fix: ", 1)[1] for e in add)
         verb = "Fix" if set(add) & set(there) else "Add"
         out.append(f"  Warning: {'1 engine is' if ready else 'no engine is'} ready. With fewer than two, agreement "
-                   f"isn't checked and no grade goes above {grades.GRADE_WORDS[grades.agreement_cap()]}."
+                   f"can't be checked. A grade above {grades.GRADE_WORDS[grades.agreement_cap()]} "
+                   "needs that check, and others."
                    + (f" {verb} {' and '.join(SHORT_NAMES[e] for e in add)}: {steps}" if add else ""))
     return out
 

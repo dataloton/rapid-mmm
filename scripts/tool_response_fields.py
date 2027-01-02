@@ -885,7 +885,7 @@ FIELDS: dict[str, dict[str, str]] = {
         "headline{channel}.questions{question}.fix": "What would improve the answer (\"None needed.\" when it is A).",
         "headline{channel}.questions{question}.models": "The models whose answers set this one.",
         "headline{channel}.grade_words": "The ROI grade in words: Confident, Likely, Unclear or Unreliable.",
-        "headline{channel}.next_step": "The fix of the weakest answer.",
+        "headline{channel}.next_step": "The fix of the weakest answer. It starts with \"None yet.\" and says why when nothing raises the grade.",
         "headline{channel}.buying": "What the grade allows a buyer to do.",
         "headline{channel}.buying.action": "The action for the grade (act on the curves, act in steps, hold, or don't use).",
         "headline{channel}.buying.limit_pct": "The most to move the channel's spend, as a percent of its current spend per quarter.",

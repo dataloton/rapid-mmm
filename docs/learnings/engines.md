@@ -1131,3 +1131,23 @@ Meridian's word and passed on ours, which its `CalibrationBuilder` refuses.
 `test_meridian_gets_a_kpi_type_it_accepts` now does. `outcomes.meridian_type`
 turns either spelling into Meridian's, so a config that `init` wrote before
 0.12.4 can be fitted as it is.
+
+## A fit that leaves rows out says so in its export
+
+*2026-12-30 · v0.12.4.* `exclude_geo_weeks` takes region-weeks out of an hb,
+PyMC-Marketing or Meridian fit. hb and Meridian wrote them in the export.
+PyMC-Marketing kept only the names of its indicator columns, inside the saved
+model. So nothing that read its export could say that Robyn and the no-media
+forecast had kept weeks it left out
+([issue 145](https://github.com/dataloton/rapid-mmm/issues/145)).
+
+A setting that changes which rows a fit learns from needs a record in every
+exporter that reads it. For PyMC-Marketing,
+`test_the_fits_indicators_and_its_record_name_the_same_weeks` holds the
+indicators and the record together, and `test_a_saved_model_knows_its_own_config`
+reads the record from the export of a real fit that was saved and loaded.
+
+An export without the record isn't one that left nothing out, so no comparison
+says anything about it. Its next export can fill the record in, but only from a
+config that gives exactly what the model kept. Otherwise the command says that
+the export can't name the weeks.

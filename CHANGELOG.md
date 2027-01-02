@@ -590,6 +590,37 @@ have the details. All data in the repo is synthetic.
     new data.
   - Reports from 0.11.0 to 0.12.3 have the old words. Build the report again to
     correct them.
+- **The tools and the dashboard say when Robyn or the no-media forecast kept
+  weeks that another model left out** ([issue 145](https://github.com/dataloton/rapid-mmm/issues/145)).
+  `exclude_geo_weeks` takes unusual weeks out of an hb, PyMC-Marketing or
+  Meridian fit. Robyn and the forecast read every week, and nothing said so when
+  they were set beside such a model.
+  - The forecast: "The forecast with no media kept three unusual weeks that hb
+    left out (on_toronto). Without them, the comparison could come out
+    differently." It is in `compare_models`, in the health of a model that doesn't
+    beat the forecast, and on the dashboard.
+  - Robyn: "Robyn kept three unusual weeks that hb left out (on_toronto). If their
+    results differ, those weeks can be part of the reason." It is in
+    `compare_models`, in every model's answer to a budget, in `design_experiment`
+    and `recommend_next_measurement`, in `grades_summary.md` and on the dashboard.
+  - No return, verdict or grade changes. Leaving the weeks out of those two fits
+    too is planned for 0.13.
+  - PyMC-Marketing's export now records the weeks it left out, as hb's and
+    Meridian's do. For a model you have already fitted, export it again with
+    `--config` and the config it was fitted with. It needs no new fit. Without
+    that config, the command says that the export can't name them.
+  - With that record, the dashboard's "Not compared" note can name the weeks left
+    out when PyMC-Marketing is on the page, as it does for hb and Meridian. A week
+    left out in several regions counts once there now, and more than five regions
+    are given by their number.
+  - If you build a Meridian model yourself and its `holdout` keeps a region back
+    for several weeks in a row, its export records every one of them. It recorded
+    only the first.
+- **`rapid-mmm health MODEL` shows the comparison with the no-media forecast**
+  when the model doesn't beat it, as the list of every model already did
+  ([issue 174](https://github.com/dataloton/rapid-mmm/issues/174)). It left that
+  out, even when the comparison was the only reason for "Usable with caution" and
+  the explanation said "see the warnings".
 
 ### Added
 

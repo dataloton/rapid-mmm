@@ -529,9 +529,10 @@ rapid-mmm health hb
 How far to trust each loaded model: the verdict ("Healthy", "Usable with
 caution", "Not reliable" or "Unknown") and warnings that the
 `get_model_health` tool gives an AI app. With a model's name it shows
-every check behind the verdict with its status, and each channel's
-warnings. It reads the exports; nothing is fitted or written, and the
-exit status is 0 whatever the verdict.
+every check behind the verdict with its status, each channel's warnings,
+and the comparison with the no-media forecast when the model doesn't beat
+it. It reads the exports; nothing is fitted or written, and the exit status
+is 0 whatever the verdict.
 
 `--models` takes what the dashboard's does: an export folder, a folder
 with `models.json`, a `models.json` file, or `name=folder` pairs. Without

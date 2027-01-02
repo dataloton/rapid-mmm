@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from .compare import _join, data_files, preprocessed, same_data_fingerprint
 from .errors import UserFacingError
+from .evidence import kept_by_robyn, kept_note
 from .results import MMMResults, signed_int
 
 # A budget is a spend per channel, so two models with different current
@@ -116,6 +117,8 @@ def every_model_answer(models: dict[str, MMMResults], budget: dict[str, float],
     if spread and verdict not in ("not comparable", "no change"):
         text += (f" For {_join(spread)}, the range shows how much its candidate models differ, "
                  "not statistical uncertainty.")
+    if verdict not in ("not comparable", "no change") and (kept := kept_by_robyn({m: r for m, (r, _) in counted.items()})):
+        text += f" {kept_note('robyn', kept)}"
     if why_not:
         text += " Not counted: " + "; ".join(f"{m} ({w})" for m, w in why_not.items()) + "."
     return {"verdict": verdict, "text": text, "models": rows, "not_counted": why_not}

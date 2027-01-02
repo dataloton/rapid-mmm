@@ -95,7 +95,7 @@ def engine_free(tmp_path, monkeypatch):
     monkeypatch.setenv("MMM_RUNS", "off")
     monkeypatch.setattr("rapid_mmm.checkout.require_checkout", lambda *a: None)
     monkeypatch.setattr("rapid_mmm.priors.record_trial", lambda *a, **k: None)
-    mmm = SimpleNamespace(input_data=SimpleNamespace(geo=SimpleNamespace(values=GEOS)))
+    mmm = SimpleNamespace(input_data=SimpleNamespace(geo=SimpleNamespace(values=GEOS)), idata=SimpleNamespace(attrs={}))
 
     def library_fit(cfg):
         """PyMC-Marketing keeps its target column's name. Meridian doesn't,

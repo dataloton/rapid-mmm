@@ -1284,6 +1284,8 @@ def summary_markdown(g: Mapping) -> str:
     if alone:
         lines += [f"**{alone}.** A grade can't go above {GRADE_WORDS[agreement_cap()]} until two engines "
                   "that pass their health checks are fitted on the same data and compared.", ""]
+    if g.get("weeks_note"):                  # what the agreement between the models doesn't show
+        lines += [g["weeks_note"], ""]
     if g.get("data_blocked"):
         lines += ["## The data check blocks", "",
                   "Every grade is capped at D until these are fixed and the models refitted:", ""]

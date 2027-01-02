@@ -611,7 +611,9 @@ def masked_geo_weeks_from_model(mmm) -> list[list[str]]:
     inner = getattr(spec, "spec", None)
     if not isinstance(inner, (list, tuple)) or not inner or not hasattr(inner[0], "geos"):
         return []
-    return sorted([str(g), str(r.start_date)[:10]] for h in inner for g in h.geos for r in h.date_ranges)
+    weeks = [str(t)[:10] for t in mmm.input_data.time.values]        # a range has both its ends, or an open one
+    return [list(w) for w in sorted({(str(g), d) for h in inner for g in h.geos for r in h.date_ranges for d in weeks
+                                     if str(r.start_date or d)[:10] <= d <= str(r.end_date or d)[:10]})]
 
 
 def holdout_window_from_model(mmm) -> dict | None:

@@ -22,6 +22,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import i18n
 from .errors import UserFileNotFoundError, UserValueError
 from .export_common import fingerprints_differ, fit_stats
 
@@ -271,6 +272,8 @@ def media_adds(name: str, mmm, bench: Benchmark) -> dict:
     out["note"] = ("The MMM saw the held-out weeks' actual spend and controls; the "
                    "benchmark saw the same controls but no media. Beating it is "
                    "necessary, not sufficient, evidence that the media effects are right.")
+    if kept := _kept({name: _learned_from(mmm, bench)}):
+        out["weeks_note"] = kept_note("forecast", kept)
     leak = mmm.health.get("holdout_leak")
     if leak:
         out["holdout_clean"] = False
@@ -291,6 +294,126 @@ def unbeaten(adds: list[dict]) -> list[dict]:
     return [a for a in adds if a.get("comparable") and a["verdict"] != "better"]
 
 
+# --------------------------------------- weeks that one fit left out and another kept
+
+# What hb and Meridian call the one series of national data.
+NATIONAL = {"national", "national_geo"}
+KEPT = {"forecast": "note.forecast_weeks", "robyn": "note.robyn_weeks"}
+MOST_NAMED = 5         # regions; for more, their number
+
+
+def left_out_weeks(r) -> set[tuple[str, str]] | None:
+    """The region-weeks a fit left out, as its export records them: Meridian's
+    ``health.masked_geo_weeks``, hb's and PyMC-Marketing's
+    ``notes.plan_options.excluded_geo_weeks``. None when the export doesn't
+    say (PyMC-Marketing's didn't before 0.12.4), or not as such pairs."""
+    health, plan = getattr(r, "health", None) or {}, (getattr(r, "notes", None) or {}).get("plan_options")
+    listed = health.get("masked_geo_weeks", plan.get("excluded_geo_weeks") if isinstance(plan, dict) else None)
+    if isinstance(listed, (list, tuple)) and all(
+            isinstance(w, (list, tuple)) and [type(x) for x in w] == [str, str] for w in listed):
+        return {tuple(w) for w in listed}
+    return None
+
+
+def _weeks(r) -> set[tuple[str, str]]:
+    """The same, with "" for the region of data with one series: a file whose
+    region column holds one name is one too."""
+    one = len(getattr(r, "data_regions", ())) == 1
+    return {("" if one or g in NATIONAL else g, day) for g, day in left_out_weeks(r) or ()}
+
+
+def _kept(left: dict[str, set]) -> dict | None:
+    """Who left weeks out that the other kept, whether they left out the same
+    ones, how many weeks that is and in which regions. The same week in two
+    regions is one week."""
+    left = {m: weeks for m, weeks in left.items() if weeks}
+    if not left:
+        return None
+    every = set().union(*left.values())
+    return {"models": list(left), "same": all(weeks == every for weeks in left.values()),
+            "weeks": len({day for _, day in every}), "regions": sorted({g for g, _ in every} - {""})}
+
+
+def _learned_from(r, bench: Benchmark) -> set:
+    """The weeks a model left out that the forecast learned from: those before
+    its held-out ones."""
+    start = min(a for a, _ in bench.holdout_window["dates"])
+    return {w for w in _weeks(r) if w[1] < start}
+
+
+def kept_by_forecast(models: dict, benchmarks: dict) -> dict | None:
+    """The weeks a no-media forecast learned from and a model compared with it
+    left out (issue 145)."""
+    left: dict[str, set] = {}
+    for m, r in models.items():
+        for b in benchmarks.values():
+            if media_adds(m, r, b).get("comparable"):
+                left.setdefault(m, set()).update(_learned_from(r, b))
+    return _kept(left)
+
+
+def _never_saw(r, day: str) -> bool:
+    """Whether the exported model wouldn't have learned from this week anyway,
+    because it holds it out. PyMC-Marketing's exported model is fitted on
+    every week; only its holdout figures come from a fit without them."""
+    held = (r.health.get("holdout_window") or {}).get("dates") or []
+    return "pymc-marketing" not in (r.engine or "").lower() and any(a <= day <= b for a, b in held)
+
+
+def kept_by_robyn(models: dict) -> dict | None:
+    """The weeks Robyn read and a model beside it left out (issue 145). Not a
+    week that model wouldn't have learned from anyway (``_never_saw``), nor
+    one outside the weeks Robyn models. Only fits of the same data count."""
+    robyn = [r for r in models.values() if "robyn" in (getattr(r, "engine", None) or "").lower()]
+    left = {}
+    for m, r in models.items():
+        beside = [x for x in robyn if not fingerprints_differ(same_data_fingerprint(r), same_data_fingerprint(x))]
+        left[m] = {w for w in _weeks(r) if not _never_saw(r, w[1]) and any(_in_period(w[1], x.period) for x in beside)}
+    return _kept(left)
+
+
+def _in_period(day: str, period: str | None) -> bool:
+    start, _, end = (period or "").partition("/")
+    return not end or start <= day <= end
+
+
+def kept_text(kind: str, kept: dict, model=str, region=str) -> i18n.Text:
+    """The sentence on weeks that the no-media forecast (``kind`` "forecast")
+    or Robyn ("robyn") kept, in the active language. ``model`` and
+    ``region`` give the reader's names for them."""
+    places = len(kept["regions"])
+    return i18n.t(KEPT[kind], models=i18n.join([model(m) for m in kept["models"]], "and" if kept["same"] else "or"),
+                  n=len(kept["models"]), weeks=kept["weeks"], named="many" if places > MOST_NAMED else bool(places),
+                  regions=i18n.join(region(g) for g in kept["regions"]), places=places, kept=kept)
+
+
+def kept_note(kind: str, kept: dict) -> i18n.Text:
+    """The same for the tools, which answer in English whatever language a page
+    is being written in. ``kept_again`` writes it for the page."""
+    with i18n.use(i18n.DEFAULT, i18n.currency()):
+        return kept_text(kind, kept)
+
+
+def kept_again(text: str, model=str, region=str) -> i18n.Text | None:
+    """A tool's ``kept_note`` in the active language, with the page's names.
+    None for any other text."""
+    for kind, key in KEPT.items():
+        if getattr(text, "key", None) == key:
+            return kept_text(kind, text.params["kept"], model, region)
+    return None
+
+
+def forecast_warnings(adds) -> list[str]:
+    """What a model's health warns about the no-media forecast: each comparison
+    it doesn't win, then the weeks it left out and the forecast kept. One
+    sentence is enough for several forecasts: the one whose holdout starts
+    last kept every week that the others did. ``adds``: a health answer's
+    ``what_media_adds``."""
+    weak = unbeaten([adds] if isinstance(adds, dict) else adds or [])
+    kept = sorted((a["weeks_note"] for a in weak if "weeks_note" in a), key=lambda note: note.params["weeks"])
+    return [*(a["text"] for a in weak), *kept[-1:]]
+
+
 def health_with_benchmarks(name: str, mmm, benchmarks: dict) -> dict:
     """``mmm.model_health()`` plus "what media adds" against each benchmark.
 
@@ -302,9 +425,8 @@ def health_with_benchmarks(name: str, mmm, benchmarks: dict) -> dict:
         return out
     adds = [media_adds(name, mmm, b) for b in benchmarks.values()]
     out["what_media_adds"] = adds if len(adds) > 1 else adds[0]
-    weak = unbeaten(adds)
-    if weak:
-        out["warnings"] = list(out.get("warnings") or []) + [a["text"] for a in weak]
+    if weak := forecast_warnings(adds):
+        out["warnings"] = [*(out.get("warnings") or []), *weak]
         if out["verdict"] == "Healthy":
             out["verdict"] = "Usable with caution"
             out["explanation"] = UNBEATEN

@@ -142,7 +142,10 @@ holdout (8 or 9 weeks) the MAPE gap is noisy, which is why "about the same"
 covers ±5%. It isn't comparable when the two held out different weeks or read
 different data. The copy with a population column that `init` makes for Meridian,
 when the data has none, counts as the same data as long as rapid-mmm can rebuild
-it from the forecast's file. When it can't, the answer says why.
+it from the forecast's file. When it can't, the answer says why. When the forecast
+kept weeks that the model left out of its fit (`exclude_geo_weeks`), `weeks_note`
+says how many and in which regions, or in how many regions above five. A model that
+doesn't beat the forecast has that sentence among its warnings too.
 
 A real case of the benchmark doing its job: the Robyn fit saved in
 `tests/fixtures/robyn_3_12_1` is deliberately under-trained, a quick test
@@ -324,8 +327,10 @@ of the others' data is named in `not_counted` with the reason. Each row's
 smallest to largest of its models, which isn't statistical uncertainty. A
 range from one model or draw is a single estimate and counts as none. Two models
 start from different spend when their current spend on these channels
-differs by more than 5% of the move itself. For the bundled sample's
-\$50,000 from TV to search:
+differs by more than 5% of the move itself. When Robyn is among the models that
+count and kept weeks that another of them left out, `text` says so.
+
+For the bundled sample's \$50,000 from TV to search:
 
 ```jsonc
 {
@@ -616,7 +621,10 @@ A few rules keep the comparison fair:
   different current spend on a channel, a channel that some model doesn't
   include, and models whose health verdict is "Not reliable" or "Unknown". A
   model without a channel the others have gives no budget advice to compare,
-  since it splits its budget over fewer channels.
+  since it splits its budget over fewer channels. When Robyn or the no-media
+  forecast kept weeks that another model left out of its fit
+  (`exclude_geo_weeks`), a warning says how many and in which regions, or in how
+  many regions above five.
 - **Knock-on conflicts.** With the same total budget, if one model moves money
   into a channel it has to take it from another. When the models rate that
   other channel alike, as with search and social here, the summary says in
@@ -787,6 +795,9 @@ file:** grades must be computable for a real client.
   `scripts/grade_businesses.py`, through the same code.
 - **Paths** in the files and the answer are relative to the folder
   given. The dataset's label is that folder's name.
+- **When Robyn kept weeks that another model left out,** and both count towards
+  the agreement on some channel, the summary says so near the top and
+  `grades.json` has the sentence in `weeks_note`. No grade depends on it.
 
 **What it returns:**
 - the summary: the same text as `grades_summary.md`, made by one
@@ -934,6 +945,10 @@ An unknown id is an error that lists the registered ids.
   channel with carryover.
 - **Anomalies.** Without `diagnosis_config`, `anomaly_check` is
   `{"ran": false}` and the summary says the check wasn't run.
+- **Weeks left out.** The ranking scores how far the models disagree, and a design
+  lists what each of them expects. When Robyn kept weeks that another model left
+  out of its fit (`exclude_geo_weeks`), those weeks can be part of the difference.
+  The summary says so, and so do the ranking's `notes` and the design's `warnings`.
 
 ### `analyze_experiment`
 

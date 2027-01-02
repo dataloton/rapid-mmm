@@ -1309,7 +1309,7 @@
       rows.push([flagged(ML(m), holdoutBad(m)), a.mmm ? pct(a.mmm.mape, 1) : NA, a.mmm ? num(a.mmm.r_squared) : NA,
         a.comparable ? mediaBadge(a.verdict) : badge("neutral", "?", T("page.media.not_comparable")),
         a.comparable ? signedPct(a.mape_improvement) : "",
-        [a.text, a.weeks_compared, a.holdout_caveat].filter(Boolean).map(S).join(L.format.between_sentences)]);
+        [a.text, a.weeks_compared, a.weeks_note, a.holdout_caveat].filter(Boolean).map(S).join(L.format.between_sentences)]);
     });
     var test = b.primary.fit.test;
     rows.push([S(b.primary.label), pct(test.mape, 1), num(test.r_squared), T("page.bench.benchmark"), "", T("page.bench.controls")]);

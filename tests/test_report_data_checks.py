@@ -125,7 +125,7 @@ def test_a_report_on_models_fitted_past_the_problem_is_built(tmp_path, problem):
     data_check.stamp(folder / "robyn_before", record)
     (a17,) = [s for s in build_report(run).slides if s.kicker.startswith("A17")]
     said = [n for n in a17.footnotes if 'Reason given: "a new brand"' in n]
-    assert len(said) == 2 and all(("40 weeks" if problem == "short" else "tv spend in G06, where") in n for n in said)
+    assert len(said) == 2 and all(("40 weeks" if problem == "short" else "TV spend in G06, where") in n for n in said)
     df.loc[7, "revenue"] = 0.0                              # another problem still stops it
     df.to_csv(csv, index=False, lineterminator="\n")
     folder = tmp_path / "zero"

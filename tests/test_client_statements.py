@@ -335,6 +335,39 @@ def test_no_label_or_bubble_covers_an_area_name(loaded):
                 assert not [k for k, q in box.items() if k != a and not (x1 < q[0] or q[2] < x0 or y1 < q[1] or q[3] < y0)]
 
 
+def test_a_label_that_would_run_through_an_area_name_moves(loaded):
+    """A small bubble just left of "Pays back" clears the name, but its label,
+    which goes on the right, would print over it."""
+    with i18n.use("en", loaded("f").currency):
+        s = business.investment_map(business.Facts(loaded("f")))
+        name = str(i18n.t("map.pays_back"))
+
+        def drawn():
+            laid = draw.lay_out(s)
+            (area,) = [p for p in laid if p["t"] == "text" and p["s"] == name]
+            return laid, area, area["x"] - text_width(name, "xb", area["size"], .08)
+        d = s.data
+        small = min(d["points"], key=lambda p: p["revenue"])
+        small["revenue"] = 0.0          # the smallest bubble, 8 px
+        for p in d["points"]:           # the others keep clear of the name's line
+            if p is not small:
+                p["roi"] = d["be"]
+        laid, area, left = drawn()
+        (x0, y0, w, h), = [p["box"] for p in laid if p["t"] == "chart"]
+        cx, cy = left - 44, area["y"] - 5
+        small["spend"] = (cx - x0) / w * d["xmax"]
+        lo, hi = ([p for p in laid if p["t"] == "chart"][0][k] for k in ("ymin", "ymax"))
+        small["roi"] = lo * (hi / lo) ** ((y0 + h - cy) / h)
+        laid, moved, left = drawn()
+        assert cx + 8 + 6 < left < cx + 8 + 6 + text_width(small["label"], "sb", 16) < x0 + w      # on the right, it would
+        assert (moved["x"], moved["y"]) == (area["x"], area["y"])      # the bubble doesn't cover the name
+        assert any(abs(p["cx"] - cx) < 1 and abs(p["cy"] - cy) < 1 for p in laid if p["t"] == "circle")
+        (label,) = [p for p in laid if p["t"] == "text" and p["s"] == small["label"]]
+    x = label["x"] - (text_width(label["s"], "sb", 16) if label["anchor"] == "end" else 0)
+    beside = x + text_width(label["s"], "sb", 16) <= left or x >= area["x"]
+    assert beside or abs(label["y"] - area["y"]) >= 14, (x, label["y"], left, area["y"])
+
+
 @pytest.mark.parametrize("key, name", [("tv", "TV"), ("olv", "OLV"), ("crm_email", "CRM email"),
                                        ("paid_search", "Paid search"), ("ooh", "OOH"), ("Tv", "TV"), ("tvs", "Tvs")])
 def test_a_channel_without_a_label_keeps_its_acronym(key, name):

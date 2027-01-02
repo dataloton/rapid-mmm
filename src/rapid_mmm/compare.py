@@ -687,6 +687,8 @@ def at_medians(result: dict, models: dict[str, MMMResults]) -> dict:
     for the dashboard, whose tables show medians (0.12.4). Verdicts, budget
     advice and the tool's own answer don't change."""
     channels, opt = result["channels"], result["optimizer"]
+    # Only the models it compared: it leaves out one fitted on prepared data.
+    models = {m: models[m] for m in result["ranking"]["by_roi"]}
     rank = ranking(models, [c["channel"] for c in channels], median=True)
     said = _summary(models, channels, result["ranking"], opt)
     if said not in result["summary"]:

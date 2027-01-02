@@ -629,6 +629,12 @@ have the details. All data in the repo is synthetic.
   "Healthy", and the summary didn't say why. The summary now says so and gives
   the command that makes the forecast again. The dashboard's Model health tab
   says when a verdict leaves that check out.
+- **A Meridian fit names the column that is the same in every region**
+  ([issue 205](https://github.com/dataloton/rapid-mmm/issues/205)), such as a
+  national promotion or holiday. With data by region, Meridian has a knot for
+  every week of its baseline, and it refuses such a column beside that. The
+  message called it a bug in Rapid MMM. It now names the column and says to set
+  fewer knots than there are weeks. `init` doesn't set the knots yet.
 
 ### Added
 

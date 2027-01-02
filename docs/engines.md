@@ -450,7 +450,9 @@ the last knot the baseline is flat. `"seasonal_controls": 2` adds 2 yearly sine
 and cosine pairs as controls, on every week of the data, held-out weeks included
 (0, the default, adds none). `model_spec.knots` must then be below the number of
 weeks: Meridian refuses a control that is the same in every region when there is
-a knot per week, its default for data with regions.
+a knot per week, its default for data with regions. A national promotion or
+holiday in your own data needs the same setting. No number is tested well enough
+to recommend yet, so check the model's health after the fit.
 
 ```powershell
 rapid-mmm-fit --config fit_config.json --out results --currency CAD

@@ -6,6 +6,9 @@ The cloud run found that a TF Beta built from Python float lists is
 float32, which Meridian 2.2.2's PriorDistribution rejects (it expects
 float64). build_model now uses Meridian's backend and np_float_dtype.
 
+One test reads what Meridian itself says when a control is national and
+there is a knot for every week (issue 205).
+
 The last test fits a small model of orders with the config that `init`
 writes (issue 169).
 
@@ -142,6 +145,27 @@ def test_business_e_converted_prior_sets_tvs_roi_prior_in_meridians_order():
     assert np.isfinite(x).all() and (x > 0).all()
     assert (x[:, i] >= want["low"]).all() and (x[:, i] <= want["high"]).all()
     assert np.isfinite(np.asarray(roi.log_prob(draws.astype(backend.np_float_dtype)))).all()
+
+
+def test_a_national_promotion_beside_a_knot_for_every_week_is_named(tmp_path):
+    """The message rests on words in Meridian's own refusal, so this reads
+    them from Meridian, with the config that init writes. Fewer knots, as the
+    message says, and the model builds."""
+    from rapid_mmm import cli
+    from rapid_mmm.errors import UserValueError
+    from weekly_files import as_csv, regional
+
+    rows = [{"date": r["date"], "geo": r["geo"], "revenue": r["revenue"], "tv_spend": r["tv_spend"],
+             "promo": int(r["date"][-2:] <= "07")}
+            for r in regional() if r["geo"] in ("on_ottawa", "qc_quebec_city") and r["date"] >= "2024"]
+    (tmp_path / "weekly.csv").write_text(as_csv(rows), encoding="utf-8")
+    assert not cli.main(["init", str(tmp_path / "weekly.csv"), "--date", "date", "--geo", "geo", "--outcome", "revenue",
+                         "--channels", "tv_spend=tv", "--controls", "promo", "--currency", "EUR",
+                         "--out", str(tmp_path / "models")])
+    cfg = json.loads((tmp_path / "models" / "configs" / "meridian.json").read_text(encoding="utf-8"))
+    with pytest.raises(UserValueError, match="happened: promo is the same in every region"):
+        mx.build_model(cfg)
+    mx.build_model(cfg | {"model_spec": {**cfg.get("model_spec", {}), "knots": 10}})
 
 
 def test_the_config_init_writes_for_orders_can_be_fitted(tmp_path, monkeypatch):

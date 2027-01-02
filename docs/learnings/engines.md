@@ -266,6 +266,13 @@ a national control are unidentifiable ("controls do not vary across geos").
 `"knots": 10` in `model_spec` builds (checked without sampling). It's a config
 fix in all three business C Meridian configs.
 
+*2027-01-01, v0.12.4.* `init` never got that fix, so its config for such data
+still can't be fitted (issue 205). I tried one knot for every four weeks as its
+default, three fits each on business C and on a copy of business D with a
+national holiday. Three of the six were "Not reliable", and the seed decided
+which: on business C the R-hat was 1.060, 1.086 and 1.008. The first fits alone
+would have given the wrong answer for D's copy.
+
 ## Identification at realistic noise
 
 *2026-12-08, v0.9.*

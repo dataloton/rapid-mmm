@@ -236,6 +236,7 @@
   "q.profit_no": {"text": "Breakeven is {be}. Every model's 90% range is below it."},
   "q.profit_no_path": {"text": "Shift budget toward channels above breakeven once they are graded B or better."},
   "q.profit_weak_path": {"text": "Raise the grades of the largest channels; each channel's page gives the next step."},
+  "q.profit_weak_no_step": {"text": "No step raises these grades yet; each channel's page says why.", "note": "instead of q.profit_weak_path, when none of the channels graded C or D has a step"},
   "q.profit_partly": {"text": "Breakeven is {be}. {above, plural, =0 {No models sit} =1 {One model sits} other {{above, spell, cap} models sit}} above it, {below, spell} below."},
   "q.profit_yes_whole": {"text": "Breakeven is {be}. {n, plural, =1 {The 90% range of the one model that includes every channel is} other {The 90% ranges of the {n, spell} models that include every channel are}} above it."},
   "q.profit_weak_whole": {"text": "Breakeven is {be}. {n, plural, =1 {The 90% range of the one model that includes every channel is} other {The 90% ranges of the {n, spell} models that include every channel are}} above it, but {share} of the spend is graded C or D."},

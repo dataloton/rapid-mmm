@@ -22,6 +22,7 @@ from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, 
                       identifiability_reason, one_engine_note)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
 from . import fmt, next_test, rules
+from .answers import no_step
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs, channel_spend, context_columns
 from .model import Slide
 
@@ -390,6 +391,12 @@ class Facts:
         run without grades, whose answer rests on the models alone."""
         share = sum(self.share[c] for c in self.every if self.grade[c] in ("C", "D"))
         return share if share > 0.5 and self.profit_verdict() == "pays back" else None
+
+    def no_step_yet(self) -> bool:
+        """No channel graded C or D has a step that raises its grade: each
+        one's page says "None yet." and why."""
+        weak = [c for c in self.every if self.grade[c] in ("C", "D")]
+        return bool(weak) and all(no_step(self.inp.headline(c).get("next_step")) for c in weak)
 
     def reason_words(self, c, r: str) -> str:
         """The client sentence for a grade reason. Identifiability is worded
@@ -908,7 +915,7 @@ def questions(f: Facts) -> Slide:
     q2 = t("q.profit", margin=rules.margin_label(inp.margin))
     if weak := f.weak_share():
         ask(q2, "partly", t("q.profit_weak_whole" if some else "q.profit_weak", be=be, share=fmt.pct(weak), **some),
-            t("q.profit_weak_path"))
+            t("q.profit_weak_no_step" if f.no_step_yet() else "q.profit_weak_path"))
     elif v == "pays back":
         ask(q2, "yes", t("q.profit_yes_whole" if some else "q.profit_yes", be=be, **some))
     elif v == "below breakeven":

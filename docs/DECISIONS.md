@@ -1898,7 +1898,8 @@ Always-on channels with 6 weeks of spend lost, share where a lost stretch is nam
 
 - **Decision:** when every model's 90% range is above breakeven and over half the spend is graded C or D, the answer is Partly and the summary tile reads "may pay back". A report without grades answers from the models alone, as before.
 - **Why:** the models can agree and share a fault. Every channel at D means the data couldn't confirm any of them. Over half is my choice of line. A channel that one model lacks has no grade, so its spend counts as neither.
-- **Where:** `business.Facts.weak_share`; `tests/test_client_statements.py`.
+- **No step to offer:** when every channel graded C or D has "None yet." as its next step, the answer says that no step raises these grades yet. One channel with a step is enough for the usual sentence.
+- **Where:** `business.Facts.weak_share`, `business.Facts.no_step_yet`; `tests/test_client_statements.py`.
 
 ### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
 Cut on 2026-12-25 to three pull requests, in the order below, to ship by 2027-01-01. The last two stop false claims to clients, which wait only for a release that ships within 7 days ([How releases work](#how-releases-work)), and the release couldn't do that with the wizard in it. The wizard and the two slide bugs moved to [0.12.4](#planned-for-0124-2026-12-25). If 0.12.3 can't ship by then, the two fixes go out alone as a `.postN` of 0.12.2.

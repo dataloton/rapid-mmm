@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 2015 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 2016 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -204,6 +204,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 2015 texts are re
 | draft | `q.profit_no` | `` Breakeven is {be}. Every model's 90% range is below it. `` | `` Le seuil de rentabilité est de {be}. L'intervalle à 90 % de chaque modèle est en dessous. `` |
 | draft | `q.profit_no_path` | `` Shift budget toward channels above breakeven once they are graded B or better. `` | `` Déplacer le budget vers les canaux au-dessus du seuil dès qu'ils atteignent le niveau B ou mieux. `` |
 | draft | `q.profit_weak_path` | `` Raise the grades of the largest channels; each channel's page gives the next step. `` | `` Relever le niveau des plus grands canaux ; la page de chaque canal indique la prochaine étape. `` |
+| draft | `q.profit_weak_no_step` | `` No step raises these grades yet; each channel's page says why. ``<br>instead of q.profit_weak_path, when none of the channels graded C or D has a step | `` Aucune étape ne permet encore de relever ces niveaux ; la page de chaque canal explique pourquoi. `` |
 | draft | `q.profit_partly` | `` Breakeven is {be}. {above, plural, =0 {No models sit} =1 {One model sits} other {{above, spell, cap} models sit}} above it, {below, spell} below. `` | `` Le seuil de rentabilité est de {be}. Modèles au-dessus : {above, spell} ; en dessous : {below, spell}. `` |
 | draft | `q.profit_yes_whole` | `` Breakeven is {be}. {n, plural, =1 {The 90% range of the one model that includes every channel is} other {The 90% ranges of the {n, spell} models that include every channel are}} above it. `` | `` Le seuil de rentabilité est de {be}. {n, plural, =1 {L'intervalle à 90 % du seul modèle qui inclut tous les canaux est} other {Les intervalles à 90 % des {n, spell} modèles qui incluent tous les canaux sont}} au-dessus. `` |
 | draft | `q.profit_weak_whole` | `` Breakeven is {be}. {n, plural, =1 {The 90% range of the one model that includes every channel is} other {The 90% ranges of the {n, spell} models that include every channel are}} above it, but {share} of the spend is graded C or D. `` | `` Le seuil de rentabilité est de {be}. {n, plural, =1 {L'intervalle à 90 % du seul modèle qui inclut tous les canaux est} other {Les intervalles à 90 % des {n, spell} modèles qui incluent tous les canaux sont}} au-dessus, mais {share} des dépenses sont de niveau C ou D. `` |

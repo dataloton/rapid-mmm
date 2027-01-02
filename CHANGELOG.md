@@ -187,7 +187,8 @@ have the details. All data in the repo is synthetic.
   years only when it is within two weeks of whole years.
 - **"Does media pay back?" says Partly when over half the spend is graded C or
   D,** and the summary tile reads "may pay back". It said Yes even with every
-  channel at D. A report without grades answers as before.
+  channel at D. A report without grades answers as before. When nothing raises
+  those grades yet, it says so instead of sending you to a next step.
 - **The dashboard says when a plan keeps today's split, and why.** With every
   channel graded D it read "would move about $0 out of Online video and most
   into TV".

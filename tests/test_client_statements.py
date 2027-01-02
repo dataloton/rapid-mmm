@@ -19,7 +19,7 @@ import pytest
 pytest.importorskip("pandas")
 pytest.importorskip("reportlab")
 
-from rapid_mmm import dashboard, grade_limits, i18n  # noqa: E402
+from rapid_mmm import dashboard, grade_limits, grades, i18n  # noqa: E402
 from rapid_mmm.errors import UserValueError  # noqa: E402
 from rapid_mmm.export_common import data_fingerprint  # noqa: E402
 from rapid_mmm.known_text import known  # noqa: E402
@@ -395,6 +395,26 @@ def test_a_yes_resting_on_weak_grades_is_partly(loaded):
     assert "but 100% of the spend is graded C or D." in top
     _, asked, tiles, _ = payback(regraded(loaded("f"), WEAK, .6), "fr")
     assert "à confirmer" in tiles and "de niveau C ou D" in asked
+
+
+@pytest.mark.parametrize("letter", ["C", "D"])
+@pytest.mark.parametrize("fix", [grades.FIX_START_KEPT, grades.FIX_START_EITHER, grades.FIX_START_COUNT])
+def test_no_next_step_is_promised_when_no_weak_channel_has_one(loaded, fix, letter):
+    """Business F with every weak channel's page at "None yet." """
+    inp = regraded(loaded("f"), {**WEAK, "tv": letter, "olv": "B"}, .6)
+    for c in WEAK:          # online video is graded B, so its step doesn't count
+        inp.grades["headline"][c]["next_step"] = fix if c != "olv" else "run a test"
+    said = {"en": ("No step raises these grades yet; each channel's page says why.", "gives the next step"),
+            "fr": ("Aucune étape ne permet encore de relever ces niveaux ; la page de chaque canal explique pourquoi.",
+                   "indique la prochaine étape")}
+    for lang, (none, step) in said.items():
+        f, asked, _, _ = payback(inp, lang)
+        assert f.weak_share() and none in asked.replace("\xa0", " ").replace("\u202f", " ") and step not in asked
+    for c in ("tv", "social"):                         # one channel with a step, strong or small
+        one = regraded(inp)
+        one.grades["headline"][c]["next_step"] = "run a test"
+        _, asked, _, _ = payback(one)
+        assert "each channel's page gives the next step." in asked and "No step raises" not in asked
 
 
 def test_the_yes_stays_with_strong_grades_and_without_grades(loaded):

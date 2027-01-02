@@ -710,6 +710,10 @@ What one refresh does:
   [a count](engines.md#the-outcome-money-or-a-count), such as orders, the
   refresh skips it, builds the dashboard and says so in the summary. `add` says
   it too.
+- **Doesn't make the [no-media forecast](evidence.md) again.** After the data
+  changes, no model can be compared with the forecast you made before, and the
+  health verdicts leave it out. The summary says so and gives the command that
+  makes it again. When the held-out weeks have to move first, it says that too.
 
 If anything fails, the models, grades, report and dashboard stay as they
 were, or are put back. A refresh cut off by a shutdown is put back at the
@@ -719,8 +723,8 @@ the same data continues from there.
 Each run has its own folder, `schedules/<name>/runs/<time>/` in the
 [user folder](#doctor), with `summary.txt` (what refreshed, each model's
 health, any week of spend far above the rest, what a `--skip-check` reason
-let a fit past, why there is no client report, or what stopped it) and
-`log.txt` (everything the commands printed). Nothing sends you a message
+let a fit past, why there is no client report, a no-media forecast that is
+out of date, or what stopped it) and `log.txt` (everything the commands printed). Nothing sends you a message
 when a refresh fails: `rapid-mmm schedule list` shows how the last one
 ended, and says if one was cut off and is waiting to be put back.
 

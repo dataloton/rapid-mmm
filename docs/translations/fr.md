@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1999 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 2000 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -1696,6 +1696,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1999 texts are re
 | draft | `page.health.standard` | `` Shared standard `` | `` Norme commune `` |
 | draft | `page.health.score` | `` Health score `` | `` Score de fiabilité `` |
 | draft | `page.health.holdout` | `` Holdout `` | `` Période de test `` |
+| draft | `page.health.not_compared` | `` {model} couldn't be compared with a forecast that uses no media, so this verdict leaves that check out. The {tab} tab says why. `` | `` {model} n'a pas pu être comparé à une prévision sans médias : ce verdict n'en tient donc pas compte. L'onglet « {tab} » indique pourquoi. `` |
 | draft | `page.health.left_out` | `` left out `` | `` exclu `` |
 | draft | `page.health.fails` | `` Fails the shared health standard, so none of its results are on this page. `` | `` N'atteint pas la norme de fiabilité commune : aucun de ses résultats n'est sur cette page. `` |
 

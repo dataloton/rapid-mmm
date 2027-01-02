@@ -1477,11 +1477,14 @@
               num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
           });
         });
-        var adds = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; })
-          .filter(function (a) { return a && a.comparable; }) : [];
+        var against = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; }).filter(Boolean) : [];
+        var adds = against.filter(function (a) { return a.comparable; });
         return card(ML(m), takeaway(TK.health[m]),
           h("p", null, verdictBadge(hh.verdict), " ", S(hh.explanation)),
           adds.map(function (a) { return h("p", null, mediaBadge(a.verdict), " ", flagged(S(a.text), holdoutBad(m))); }),
+          // A verdict that counts no forecast says so: it may only look better for that (issue 177).
+          against.length && !adds.length ? h("p", null, badge("neutral", "?", T("page.media.not_comparable")), " ",
+            T("page.health.not_compared", { model: ML(m), tab: T("page.tab.evidence") })) : null,
           hh.warnings.length ? h("div", null, h("strong", { text: T("page.health.warnings") }),
             plainList(PM[m].health_text.warnings.map(S))) : null,
           h("dl", { class: "meta" },

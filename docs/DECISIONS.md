@@ -1866,6 +1866,13 @@ Always-on channels with 6 weeks of spend lost, share where a lost stretch is nam
 - **Rejected:** saying it of every comparison with a week left out, whatever the data or the held-out weeks. It would name weeks that made no difference to either side.
 - **Where:** `evidence.kept_by_forecast`, `evidence.kept_by_robyn`, `evidence.kept_text`, `pymc_export.own_weeks`, `pymc_export.recall_weeks`, `pymc_export.unnamed_weeks`; `tests/test_left_out_weeks.py`; [the learning](learnings/engines.md#a-fit-that-leaves-rows-out-says-so-in-its-export).
 
+### A refresh says that the no-media forecast is out of date (2026-12-30)
+- **Found:** a scheduled refresh fits the models again and leaves the forecast as it was. The two were then made on different data, so no model was compared with it, and one that doesn't beat it rose from "Usable with caution" to "Healthy" ([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)).
+- **Decision:** the summary says so and gives the command, with the options that the forecast was made with. The dashboard's Model health tab says when a verdict leaves that check out.
+- **Rejected: keeping the old verdict.** It was about an earlier fit on other data.
+- **Open for 0.13:** the refresh makes the forecast again. The forecast's export has to record its config for that. Held-out weeks given as dates also need a rule, because they have to move when weeks are added.
+- **Where:** `cli.refresh.forecasts`, `cli.refresh.forecast_again`; `tests/test_cli_refresh.py`, `tests/test_dashboard_takeaways.py`; [the learning](learnings/tooling.md#a-verdict-can-rise-because-a-check-went-missing).
+
 ### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
 Cut on 2026-12-25 to three pull requests, in the order below, to ship by 2027-01-01. The last two stop false claims to clients, which wait only for a release that ships within 7 days ([How releases work](#how-releases-work)), and the release couldn't do that with the wizard in it. The wizard and the two slide bugs moved to [0.12.4](#planned-for-0124-2026-12-25). If 0.12.3 can't ship by then, the two fixes go out alone as a `.postN` of 0.12.2.
 

@@ -422,6 +422,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-30 · Unreleased · Record every entry kind before inferring required fields. Business F alone made `list_models` require MMM fields on forecasts and attribution entries. Sample A and `hb_sample` also expose fields absent from business F. [→](learnings/tooling.md#document-tool-answers-from-real-calls)
 - 2026-12-30 · v0.12.4 · A decision about every engine has to reach the configs `init` writes, not only the samples': on 9 December I chose one starting assumption for every engine, and a new user's fits still started from hb's and PyMC-Marketing's own, with D on every channel (issue 175). Run `init`'s own configs through each check that can fail them. [→](learnings/tooling.md#a-default-i-chose-that-init-never-got)
 - 2026-12-30 · v0.12.4 · Follow a grade's next step on a sample before it goes in: "Review the model's setup and refit it." brought business C's models, and every model of orders, back to the same D (issue 175). Where no step raises a grade yet, say so and why, from the check itself and not from an estimate of it. [→](learnings/tooling.md#follow-a-next-step-to-its-end)
+- 2026-12-30 · v0.12.4 · A verdict can rise because a check went missing: a scheduled refresh fitted the models again and left the no-media forecast on the old data, so a model that doesn't beat it read "Healthy" (issue 177). Say it wherever the verdict is read when a comparison that could lower it wasn't made. [→](learnings/tooling.md#a-verdict-can-rise-because-a-check-went-missing)
 
 ## Data diagnosis
 

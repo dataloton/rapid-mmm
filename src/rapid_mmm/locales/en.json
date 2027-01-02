@@ -1735,6 +1735,7 @@
   "page.health.standard": {"text": "Shared standard"},
   "page.health.score": {"text": "Health score"},
   "page.health.holdout": {"text": "Holdout"},
+  "page.health.not_compared": {"text": "{model} couldn't be compared with a forecast that uses no media, so this verdict leaves that check out. The {tab} tab says why."},
   "page.health.left_out": {"text": "left out"},
   "page.health.fails": {"text": "Fails the shared health standard, so none of its results are on this page."},
 

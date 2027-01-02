@@ -621,6 +621,14 @@ have the details. All data in the repo is synthetic.
   ([issue 174](https://github.com/dataloton/rapid-mmm/issues/174)). It left that
   out, even when the comparison was the only reason for "Usable with caution" and
   the explanation said "see the warnings".
+- **A scheduled refresh says when the no-media forecast is out of date**
+  ([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)). `rapid-mmm schedule`
+  fits the models again when the data changes, but not the forecast from
+  `rapid-mmm-benchmark-arima`. No model could then be compared with it, so one
+  that predicts no better than the forecast went from "Usable with caution" to
+  "Healthy", and the summary didn't say why. The summary now says so and gives
+  the command that makes the forecast again. The dashboard's Model health tab
+  says when a verdict leaves that check out.
 
 ### Added
 

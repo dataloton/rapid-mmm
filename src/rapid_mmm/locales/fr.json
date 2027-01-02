@@ -1724,6 +1724,7 @@
   "page.health.standard": {"text": "Norme commune", "status": "machine draft, needs native review", "source": "5751ac4c"},
   "page.health.score": {"text": "Score de fiabilité", "status": "machine draft, needs native review", "source": "cda9a4b2"},
   "page.health.holdout": {"text": "Période de test", "status": "machine draft, needs native review", "source": "6a6b1fe5"},
+  "page.health.not_compared": {"text": "{model} n'a pas pu être comparé à une prévision sans médias : ce verdict n'en tient donc pas compte. L'onglet « {tab} » indique pourquoi.", "status": "machine draft, needs native review", "source": "8f0625ce"},
   "page.health.left_out": {"text": "exclu", "status": "machine draft, needs native review", "source": "d12276c2"},
   "page.health.fails": {"text": "N'atteint pas la norme de fiabilité commune : aucun de ses résultats n'est sur cette page.", "status": "machine draft, needs native review", "source": "903b72b7"},
 

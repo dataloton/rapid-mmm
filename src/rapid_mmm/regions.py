@@ -22,6 +22,8 @@ server stays light.
 
 from __future__ import annotations
 
+import math
+import statistics
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
@@ -82,6 +84,51 @@ def in_file(path: str | Path, column: str) -> list[str]:
     """The regions a CSV names, as text, sorted."""
     from . import data_file         # which reads this module
     return sorted({r[column] for r in data_file.records(path) if r.get(column)})
+
+
+def flat_for_meridian(rows: Iterable[Mapping], region: str, date: str, controls: Iterable[str],
+                      media: Iterable[str], population: str | None) -> list[str]:
+    """The controls and channels that Meridian sees as the same in every region,
+    week by week, such as a national promotion. As in Meridian, a control is
+    measured by its own spread and a channel by its median spend per person in
+    the weeks that have any, and a week counts as the same below 1e-4 of that. A
+    region's population is the average of its rows. Where one has none, no
+    channel is listed, since Meridian can't scale its spend. A cell that isn't a
+    number is left to the data check. A column that never changes isn't listed:
+    fewer knots don't help it. A channel is named "tv_spend per person" where
+    the populations differ, since its spend does too. Empty with one region."""
+    rows = list(rows)
+    if len({r.get(region) for r in rows}) < 2:
+        return []
+
+    def number(text: object) -> float | None:
+        try:
+            value = float(str(text))
+        except ValueError:
+            return None
+        return value if math.isfinite(value) else None
+
+    counted: dict[str, list[float]] = {r[region]: [] for r in rows}
+    for r in rows:
+        size = number(r.get(population)) if population else 1.0
+        if size is not None:
+            counted[r[region]].append(size)
+    people = {name: statistics.fmean(sizes) if sizes else 0.0 for name, sizes in counted.items()}
+    found = []
+    for columns, spend in ((controls, False), (media if min(people.values()) > 0 else (), True)):
+        for c in columns:
+            weeks: dict[str, list[float]] = {}
+            for r in rows:
+                value = number(r.get(c))
+                if value is not None:
+                    weeks.setdefault(r[date], []).append(value / people[r[region]] if spend else value)
+            every = [v for week in weeks.values() for v in week]
+            if len(set(every)) < 2:
+                continue
+            scale = statistics.median([v for v in every if v]) if spend else statistics.pstdev(every)
+            if all(statistics.pstdev(week) < 1e-4 * abs(scale) for week in weeks.values()):
+                found.append(f"{c} per person" if spend and len(set(people.values())) > 1 else c)
+    return found
 
 
 def _key(region: object) -> str:

@@ -88,6 +88,8 @@
   "lift.range": {"text": "{level} range {lo} to {hi}", "note": "a test's result: 90% range −7.2% to −1.1%"},
   "lift.span": {"text": "{lo} to {hi}", "note": "the same range without its level"},
   "note.robyn_range": {"text": "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty."},
+  "note.forecast_weeks": {"text": "The forecast with no media kept {weeks, spell} unusual {weeks, plural, one {week} other {weeks}} that {models} left out{named, select, true { ({regions})} many { ({places} regions)} other {}}. Without {weeks, plural, one {it} other {them}}, the comparison could come out differently.", "optional": ["n"], "note": "a forecast that uses no media is compared with models; some weeks were left out of the models' fits, not of the forecast's"},
+  "note.robyn_weeks": {"text": "Robyn kept {weeks, spell} unusual {weeks, plural, one {week} other {weeks}} that {models} left out{named, select, true { ({regions})} many { ({places} regions)} other {}}. If their results differ, {weeks, plural, one {that week} other {those weeks}} can be part of the reason.", "optional": ["n"]},
   "note.no_media": {"text": "{names} {n, plural, one {doesn't} other {don't}} predict the weeks left out of the fit better than a forecast with no media, so read {n, plural, one {its} other {their}} returns with caution.", "note": "names of models"},
   "note.point_only": {"text": "{names} {n, plural, one {gives} other {give}} a single estimate, not a 90% range, so {n, plural, one {it} other {they}} can count against a conclusion but can't support one.", "note": "names of models"},
   "report.title": {"text": "{client} · Marketing mix results", "note": "the page's or the PDF's title"},
@@ -1733,6 +1735,7 @@
   "page.health.standard": {"text": "Shared standard"},
   "page.health.score": {"text": "Health score"},
   "page.health.holdout": {"text": "Holdout"},
+  "page.health.not_compared": {"text": "{model} couldn't be compared with a forecast that uses no media, so this verdict leaves that check out. The {tab} tab says why."},
   "page.health.left_out": {"text": "left out"},
   "page.health.fails": {"text": "Fails the shared health standard, so none of its results are on this page."},
 

@@ -55,7 +55,7 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   forest plot with a reference line at 1, flagged creatives drawn hollow;
   and the attribute effects (format, length, message).
 - **Model health:** verdicts, warnings, checks, fit metrics and what media
-  adds.
+  adds, or that a model couldn't be compared with the no-media forecast.
 
 The live page holds both samples, with a **Dataset** switcher in the header:
 "Sample business A: 3 engines" (the default) and "Sample business B: hb

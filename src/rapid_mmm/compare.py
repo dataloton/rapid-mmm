@@ -12,7 +12,8 @@ import statistics
 from itertools import combinations
 
 from .errors import InternalError, UserValueError
-from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short, same_data_fingerprint
+from .evidence import (_fp, health_with_benchmarks, kept_by_forecast, kept_by_robyn, kept_note, media_adds,
+                       mta_crosscheck, mta_short, same_data_fingerprint)
 from .health_rules import holdout_label
 from .i18n import t
 from .results import ROI_DEFINITION, MMMResults
@@ -566,6 +567,8 @@ def compare_models(models: dict[str, MMMResults],
             "the range across the Pareto-optimal models Robyn kept (model-selection "
             "spread, not a posterior), so overlap with a posterior interval compares "
             "different kinds of uncertainty. Read it as a rough guide.")
+    if kept := kept_by_robyn(models):
+        warnings.append(kept_note("robyn", kept))
 
     synergy = {m: [{"channels": [i.channel_a, i.channel_b], "source": i.source,
                     "lift": i.lift} for i in r.interactions]
@@ -613,6 +616,8 @@ def compare_models(models: dict[str, MMMResults],
                 extra_text.append(f"{_join(weak)} {'does' if len(weak) == 1 else 'do'} "
                                   f"not beat {b}'s no-media forecast")
         extra["benchmark"] = bench
+        if kept := kept_by_forecast(models, benchmarks):
+            warnings.append(kept_note("forecast", kept))
     if mta:
         extra["mta"] = {n: mta_crosscheck(e, models, name=n) for n, e in mta.items()}
         for n, x in extra["mta"].items():

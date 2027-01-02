@@ -179,6 +179,35 @@ as it is in the export. To settle such a model:
   `--config` and `"kpi_type": "revenue"` in that config. When `init` couldn't
   read the name, only a new name does it for Meridian.
 
+### Weeks to leave out of a fit
+
+A one-off week, such as a strike or an error in the data, can make a model credit
+media for something else. `exclude_geo_weeks` in the fit config leaves it out, one
+region and week at a time:
+
+```json
+"exclude_geo_weeks": [["on_toronto", "2025-08-04"], ["on_toronto", "2025-08-11"]]
+```
+
+Write the region and the week as the data file has them. `rapid-mmm check` names
+the weeks worth looking at.
+
+| Engine | What it does with such a week |
+| --- | --- |
+| hb | leaves it out of the fit |
+| PyMC-Marketing | gives it an indicator of its own, which takes it out of the fit just as well. The data needs a region column |
+| Meridian | leaves it out of the fit. It takes this setting or a `holdout`, not both |
+| Robyn and the no-media forecast | keep it, and a comparison with a model that left it out says so |
+
+The week stays in the data, so its spend and its outcome still count in every
+return and total. On data without regions, the region is `national` for hb and
+`national_geo` for Meridian. Robyn's fit stops on either name there, so leave the
+setting out of its config.
+
+`event_geo_weeks` takes the same kind of list, for a week that the model should
+keep and give an effect of its own, such as a one-off promotion. hb and
+PyMC-Marketing read it.
+
 ### The data profile and its secret
 
 From 0.12.2 every fit writes `data_profile.json` beside its export, so a
@@ -421,7 +450,9 @@ the last knot the baseline is flat. `"seasonal_controls": 2` adds 2 yearly sine
 and cosine pairs as controls, on every week of the data, held-out weeks included
 (0, the default, adds none). `model_spec.knots` must then be below the number of
 weeks: Meridian refuses a control that is the same in every region when there is
-a knot per week, its default for data with regions.
+a knot per week, its default for data with regions. A national promotion or
+holiday in your own data needs the same setting. No number is tested well enough
+to recommend yet, so check the model's health after the fit.
 
 ```powershell
 rapid-mmm-fit --config fit_config.json --out results --currency CAD
@@ -580,6 +611,12 @@ The model is then fitted twice: once without the held-out weeks, to score
 them, and once on every week, which is the model exported. That way its ROI
 covers the same period as the Meridian model.
 
+**Weeks left out.** PyMC-Marketing can't skip a week, so each week in
+`exclude_geo_weeks` gets an indicator of its own, which takes it out of the fit.
+The export lists them (`notes.plan_options.excluded_geo_weeks`). A model saved
+before 0.12.4 can't name them by itself, and the export command says so. Export
+it with `--config` and the config it was fitted with.
+
 **Calibrate with lift tests.** PyMC-Marketing fits lift tests as extra
 observations of the response curve rather than as an ROI prior, so a test is
 described by the spend change it made:
@@ -666,8 +703,10 @@ channel. A column name has to start with a letter and hold only letters
 `Dépenses TV` or `Chiffre d'affaires`, so the fit stops before R starts and
 names the column. The region column can have any name, since R never reads
 it. Robyn models one national series, so a `geo_column` is summed
-by date, with a note in the export. `model_spec` takes Robyn's options:
-`adstock` (`geometric`, `weibull_cdf`, `weibull_pdf`), `hyperparameters`
+by date, with a note in the export. It doesn't use `exclude_geo_weeks`: it
+keeps every week, and a comparison with a model that left some out says so.
+`model_spec` takes Robyn's options: `adstock` (`geometric`, `weibull_cdf`,
+`weibull_pdf`), `hyperparameters`
 ranges per spend column (or `"*"` for all; sensible defaults otherwise),
 `iterations` (default 2000), `trials` (5), `prophet_vars`, `prophet_country`,
 `pareto_fronts`, `cores`, `seed` and `select_model`.

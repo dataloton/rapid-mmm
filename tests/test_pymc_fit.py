@@ -47,6 +47,8 @@ def test_export_loads_and_has_draws(fitted):
     assert r.n_draws == 40
     assert r.engine.startswith("PyMC-Marketing")
     assert r.period == "2025-01-06/2025-12-29"  # all weeks, not just training
+    assert r.notes["plan_options"] == {"adstock": "geometric", "saturation": "logistic", "geo_pooling": False,
+                                       "effect_prior": "default", "excluded_geo_weeks": [], "event_geo_weeks": []}
     assert export["model_info"]["regions"] == ["east", "west"]      # the model's own (issue 109)
 
 
@@ -85,7 +87,13 @@ def test_a_saved_model_knows_its_own_config(tmp_path):
     for key in ("holdout", "calibration"):
         config.pop(key)
     config["model_spec"] = {**config["model_spec"], "geo_pooling": {"sd": 0.2}, "effect_prior": "roi"}
+    left_out, event = [["east", "2025-03-03"]], [["west", "2025-06-02"]]
+    config |= {"exclude_geo_weeks": left_out, "event_geo_weeks": event}
     mmm = px.load_model(px.save_model(px.fit(config), tmp_path))
+    weeks = {"excluded_geo_weeks": left_out, "event_geo_weeks": event}          # it says so itself (issue 145)
+    export = px.extract(mmm, n_draws=5, multipliers=(1.0,), include_health=False, include_prior=False)
+    assert px.own_weeks(mmm) == weeks
+    assert export["model_info"]["notes"]["plan_options"] == {**px.plan_options(mmm), **weeks}
     assert px._config_kind(mmm) and px.ATTR_SAMPLER in mmm.idata.attrs
     assert px._is_its_config(mmm, config)
     for change in ({"effect_prior": "default"}, {"roi_prior_sigma": 0.5}, {"geo_pooling": {"sd": 0.5}}, {"l_max": 3}):
@@ -306,7 +314,7 @@ def test_a_national_model_that_pools_stays_national(national):
     info = _read(out / "model_info.json")
     assert "regions" not in info and "geo_pooling" not in info["notes"]
     assert info["notes"]["plan_options"] == {"adstock": "geometric", "saturation": "logistic", "geo_pooling": True,
-                                             "effect_prior": "roi"}
+                                             "effect_prior": "roi", "excluded_geo_weeks": [], "event_geo_weeks": []}
     assert {k: set(v) for k, v in info["health"]["fit"].items()} == {"national": {"all", "train", "test"}}
     assert set(info["carryover"]) == set(CHANNELS) and all("varies_by" not in c for c in info["carryover"].values())
 

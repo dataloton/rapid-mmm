@@ -38,9 +38,9 @@ It reads the same fit config as the MMMs (any of the three engines' configs
 works: it uses `csv_path`, `date_column`, `target_column`, `geo_column`,
 `control_columns` and `holdout`), sums geos to one national series, and
 fits on the weeks before the holdout, which must be one date range ending on
-the last date. With no holdout in the config it leaves out the last 13 weeks,
+the last date. With no holdout in the config it holds out the last 13 weeks,
 or the last 8 when the file has under 117, and says which. It can then only
-be compared with a model that left out the same weeks:
+be compared with a model that held out the same weeks:
 
 - **Primary: ARIMAX** with the config's controls as exogenous regressors and
   no media. The gap between it and an MMM is what media adds.
@@ -52,6 +52,11 @@ be compared with a model that left out the same weeks:
   counted (`n_failed`).
 - **Forecast** of the holdout weeks with a 90% interval. Like the MMMs, the
   ARIMAX uses the held-out weeks' actual control values.
+- **Every week before the holdout counts,** also one that a model leaves out of
+  its own fit (`exclude_geo_weeks`), since the regions are summed to one series.
+  Without it the comparison could come out differently, so the tools and the
+  dashboard say how many weeks the forecast kept, and in which regions (or in how
+  many, above five; [issue 145](https://github.com/dataloton/rapid-mmm/issues/145)).
 
 It writes `model_info.json` (`"kind": "benchmark"`, both orders, AIC, train
 and test fit, the holdout window) and `holdout_forecast.csv` (`date, actual,

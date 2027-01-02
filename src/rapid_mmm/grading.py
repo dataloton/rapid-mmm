@@ -921,6 +921,18 @@ def check_exclusions(exclude: Mapping | None, channels, models,
     return out
 
 
+def _weeks_note(models: Mapping, agreeing: list[str], excluded: Mapping) -> dict:
+    """``weeks_note``, when Robyn kept weeks that another model left out and
+    both count towards the agreement on some channel (issue 145)."""
+    from .evidence import kept_by_robyn, kept_note
+    together: set[str] = set()              # the models that share a channel with a Robyn that kept such weeks
+    for ch in {ch for m in agreeing for ch in models[m].channels}:
+        pool = {m: models[m] for m in agreeing if ch in models[m].channels and m not in excluded.get(ch, {})}
+        together |= set(pool) if kept_by_robyn(pool) else set()
+    kept = kept_by_robyn({m: models[m] for m in agreeing if m in together})
+    return {"weeks_note": kept_note("robyn", kept)} if kept else {}
+
+
 def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *,
                   diagnosis: Mapping | None = None, experiments: str | Path | None = None,
                   exclude: Mapping | None = None) -> dict:
@@ -1270,6 +1282,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
             "buying_limits": limits, **({"exclusions": excluded} if excluded else {}),
             **({"data_blocked": blocked} if blocked else {}),
+            **_weeks_note(loaded, agreeing, excluded),
             "healthy_models": healthy, "not_assessed": not_assessed, "models": out_models,
             "headline": headline, "raise_ranking": ranking,
             "flagged_pairs": sorted([sorted(p) + [w] for p, w in {

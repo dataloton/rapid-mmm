@@ -129,6 +129,7 @@ def main_health(argv: list[str] | None = None) -> int:
                                     "name=folder pairs (default: MMM_MODELS / MMM_DATA_DIR / the "
                                     "bundled sample)")
     a = p.parse_args(argv)
+    from ..evidence import forecast_warnings
     from ..models import left_out
     models = _models(a.models)
     if a.model is None:
@@ -141,7 +142,9 @@ def main_health(argv: list[str] | None = None) -> int:
     else:
         health = models.model_health(a.model)            # an unknown name is refused with the loaded ones
         print(f"{a.model}: {health['verdict']}")
-        print(f"  {health['explanation']}")
+        # The no-media forecast can be the only reason for the verdict (issue 174).
+        for line in (health["explanation"], *forecast_warnings(health.get("what_media_adds"))):
+            print(f"  {line}")
         for check in health.get("checks") or []:
             print(f"  {check['status']}  {check['name']}: {check['message']}")
         for channel, warnings in (health.get("channel_warnings") or {}).items():

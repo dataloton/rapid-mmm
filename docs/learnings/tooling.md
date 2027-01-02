@@ -1824,3 +1824,17 @@ Follow a step that names settings too, word for word, and on a model with a sett
 its own. PyMC-Marketing's step left out how far the regions pool, so a model that pools
 less kept its D. `test_a_named_step_is_enough_to_pass_the_check` does what each step
 says and runs the check again.
+
+## A verdict can rise because a check went missing
+
+*2026-12-30 · v0.12.4.* `rapid-mmm schedule` fits the models again when the data
+changes, but not the no-media forecast that they are compared with. The two then
+stand on different data, so the comparison is refused, which is right. But a model
+that doesn't beat the forecast is "Usable with caution", and with no comparison it
+read "Healthy". Nothing about the model was better
+([issue 177](https://github.com/dataloton/rapid-mmm/issues/177)).
+
+A check that lowers a verdict has three answers: passed, failed, and not made. The
+third has to be said where the verdict is read, not only where the check lives: here
+in the refresh's summary and on the Model health tab. The Other evidence tab had said
+it all along, to nobody who read only the verdict.

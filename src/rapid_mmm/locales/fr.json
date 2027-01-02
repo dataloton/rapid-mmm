@@ -101,6 +101,8 @@
   "lift.range": {"text": "intervalle à {level} : {lo} à {hi}", "status": "machine draft, needs native review", "source": "54101f31"},
   "lift.span": {"text": "{lo} à {hi}", "status": "machine draft, needs native review", "source": "998c2f28"},
   "note.robyn_range": {"text": "Pour Robyn, l'intervalle montre l'écart entre ses modèles candidats, et non l'incertitude statistique.", "status": "machine draft, needs native review", "source": "d4c1d2b8"},
+  "note.forecast_weeks": {"text": "La prévision sans médias a conservé {weeks, plural, one {une semaine inhabituelle} other {{weeks, spell} semaines inhabituelles}} que {models} {n, plural, one {a} other {ont}} {weeks, plural, one {exclue} other {exclues}}{named, select, true { ({regions})} many { ({places} régions)} other {}}. Sans {weeks, plural, one {cette semaine} other {ces semaines}}, la comparaison pourrait donner un autre résultat.", "status": "machine draft, needs native review", "source": "5d0e2835"},
+  "note.robyn_weeks": {"text": "Robyn a conservé {weeks, plural, one {une semaine inhabituelle} other {{weeks, spell} semaines inhabituelles}} que {models} {n, plural, one {a} other {ont}} {weeks, plural, one {exclue} other {exclues}}{named, select, true { ({regions})} many { ({places} régions)} other {}}. Si leurs résultats diffèrent, {weeks, plural, one {cette semaine peut} other {ces semaines peuvent}} l'expliquer en partie.", "status": "machine draft, needs native review", "source": "e085574e"},
   "note.no_media": {"text": "{names} {n, plural, one {ne prédit} other {ne prédisent}} pas les semaines exclues de l'ajustement mieux qu'une prévision sans médias : lisez {n, plural, one {ses} other {leurs}} rendements avec prudence.", "status": "machine draft, needs native review", "source": "df826104"},
   "note.point_only": {"text": "{names} {n, plural, one {donne} other {donnent}} une estimation unique, et non un intervalle à 90 % : {n, plural, one {elle} other {elles}} peut donc peser contre une conclusion, mais pas en appuyer une.", "status": "machine draft, needs native review", "source": "07fa2629"},
   "report.title": {"text": "{client} · Résultats du marketing mix", "status": "machine draft, needs native review", "source": "7881bb90"},
@@ -1722,6 +1724,7 @@
   "page.health.standard": {"text": "Norme commune", "status": "machine draft, needs native review", "source": "5751ac4c"},
   "page.health.score": {"text": "Score de fiabilité", "status": "machine draft, needs native review", "source": "cda9a4b2"},
   "page.health.holdout": {"text": "Période de test", "status": "machine draft, needs native review", "source": "6a6b1fe5"},
+  "page.health.not_compared": {"text": "{model} n'a pas pu être comparé à une prévision sans médias : ce verdict n'en tient donc pas compte. L'onglet « {tab} » indique pourquoi.", "status": "machine draft, needs native review", "source": "8f0625ce"},
   "page.health.left_out": {"text": "exclu", "status": "machine draft, needs native review", "source": "d12276c2"},
   "page.health.fails": {"text": "N'atteint pas la norme de fiabilité commune : aucun de ses résultats n'est sur cette page.", "status": "machine draft, needs native review", "source": "903b72b7"},
 

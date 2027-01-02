@@ -654,7 +654,7 @@ def extract(
             "curve_spend_multipliers": mults,
             **({"geo_pooling": GEO_POOLING_NOTE.format(sd=_pooling_sd(mmm))}
                if _pooled(mmm) and _region_dims(mmm) else {}),
-            **({"plan_options": plan} if (plan := plan_options(mmm)) else {}),
+            **({"plan_options": plan} if (plan := {**(plan_options(mmm) or {}), **(own_weeks(mmm) or {})}) else {}),
         },
         "calibration": calibration,
     }
@@ -916,14 +916,64 @@ def apply_control_scaling(frame, scaling: Mapping):
     return frame
 
 
+def config_weeks(config: dict) -> dict:
+    """The region-weeks a config takes out of the fit, by the reason it gives,
+    under the names hb's export records them with."""
+    from .hb_export import _geo_weeks
+
+    return {"excluded_geo_weeks": [list(w) for w in _geo_weeks(config, "exclude_geo_weeks")],
+            "event_geo_weeks": [list(w) for w in _geo_weeks(config, "event_geo_weeks")]}
+
+
+def _indicator(geo: str, day: str) -> str:
+    return f"anomaly_{geo}_{day.replace('-', '')}"
+
+
+def own_weeks(mmm) -> dict | None:
+    """The region-weeks a model's fit took out (``config_weeks``), or None
+    when it doesn't say."""
+    plan = json.loads(mmm.idata.attrs.get(ATTR_PLAN) or "null")
+    if not isinstance(plan, dict) or "excluded_geo_weeks" not in plan and plan.get("anomaly_controls"):
+        return None
+    return {**config_weeks({}), **{k: v for k, v in plan.items() if k in ("excluded_geo_weeks", "event_geo_weeks")}}
+
+
+def recall_weeks(mmm, config: dict) -> None:
+    """Give a model saved before 0.12.4 the region-weeks its fit took out. It
+    kept only the names of their indicators, which don't tell the two kinds
+    apart, so the config's lists count when they give exactly those names.
+    The saved file isn't touched."""
+    plan = json.loads(mmm.idata.attrs.get(ATTR_PLAN) or "null")
+    if own_weeks(mmm) is not None or not isinstance(plan, dict):
+        return
+    try:
+        weeks = config_weeks(config)
+    except UserValueError:                 # lists changed since: no fit takes them
+        return
+    if sorted(_indicator(g, d) for listed in weeks.values() for g, d in listed) == sorted(plan["anomaly_controls"]):
+        mmm.idata.attrs[ATTR_PLAN] = json.dumps({**plan, **weeks})
+
+
+def unnamed_weeks(mmm, info: dict | None) -> str:
+    """The line for an export (its model_info) that can't say which weeks its
+    model left out: a model saved before 0.12.4, no config that names them
+    (``recall_weeks``) and no earlier export of the same fit that does. ""
+    otherwise."""
+    plan = json.loads(mmm.idata.attrs.get(ATTR_PLAN) or "null")
+    kept = ((info or {}).get("notes") or {}).get("plan_options") or {}
+    if own_weeks(mmm) is not None or not isinstance(plan, dict) or "excluded_geo_weeks" in kept:
+        return ""
+    return ("Note: the export doesn't say which weeks this model left out (exclude_geo_weeks, event_geo_weeks), "
+            "because it was saved before 0.12.4. To add them, export again with --config and the config it was "
+            "fitted with, unchanged.")
+
+
 def add_geo_week_indicators(frame, config: dict) -> tuple:
     """One 0/1 control per excluded or event geo-week (plan point 1):
     PyMC-Marketing can't mask its likelihood, so an excluded geo-week gets
     its own intercept, which takes it out of the fit just as well."""
-    from .hb_export import _geo_weeks
-
     geo, date = config.get("geo_column"), config.get("date_column", "date")
-    weeks = _geo_weeks(config, "exclude_geo_weeks") + _geo_weeks(config, "event_geo_weeks")
+    weeks = [w for listed in config_weeks(config).values() for w in listed]
     if weeks and not geo:
         raise UserValueError(
             what="exclude_geo_weeks / event_geo_weeks are set, but the config has no geo_column.",
@@ -940,7 +990,7 @@ def add_geo_week_indicators(frame, config: dict) -> tuple:
                 next_step=(f"check the geo name {g!r} and the date {d} against the data "
                            "(a date is the week's date as the data writes it), and that the "
                            "data has no duplicate rows."))
-        name = f"anomaly_{g}_{d.replace('-', '')}"
+        name = _indicator(g, d)
         frame[name] = hit.astype(float)
         names.append(name)
     return frame, names
@@ -1624,7 +1674,7 @@ def fit(config: dict):
                                               target_per_cost=True)
         _sample(m, X, y, config)
         m.idata.attrs[ATTR_PLAN] = json.dumps({
-            "control_scaling": scaling, "anomaly_controls": names,
+            "control_scaling": scaling, "anomaly_controls": names, **config_weeks(config),
             "effect_prior": (config.get("model_spec") or {}).get("effect_prior", "default"),
             "adstock_prior": (config.get("model_spec") or {}).get("adstock_prior")})
         m._rapid_scaling = scaling
@@ -1739,9 +1789,9 @@ def main_export(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         description="Export a fitted PyMC-Marketing MMM (saved with mmm.save) for rapid-mmm.")
     p.add_argument("--model", required=True, help=".nc file written by mmm.save()")
-    p.add_argument("--config", help="the fit's JSON config: its currency, its sampling seed when "
-                                    "the saved model predates recording it, and the prior check of a "
-                                    "model fitted with geo_pooling (prior_check.json)")
+    p.add_argument("--config", help="the fit's JSON config: its currency, its sampling seed and the "
+                                    "weeks it left out when the saved model predates recording them, "
+                                    "and the prior check of a model fitted with geo_pooling (prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
     from .export_common import carry_forward, read_identity, restored_on_failure, same_fit_file, same_fit_prior_check
@@ -1767,6 +1817,8 @@ def main_export(argv: list[str] | None = None) -> None:
     # The saved model decides how it is checked, never the config on its own:
     # that one may have been changed since the fit.
     its_own = cfg is not None and _is_its_config(mmm, cfg)
+    if its_own:
+        recall_weeks(mmm, cfg)
     from_config = its_own and config_gives_priors(cfg)
     report = _beside_recommended(prior_check_report(cfg, mmm), cfg, mmm) if from_config else None
     gone = f" The one in this folder is removed: {why_gone}." if had_check and kept_check is None else ""
@@ -1792,7 +1844,9 @@ def main_export(argv: list[str] | None = None) -> None:
                   "a curve or a prior is different. So prior_check.json isn't worked out from it. To use this "
                   "config, fit the model again with it.")
         say(carry_forward(args.out, previous, args.model, profile=profile, named=bool(args.model_name))[1])
-    say(outcomes.note(read_info(args.out)))
+    info = read_info(args.out)
+    say(outcomes.note(info))
+    say(unnamed_weeks(mmm, info))
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))
     if its_own:                            # the trial simulates from the config's priors

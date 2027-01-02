@@ -82,8 +82,8 @@ def read_series(config: dict) -> dict:
     chosen = ""
     if not config.get("holdout"):
         (start, end), = window["dates"]
-        chosen = (f"the config has no holdout, so the benchmark left out the last {len(dates) - n_train} weeks "
-                  f"({start} to {end}). It can only be compared with a model that left out the same weeks.")
+        chosen = (f"the config has no holdout, so the benchmark held out the last {len(dates) - n_train} weeks "
+                  f"({start} to {end}). It can only be compared with a model that held out the same weeks.")
     seasonal = n_train >= MIN_SEASONAL_WEEKS
     if not seasonal:
         notes.append(f"Non-seasonal: {n_train} training weeks is less than two full years "

@@ -266,6 +266,13 @@ a national control are unidentifiable ("controls do not vary across geos").
 `"knots": 10` in `model_spec` builds (checked without sampling). It's a config
 fix in all three business C Meridian configs.
 
+*2027-01-01, v0.12.4.* `init` never got that fix, so its config for such data
+still can't be fitted (issue 205). I tried one knot for every four weeks as its
+default, three fits each on business C and on a copy of business D with a
+national holiday. Three of the six were "Not reliable", and the seed decided
+which: on business C the R-hat was 1.060, 1.086 and 1.008. The first fits alone
+would have given the wrong answer for D's copy.
+
 ## Identification at realistic noise
 
 *2026-12-08, v0.9.*
@@ -1131,3 +1138,23 @@ Meridian's word and passed on ours, which its `CalibrationBuilder` refuses.
 `test_meridian_gets_a_kpi_type_it_accepts` now does. `outcomes.meridian_type`
 turns either spelling into Meridian's, so a config that `init` wrote before
 0.12.4 can be fitted as it is.
+
+## A fit that leaves rows out says so in its export
+
+*2026-12-30 · v0.12.4.* `exclude_geo_weeks` takes region-weeks out of an hb,
+PyMC-Marketing or Meridian fit. hb and Meridian wrote them in the export.
+PyMC-Marketing kept only the names of its indicator columns, inside the saved
+model. So nothing that read its export could say that Robyn and the no-media
+forecast had kept weeks it left out
+([issue 145](https://github.com/dataloton/rapid-mmm/issues/145)).
+
+A setting that changes which rows a fit learns from needs a record in every
+exporter that reads it. For PyMC-Marketing,
+`test_the_fits_indicators_and_its_record_name_the_same_weeks` holds the
+indicators and the record together, and `test_a_saved_model_knows_its_own_config`
+reads the record from the export of a real fit that was saved and loaded.
+
+An export without the record isn't one that left nothing out, so no comparison
+says anything about it. Its next export can fill the record in, but only from a
+config that gives exactly what the model kept. Otherwise the command says that
+the export can't name the weeks.
